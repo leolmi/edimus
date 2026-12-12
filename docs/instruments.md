@@ -6,8 +6,7 @@ stesso modello.
 
 Stato: fasi 2–4 fatte (modello, kit, riproduzione ed export, clip sulla timeline, strumenti
 MCP e guida, traccia di batteria dal "+" ed editor delle note); della fase 5 sono fatti
-l'import/export `.mid` della batteria e il basso; da fare l'import delle parti non di batteria
-dai `.mid` e altri strumenti.
+il basso e l'import/export `.mid` di batteria e basso; da fare altri strumenti.
 
 ## Principi
 
@@ -209,22 +208,28 @@ Codice puro in `core/montage/midi-file.ts` (`readMidiFile`, `midiFileClips`, `wr
 
 - **Import**: Standard MIDI File formato 0 o 1 con divisione in tick per semiminima (quelli in frame
   SMPTE sono rifiutati). Si legge tutto (tempo, metro, note per traccia e canale, primo program
-  change, nome della traccia), ma per ora si importa solo la **batteria** (canale 10, `DRUM_CHANNEL`);
-  le altre parti sono contate e saltate, e il messaggio lo dice.
+  change, nome della traccia), ma per ora si importano solo la **batteria** (canale 10, `DRUM_CHANNEL`)
+  e il **basso** (`partInstrument`: program change GM 33–40, cioè 32–39 da 0, `GM_BASSES`; senza program
+  change, una traccia col nome che contiene "bass" e non "drum"); le altre parti sono contate e saltate,
+  e il messaggio lo dice. Le note del basso fuori dall'estensione del kit sono spostate di ottava
+  (`foldIntoRange`) e il messaggio le conta.
 - Il file si divide in **tratti di tempo e metro costanti**: un cambio di metro apre un tratto nuovo,
   un cambio di tempo solo se cade su una linea di battuta del tratto corrente (come lo scrivono i DAW);
   gli altri sono ignorati e le note restano sui loro battiti (un accelerando diventa a gradini, e il
   messaggio avvisa). Ogni tratto con note diventa una clip: inizio sulla sua linea di battuta, tempo e
   metro del tratto (`clipMeter`: x/4 e x/8, altrimenti la stessa battuta in quarti o crome, altrimenti
-  4/4), battute fino all'ultima nota (non oltre il tratto). La batteria non tiene `len`; i tempi del file
-  sono arrotondati al millesimo di BPM.
-- Dove va: dal dialogo, da Apri o rilasciato sotto le tracce su una **traccia di batteria nuova**
-  dall'inizio della timeline (nome della traccia del file, se è una sola, altrimenti "Batteria");
-  rilasciato su una traccia di batteria va su quella, dal punto del rilascio. Un passo di annulla per file.
+  4/4), battute fino all'ultima nota (non oltre il tratto). La batteria non tiene `len`, il basso sì; i
+  tempi del file sono arrotondati al millesimo di BPM.
+- Dove va: dal dialogo, da Apri o rilasciato sotto le tracce, la batteria (tutte le sue parti insieme)
+  su una **traccia di batteria nuova** e ogni parte di basso su una **traccia di basso nuova**, dall'inizio
+  della timeline (nome della traccia del file, se è uno solo, altrimenti "Batteria" / "Basso").
+  Rilasciato su una traccia MIDI, la prima parte del suo strumento va su quella (col suo kit), dal punto
+  del rilascio, le altre su tracce nuove. Un passo di annulla per file.
 - **Export**: formato 1, 480 tick per semiminima. Prima traccia con la mappa del tempo: tempo e metro
   dove inizia ogni clip (a inizio uguale vince l'ultima); poi una traccia per ogni traccia MIDI del
   montaggio, con il suo nome; batteria sul canale 10 con note di una semicroma (mai sovrapposte alla
-  stessa nota successiva), gli altri strumenti sugli altri canali con la loro `len`. Il tempo 0 del file
+  stessa nota successiva), gli altri strumenti sugli altri canali con la loro `len` (il basso con il
+  program change 34, Electric Bass finger, `GM_BASS_PROGRAM`). Il tempo 0 del file
   è l'inizio della prima clip esportata, così il file parte da un 1. Lo swing è scritto nelle posizioni,
   humanize no. Clip sovrapposte con tempi diversi su tracce diverse: vale la mappa dell'ultima iniziata.
 - Interfaccia: `+` sotto le tracce > *Importa un file MIDI…* / *Esporta le tracce MIDI…*; menu di una
@@ -303,7 +308,7 @@ E1:   x=== ..x= .... .... | x=== ..x= .... ....
 | `get_pattern` | schema di una clip in griglia (tutte le battute o `fromBar`..`toBar`; risoluzione a scelta) o in eventi |
 | `set_pattern` | scrive uno schema in griglia o in eventi (vedi *Scrittura*); `replace`, `overwrite` o `merge`, `repeat` |
 | `show_note_editor` | apre una clip nell'editor delle note (senza `clipId` lo chiude) e la mostra sulla timeline; non modifica nulla, permesso anche a montaggio bloccato |
-| `import_midi` | importa la batteria di un `.mid` (vedi *File MIDI*): su una traccia nuova o su `trackId`, da `start` |
+| `import_midi` | importa batteria e basso di un `.mid` (vedi *File MIDI*): su tracce nuove o, per la prima parte del suo strumento, su `trackId`, da `start` |
 | `export_midi` | scrive un `.mid` con `clipIds`, o le clip di `trackIds`, o tutte le tracce MIDI; permesso anche a montaggio bloccato |
 | `get_state` | come oggi, con tipo della traccia, strumento e clip MIDI (inizio e fine in secondi e battute) |
 | `play` | già esiste; l'AI fa ascoltare un passaggio all'utente, che giudica e corregge |
@@ -384,8 +389,8 @@ richieste musicali (sincopi, ghost note, fill, swing) in modifiche.
    forti; griglia delle battute della clip). ✔
 3. Strumenti MCP e guida: da qui si compone a parole. ✔
 4. Traccia di batteria dal "+", clip con doppio clic ed editor delle note. ✔
-5. Import/export `.mid` (✔ per la batteria), basso (✔: kit Growly, note con `len`, editor e griglia
-   MCP), import delle parti non di batteria dai `.mid` (da fare), altri strumenti.
+5. Import/export `.mid` (✔ batteria e basso), basso (✔: kit Growly, note con `len`, editor e griglia
+   MCP), altri strumenti (da fare).
 
 ## Tempo e allineamento
 

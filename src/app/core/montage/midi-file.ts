@@ -1,5 +1,5 @@
 import { MAX_MIDI_BARS, MAX_MIDI_BPM, MIN_MIDI_BPM, normalizeNotes, swungBeat } from './midi';
-import { MidiClip, MidiNote, beatLength, beatUnit, fileExtension, midiClipLength } from './montage.model';
+import { InstrumentType, MidiClip, MidiNote, beatLength, beatUnit, fileExtension, midiClipLength } from './montage.model';
 
 /** Extensions of the Standard MIDI Files. */
 export const MIDI_EXTENSIONS = ['mid', 'midi'];
@@ -7,6 +7,21 @@ export const isMidiFile = (path: string) => MIDI_EXTENSIONS.includes(fileExtensi
 
 /** MIDI channel of the drums (channel 10 in the General MIDI numbering from 1). */
 export const DRUM_CHANNEL = 9;
+
+/** General MIDI programs (0-based) of the basses: Acoustic Bass .. Synth Bass 2. */
+export const GM_BASSES = { lo: 32, hi: 39 };
+/** Program written for the bass tracks: Electric Bass (finger). */
+export const GM_BASS_PROGRAM = 33;
+
+/**
+ * Instrument of the app a part of a file plays: the drums on channel 10, the bass for a bass program (or,
+ * without a program, a track named after the bass); undefined when the app has none for it.
+ */
+export function partInstrument(part: MidiFilePart): InstrumentType | undefined {
+  if (part.channel === DRUM_CHANNEL) return 'drums';
+  if (part.program !== undefined) return part.program >= GM_BASSES.lo && part.program <= GM_BASSES.hi ? 'bass' : undefined;
+  return /bass/i.test(part.name ?? '') && !/drum/i.test(part.name ?? '') ? 'bass' : undefined;
+}
 
 /** Ticks per quarter note of the files written. */
 const PPQ = 480;

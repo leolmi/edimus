@@ -13,7 +13,7 @@ e vanno lette prima di toccare l'area corrispondente:
 | [docs/data-model.md](docs/data-model.md) | montaggio, sorgenti, clip, tracce, inviluppo, tempo: campi, unità, invarianti, formato file |
 | [docs/timeline.md](docs/timeline.md) | vista multitraccia: disegno su canvas, gesti, scorciatoie, griglia delle battute e marcatura |
 | [docs/effects.md](docs/effects.md) | effetti di traccia: pannello, controlli, elenco degli effetti con parametri e preset (va aggiornato con `EFFECTS`) |
-| [docs/instruments.md](docs/instruments.md) | tracce MIDI e strumenti virtuali (batteria e basso: modello, kit, riproduzione, strumenti MCP, editor delle note, import/export `.mid` della batteria; mancano l'import delle parti non di batteria e altri strumenti): modello, kit di campioni, griglia, strumenti MCP, interfaccia |
+| [docs/instruments.md](docs/instruments.md) | tracce MIDI e strumenti virtuali (batteria e basso: modello, kit, riproduzione, strumenti MCP, editor delle note, import/export `.mid` di batteria e basso; mancano altri strumenti): modello, kit di campioni, griglia, strumenti MCP, interfaccia |
 | [mcp/README.md](mcp/README.md) | server MCP che permette a un'AI di pilotare l'app aperta |
 | [WISHLIST.md](WISHLIST.md) | idee valutate e rimandate (non implementarle senza richiesta) |
 

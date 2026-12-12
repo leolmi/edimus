@@ -163,7 +163,7 @@ export class DocumentService {
         return this.message.set({ key: 'open.error', params: { message: errorMessage(err) } });
       }
     }
-    // MIDI files: their drums as MIDI clips, on the drum track they were dropped on or on a new one
+    // MIDI files: their drums and bass as MIDI clips, on the MIDI track they were dropped on or on new ones
     const midi = paths.filter(isMidiFile);
     if (midi.length) {
       if (this.montages.locked()) return this.message.set({ key: 'lock.blocked' });

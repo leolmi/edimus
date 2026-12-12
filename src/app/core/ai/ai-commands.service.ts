@@ -503,11 +503,12 @@ export class AiCommandsService {
       const path = String(p['path']);
       const trackId = p['trackId'] !== undefined ? this.track(String(p['trackId'])).id : undefined;
       const result = await this.midiFiles.import(path, Number(p['start'] ?? 0), trackId);
-      if (!result.clips.length) throw new Error(`No drums (channel 10) in ${path}: for now only the drums of a MIDI file are imported`);
+      if (!result.clips.length) throw new Error(`No drums or bass in ${path}: for now only those parts of a MIDI file are imported`);
       return {
-        track: this.trackState(this.track(result.trackId!)),
+        tracks: result.tracks.map((t) => ({ ...this.trackState(this.track(t.trackId)), clipIds: t.clips.map((c) => c.id) })),
         clipIds: result.clips.map((c) => c.id),
-        ...(result.skipped ? { skippedParts: result.skipped, note: 'parts of other instruments are not imported yet' } : {}),
+        ...(result.skipped ? { skippedParts: result.skipped, note: 'parts of instruments other than drums and bass are not imported yet' } : {}),
+        ...(result.folded ? { foldedNotes: result.folded, foldedNote: 'bass notes out of the range of the kit moved by octaves into it' } : {}),
         ...(result.approximated ? { approximated: 'tempo changes off the bar lines were ignored: the notes keep their beats' } : {}),
       };
     },

@@ -102,7 +102,14 @@ export function kitNotes(kit: DrumKit): number[] {
     .sort((a, b) => a - b);
 }
 
-const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+/** A note moved by octaves into `range` (as close as it can get when the range spans less than an octave). */
+export function foldIntoRange(note: number, range: { lo: number; hi: number }): number {
+  while (note < range.lo && note + 12 <= 127) note += 12;
+  while (note > range.hi && note - 12 >= 0) note -= 12;
+  return note;
+}
+
+const NOTE_NAMES =['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 const NOTE_STEPS: Record<string, number> = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
 
 /** Name of a MIDI note: C4 = 60 (the middle C), sharps for the black keys. */

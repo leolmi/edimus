@@ -33,9 +33,10 @@ const check = (label, ok) => {
 };
 
 let instances;
+const wanted = process.argv.includes('--instance') ? process.argv[process.argv.indexOf('--instance') + 1] : undefined;
 for (let i = 0; i < 20; i++) {
   instances = JSON.parse((await client.callTool({ name: 'list_instances', arguments: {} })).content[0].text);
-  if (instances.instances.length) break;
+  if (wanted ? instances.instances.some((x) => x.id === wanted) : instances.instances.length) break;
   await new Promise((r) => setTimeout(r, 1000));
 }
 console.log('instances:', JSON.stringify(instances));
@@ -113,7 +114,7 @@ await callTool('export_midi', { path: `${samples}/mcp-midi-test.mid`, trackIds: 
 const notesOf = (s, id) => s.tracks.find((t) => t.id === id).clips.map((c) => [c.start, c.bpm, c.beatsPerBar, c.beatUnit, c.bars, c.notes]);
 const exported = notesOf(await callTool('get_state'), trackId);
 const imported = await callTool('import_midi', { path: `${samples}/mcp-midi-test.mid` });
-const importedId = imported.track?.id;
+const importedId = imported.tracks?.[0]?.id;
 check('import_midi: one clip for each clip exported', imported.clipIds?.length === exported.length);
 check('import_midi: same tempo, meter, bars and notes', JSON.stringify(notesOf(await callTool('get_state'), importedId)) === JSON.stringify(exported));
 await callTool('undo');
@@ -137,6 +138,13 @@ check('bass events: E1 = 28 held a beat', first?.name === 'E1' && first?.note ==
 await callTool('set_pattern', { clipId: bassId, events: [{ bar: 2, beat: 1, note: 'F#1', len: 2 }], fromBar: 2, toBar: 2 });
 const bar2 = await callTool('get_pattern', { clipId: bassId, fromBar: 2, toBar: 2 });
 check('bass replace: bar 2 holds only F#1', String(bar2).includes('F#1:') && !String(bar2).includes('E1:'));
+// drums and bass through a .mid: back on a drum track and a bass track
+await callTool('export_midi', { path: `${samples}/mcp-midi-bass.mid`, trackIds: [trackId, bassTrackId], overwrite: true });
+const bassExported = notesOf(await callTool('get_state'), bassTrackId);
+const both = await callTool('import_midi', { path: `${samples}/mcp-midi-bass.mid` });
+check('import_midi: a drum track and a bass track', both.tracks?.length === 2 && JSON.stringify(both.tracks[1]).includes('bass'));
+check('import_midi: same bass notes', JSON.stringify(notesOf(await callTool('get_state'), both.tracks?.[1]?.id)) === JSON.stringify(bassExported));
+await callTool('undo');
 await callTool('set_pattern', { clipId: bassId, pattern: 'E1: =... .... .... ....' }, true);
 await callTool('set_pattern', { clipId: bassId, pattern: 'C9: x...' }, true);
 await callTool('undo');

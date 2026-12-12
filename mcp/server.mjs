@@ -523,13 +523,15 @@ appTool(
 appTool(
   'import_midi',
   'Import a MIDI file',
-  'Imports the drums (channel 10) of a Standard MIDI File (.mid) as MIDI clips: on a new drum track, or on trackId when it is a drum track. ' +
-    'One clip for each stretch of steady tempo and meter of the file, placed as in the file from `start`; tempo changes in the middle of a bar ' +
-    'are ignored (the notes keep their beats). Parts of other instruments are not imported yet. Returns the track and the new clip ids.',
+  'Imports the drums (channel 10, all on one drum track) and each bass part (General MIDI programs 33-40, or a track named bass without a ' +
+    'program, on a bass track of its own) of a Standard MIDI File (.mid) as MIDI clips, on new tracks; trackId takes the first part of its ' +
+    'instrument. Bass notes out of the range of the kit move by octaves into it. One clip for each stretch of steady tempo and meter of the file, ' +
+    'placed as in the file from `start`; tempo changes in the middle of a bar are ignored (the notes keep their beats). Parts of other ' +
+    'instruments are not imported yet. Returns the tracks with their new clip ids.',
   {
     path: z.string().describe('Absolute path of the .mid file'),
     start: z.number().min(0).optional().describe('Timeline seconds of the start of the file; default 0'),
-    trackId: z.string().optional().describe('Drum track to put the clips on; default a new track'),
+    trackId: z.string().optional().describe('MIDI track for the first part of its instrument; default new tracks'),
   },
 );
 appTool(
