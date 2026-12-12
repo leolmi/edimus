@@ -258,6 +258,17 @@ function noise(seed: number): number {
 const HUMANIZE_TIME = 0.012;
 const HUMANIZE_VEL = 12;
 
+/** Beat where a note on `beat` plays with the swing of the clip: the off-beat sixteenths move up to the triplet position. */
+export function swungBeat(clip: MidiClip, beat: number): number {
+  const swing = clip.swing ?? 0;
+  if (swing <= 0) return beat;
+  // a sixteenth in beats, and the pair of sixteenths of an eighth
+  const sixteenth = beatUnit(clip) / 16;
+  const pair = 2 * sixteenth;
+  const inEighth = beat - Math.floor(beat / pair + 1e-9) * pair;
+  return Math.abs(inEighth - sixteenth) < 1e-6 ? beat + (swing * pair) / 6 : beat;
+}
+
 /**
  * Hits of a MIDI clip starting in `[from, until)` (timeline seconds), with swing and humanize applied.
  * Swing delays the off-beat sixteenths up to the triplet position (1/6 of an eighth at 1); humanize moves
@@ -266,10 +277,7 @@ const HUMANIZE_VEL = 12;
  */
 export function midiHits(clip: MidiClip, from = -Infinity, until = Infinity): MidiHit[] {
   const beat = beatLength(clip);
-  // a sixteenth in beats, and the swing delay of its off-beat (up to the triplet position at 1)
-  const sixteenth = beatUnit(clip) / 16;
   const end = clip.start + midiClipLength(clip);
-  const swing = clip.swing ?? 0;
   const humanize = clip.humanize ?? 0;
   const seed = seedOf(clip.id);
   const counts = new Map<number, number>();
@@ -277,13 +285,7 @@ export function midiHits(clip: MidiClip, from = -Infinity, until = Infinity): Mi
   clip.notes.forEach((n, i) => {
     const index = counts.get(n.note) ?? 0;
     counts.set(n.note, index + 1);
-    let position = n.beat;
-    if (swing > 0) {
-      const pair = 2 * sixteenth;
-      const inEighth = position - Math.floor(position / pair + 1e-9) * pair;
-      if (Math.abs(inEighth - sixteenth) < 1e-6) position += (swing * pair) / 6;
-    }
-    let time = clip.start + position * beat;
+    let time = clip.start + swungBeat(clip, n.beat) * beat;
     let vel = n.vel;
     if (humanize > 0) {
       time += noise(seed + i * 2) * humanize * HUMANIZE_TIME;

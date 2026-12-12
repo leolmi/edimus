@@ -261,6 +261,13 @@
         <button mat-menu-item [matMenuTriggerFor]="instrumentMenu">
           <mat-icon>music_note</mat-icon>{{ 'track.addMidi' | t }}
         </button>
+        <mat-divider />
+        <button mat-menu-item (click)="documents.importMidiDialog()" [matTooltip]="'midiFile.importHint' | t" matTooltipPosition="right">
+          <mat-icon>upload_file</mat-icon>{{ 'midiFile.import' | t }}
+        </button>
+        <button mat-menu-item [disabled]="!hasMidiClips()" (click)="documents.exportMidiDialog()">
+          <mat-icon>download</mat-icon>{{ 'midiFile.exportAll' | t }}
+        </button>
       </mat-menu>
       <mat-menu #instrumentMenu="matMenu">
         <button mat-menu-item (click)="addDrumTrack()">
@@ -423,6 +430,10 @@
       @if (!midi) {
         <button mat-menu-item (click)="edits.showTrackFiles(clip.track.id, clip.clipId)">
           <mat-icon>audio_file</mat-icon>{{ 'trackFiles.clipTitle' | t }}
+        </button>
+      } @else {
+        <button mat-menu-item (click)="documents.exportMidiDialog(timeline.selectedClipIds())">
+          <mat-icon>download</mat-icon>{{ (clip.count > 1 ? 'midiFile.exportMany' : 'midiFile.export') | t: { n: clip.count } }}
         </button>
       }
       <mat-divider />

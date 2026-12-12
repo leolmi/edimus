@@ -107,6 +107,18 @@ check('duplicate_clips: two copies after the original', starts.length === 2 && M
 await callTool('undo');
 await callTool('duplicate_clips', { clipIds: ['nope'] }, true);
 
+// MIDI file: export the track, import it again and compare the notes
+await callTool('export_midi', { path: `${samples}/mcp-midi-test.mid`, trackIds: [trackId], overwrite: true });
+await callTool('export_midi', { path: `${samples}/mcp-midi-test.mid`, trackIds: [trackId] }, true);
+const notesOf = (s, id) => s.tracks.find((t) => t.id === id).clips.map((c) => [c.start, c.bpm, c.beatsPerBar, c.beatUnit, c.bars, c.notes]);
+const exported = notesOf(await callTool('get_state'), trackId);
+const imported = await callTool('import_midi', { path: `${samples}/mcp-midi-test.mid` });
+const importedId = imported.track?.id;
+check('import_midi: one clip for each clip exported', imported.clipIds?.length === exported.length);
+check('import_midi: same tempo, meter, bars and notes', JSON.stringify(notesOf(await callTool('get_state'), importedId)) === JSON.stringify(exported));
+await callTool('undo');
+await callTool('import_midi', { path: `${samples}/nope.mid` }, true);
+
 // the note editor open on the clip, in the snapshot
 await callTool('show_note_editor', { clipId });
 await new Promise((r) => setTimeout(r, 500));

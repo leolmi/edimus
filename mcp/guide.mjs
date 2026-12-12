@@ -93,6 +93,10 @@ stereo mix, which is rendered by \`export\`.
   humanize 0.2-0.4 against the mechanical feel. Vary the velocity: accents on the beats, softer off-beats.
 - Events (\`set_pattern\` {events: [{bar, beat, note, vel}]}, beat from 1, 2.5 = the "and" of 2)
   are for exact velocities or places off the grid.
+- MIDI files: \`import_midi\` {path, start?, trackId?} brings in the drums (channel 10) of a .mid as
+  clips (one per stretch of steady tempo and meter; other instruments not yet); \`export_midi\`
+  {path, clipIds? | trackIds?} writes the MIDI tracks to a .mid for other programs (file time 0 =
+  start of the earliest clip).
 
 ## Audible length
 \`get_state\` reports \`audible\`: the span of the mix that is heard (from the first to the last

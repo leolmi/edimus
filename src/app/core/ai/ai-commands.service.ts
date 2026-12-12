@@ -37,6 +37,7 @@ import {
   isMidiTrack,
 } from '../montage/montage.model';
 import { InstrumentService } from '../instruments/instrument.service';
+import { MidiFilesService } from '../midi-files.service';
 import { DEFAULT_DRUM_KIT, DRUM_KITS, DrumKit } from '../instruments/kit';
 import {
   GRID_LEGEND,
@@ -100,6 +101,7 @@ const LOCKED_COMMANDS = new Set([
   'add_midi_track',
   'set_midi_clip',
   'set_pattern',
+  'import_midi',
 ]);
 
 /** set_track changing only mute and solo: how the montage is heard, allowed while locked. */
@@ -126,6 +128,7 @@ export class AiCommandsService {
   private readonly playback = inject(PlaybackService);
   private readonly mixer = inject(MixService);
   private readonly instruments = inject(InstrumentService);
+  private readonly midiFiles = inject(MidiFilesService);
   private readonly exporter = inject(ExportService);
   private readonly devices = inject(AudioDevicesService);
   private readonly links = inject(LinkImportPort);
@@ -162,7 +165,7 @@ export class AiCommandsService {
         const lengths = await Promise.all(paths.map(() => 0));
         this.montages.addAudioToTrack(track.id, paths, Number(p['start'] ?? 0), lengths);
       } else if (!this.montages.addAudio(paths)) {
-        throw new Error('None of the paths is an audio file or a .edimus montage');
+        throw new Error('None of the paths is an audio file or a .edimus montage (MIDI files: import_midi)');
       }
       await this.waitReady();
       await this.waitTempo();
@@ -502,6 +505,28 @@ export class AiCommandsService {
       this.timeline.midiEditorClipId.set(clip.id);
       this.timeline.showSpan(clip.start, clip.start + this.length(clip));
       return { open: clip.id };
+    },
+    import_midi: async (p) => {
+      const path = String(p['path']);
+      const trackId = p['trackId'] !== undefined ? this.track(String(p['trackId'])).id : undefined;
+      const result = await this.midiFiles.import(path, Number(p['start'] ?? 0), trackId);
+      if (!result.clips.length) throw new Error(`No drums (channel 10) in ${path}: for now only the drums of a MIDI file are imported`);
+      return {
+        track: this.trackState(this.track(result.trackId!)),
+        clipIds: result.clips.map((c) => c.id),
+        ...(result.skipped ? { skippedParts: result.skipped, note: 'parts of other instruments are not imported yet' } : {}),
+        ...(result.approximated ? { approximated: 'tempo changes off the bar lines were ignored: the notes keep their beats' } : {}),
+      };
+    },
+    // writes a file, the montage stays as it is: allowed also on a locked montage
+    export_midi: async (p) => {
+      let path = String(p['path']);
+      if (!/\.midi?$/i.test(path)) path = `${path}.mid`;
+      if (!p['overwrite'] && (await this.files.exists(path))) throw new Error(`${path} exists: pass overwrite true to replace it`);
+      const clipIds = p['clipIds'] !== undefined ? this.strings(p, 'clipIds') : undefined;
+      const trackIds = p['trackIds'] !== undefined ? this.strings(p, 'trackIds') : undefined;
+      const clips = await this.midiFiles.export(path, { clipIds, trackIds });
+      return { exported: path, clips };
     },
 
     // --- volume

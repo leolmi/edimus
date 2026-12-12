@@ -173,7 +173,7 @@ function call(method, params = {}, instance, timeout = CALL_TIMEOUT) {
 // MCP server
 
 const server = new McpServer(
-  { name: 'edimus', version: '1.15.0' },
+  { name: 'edimus', version: '1.16.0' },
   {
     instructions:
       'edimus is a non-destructive audio montage editor running on this PC. Read the resource ' +
@@ -513,6 +513,31 @@ appTool(
     bars: z.number().int().min(1).max(2000).optional(),
     swing: z.number().min(0).max(1).optional().describe('Delays the off-beat sixteenths (2nd and 4th of each quarter): 0 straight, 1 triplet position (eighth-note shuffle: write it with resolution 12)'),
     humanize: z.number().min(0).max(1).optional().describe('Small deterministic variations of timing (up to ±12 ms) and velocity (±12) at 1'),
+  },
+);
+appTool(
+  'import_midi',
+  'Import a MIDI file',
+  'Imports the drums (channel 10) of a Standard MIDI File (.mid) as MIDI clips: on a new drum track, or on trackId when it is a drum track. ' +
+    'One clip for each stretch of steady tempo and meter of the file, placed as in the file from `start`; tempo changes in the middle of a bar ' +
+    'are ignored (the notes keep their beats). Parts of other instruments are not imported yet. Returns the track and the new clip ids.',
+  {
+    path: z.string().describe('Absolute path of the .mid file'),
+    start: z.number().min(0).optional().describe('Timeline seconds of the start of the file; default 0'),
+    trackId: z.string().optional().describe('Drum track to put the clips on; default a new track'),
+  },
+);
+appTool(
+  'export_midi',
+  'Export a MIDI file',
+  'Writes MIDI clips to a Standard MIDI File (format 1): clipIds, else every clip of trackIds, else of every MIDI track; one track of the file ' +
+    'for each MIDI track (drums on channel 10). Time 0 of the file is the start of the earliest clip; tempo and meter change where each clip starts. ' +
+    'Swing is written into the timing, humanize is not. Allowed also on a locked montage.',
+  {
+    path: z.string().describe('Output file; .mid is added if missing'),
+    clipIds: z.array(z.string()).optional(),
+    trackIds: z.array(z.string()).optional(),
+    overwrite: z.boolean().optional(),
   },
 );
 appTool(

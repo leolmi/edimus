@@ -12,6 +12,8 @@ import { TimelineService } from './timeline/timeline.service';
 import { I18nService } from './i18n/i18n.service';
 import type { TranslationKey } from './i18n/it';
 import { LinkImportService } from './link-import.service';
+import { MidiFilesService } from './midi-files.service';
+import { MIDI_EXTENSIONS, isMidiFile } from './montage/midi-file';
 import {
   AUDIO_EXTENSIONS,
   BUNDLE_EXTENSION,
@@ -115,18 +117,34 @@ export class DocumentService {
   /** System dialog to choose audio files or a montage. */
   async browse(): Promise<void> {
     const paths = await this.files.showOpenDialog(this.i18n.t('dialog.open.title'), [
-      { name: this.i18n.t('filter.supported'), extensions: [...AUDIO_EXTENSIONS, MONTAGE_EXTENSION, BUNDLE_EXTENSION] },
+      { name: this.i18n.t('filter.supported'), extensions: [...AUDIO_EXTENSIONS, MONTAGE_EXTENSION, BUNDLE_EXTENSION, ...MIDI_EXTENSIONS] },
       { name: this.i18n.t('filter.audio'), extensions: AUDIO_EXTENSIONS },
       { name: this.i18n.t('filter.montage'), extensions: [MONTAGE_EXTENSION, BUNDLE_EXTENSION] },
+      { name: this.i18n.t('filter.midi'), extensions: MIDI_EXTENSIONS },
       { name: this.i18n.t('filter.all'), extensions: ['*'] },
     ]);
     await this.open(paths);
   }
 
+  /** System dialog to choose MIDI files: their drums go on new drum tracks from the start of the timeline. */
+  async importMidiDialog(): Promise<void> {
+    const paths = await this.files.showOpenDialog(this.i18n.t('midiFile.importTitle'), [
+      { name: this.i18n.t('filter.midi'), extensions: MIDI_EXTENSIONS },
+    ]);
+    await this.open(paths);
+  }
+
+  /** Saves the MIDI clips among `clipIds` (every MIDI track when none) to a .mid file chosen by the user. */
+  async exportMidiDialog(clipIds: readonly string[] = []): Promise<void> {
+    const message = await this.injector.get(MidiFilesService).exportDialog(clipIds);
+    if (message) this.message.set(message);
+  }
+
   /**
    * Opens files (from the dialog, a drop or the command line): a montage file replaces the
    * current montage (asking about unsaved changes), audio files are added to it: as new tracks,
-   * or in sequence on the track they were dropped on, from the time under the pointer.
+   * or in sequence on the track they were dropped on, from the time under the pointer. MIDI files
+   * add their drums (see `MidiFilesService.import`).
    */
   async open(paths: string[], target: DropTarget = { kind: 'new' }): Promise<void> {
     if (!paths.length) return;
@@ -144,6 +162,16 @@ export class DocumentService {
       } catch (err) {
         return this.message.set({ key: 'open.error', params: { message: errorMessage(err) } });
       }
+    }
+    // MIDI files: their drums as MIDI clips, on the drum track they were dropped on or on a new one
+    const midi = paths.filter(isMidiFile);
+    if (midi.length) {
+      if (this.montages.locked()) return this.message.set({ key: 'lock.blocked' });
+      const onTrack = target.kind === 'track';
+      const start = onTrack ? Math.max(0, this.timeline.xToTime(target.x)) : 0;
+      this.message.set(await this.injector.get(MidiFilesService).importFiles(midi, start, onTrack ? target.trackId : undefined));
+      paths = paths.filter((p) => !isMidiFile(p));
+      if (!paths.length) return;
     }
     // files of missing sources relink them instead of being added
     const relinked = await this.sourceFiles.relink(paths);

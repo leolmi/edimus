@@ -5,7 +5,8 @@ soprattutto a parole tramite un'AI collegata con MCP. Basso e altri strumenti ve
 sullo stesso modello.
 
 Stato: fasi 2–4 fatte (modello, kit, riproduzione ed export, clip sulla timeline, strumenti
-MCP e guida, traccia di batteria dal "+" ed editor delle note); da fare la fase 5.
+MCP e guida, traccia di batteria dal "+" ed editor delle note); della fase 5 è fatto l'import/export
+`.mid` (della batteria), da fare basso e altri strumenti.
 
 ## Principi
 
@@ -169,6 +170,34 @@ node scripts/build-drumkit.mjs <cartella Virtuosity_Drums> [--room 0.3] [--bitra
 - Export: la coda dei colpi vicini alla fine entra in `MixService.tail`; `isComplete` aspetta il
   caricamento dei kit usati; il sample rate naturale tiene conto di quello dei kit.
 
+## File MIDI (.mid)
+
+Codice puro in `core/montage/midi-file.ts` (`readMidiFile`, `midiFileClips`, `writeMidiFile`), comandi in
+`MidiFilesService` (`core/midi-files.service.ts`).
+
+- **Import**: Standard MIDI File formato 0 o 1 con divisione in tick per semiminima (quelli in frame
+  SMPTE sono rifiutati). Si legge tutto (tempo, metro, note per traccia e canale, primo program
+  change, nome della traccia), ma per ora si importa solo la **batteria** (canale 10, `DRUM_CHANNEL`);
+  le altre parti sono contate e saltate, e il messaggio lo dice.
+- Il file si divide in **tratti di tempo e metro costanti**: un cambio di metro apre un tratto nuovo,
+  un cambio di tempo solo se cade su una linea di battuta del tratto corrente (come lo scrivono i DAW);
+  gli altri sono ignorati e le note restano sui loro battiti (un accelerando diventa a gradini, e il
+  messaggio avvisa). Ogni tratto con note diventa una clip: inizio sulla sua linea di battuta, tempo e
+  metro del tratto (`clipMeter`: x/4 e x/8, altrimenti la stessa battuta in quarti o crome, altrimenti
+  4/4), battute fino all'ultima nota (non oltre il tratto). La batteria non tiene `len`; i tempi del file
+  sono arrotondati al millesimo di BPM.
+- Dove va: dal dialogo, da Apri o rilasciato sotto le tracce su una **traccia di batteria nuova**
+  dall'inizio della timeline (nome della traccia del file, se è una sola, altrimenti "Batteria");
+  rilasciato su una traccia di batteria va su quella, dal punto del rilascio. Un passo di annulla per file.
+- **Export**: formato 1, 480 tick per semiminima. Prima traccia con la mappa del tempo: tempo e metro
+  dove inizia ogni clip (a inizio uguale vince l'ultima); poi una traccia per ogni traccia MIDI del
+  montaggio, con il suo nome; batteria sul canale 10 con note di una semicroma (mai sovrapposte alla
+  stessa nota successiva), gli altri strumenti sugli altri canali con la loro `len`. Il tempo 0 del file
+  è l'inizio della prima clip esportata, così il file parte da un 1. Lo swing è scritto nelle posizioni,
+  humanize no. Clip sovrapposte con tempi diversi su tracce diverse: vale la mappa dell'ultima iniziata.
+- Interfaccia: `+` sotto le tracce > *Importa un file MIDI…* / *Esporta le tracce MIDI…*; menu di una
+  clip MIDI > *Esporta in un file MIDI…* (le clip selezionate); trascinamento e Apri accettano `.mid` e `.midi`.
+
 ## Notazione a griglia (MCP)
 
 L'AI legge e scrive gli schemi in una griglia testuale: una riga per strumento, un carattere per
@@ -225,6 +254,8 @@ hh:     x>x> x>x> x>x> x>x> | x>x> x>x> x>x> x>o.
 | `get_pattern` | schema di una clip in griglia (tutte le battute o `fromBar`..`toBar`; risoluzione a scelta) o in eventi |
 | `set_pattern` | scrive uno schema in griglia o in eventi (vedi *Scrittura*); `replace`, `overwrite` o `merge`, `repeat` |
 | `show_note_editor` | apre una clip nell'editor delle note (senza `clipId` lo chiude) e la mostra sulla timeline; non modifica nulla, permesso anche a montaggio bloccato |
+| `import_midi` | importa la batteria di un `.mid` (vedi *File MIDI*): su una traccia nuova o su `trackId`, da `start` |
+| `export_midi` | scrive un `.mid` con `clipIds`, o le clip di `trackIds`, o tutte le tracce MIDI; permesso anche a montaggio bloccato |
 | `get_state` | come oggi, con tipo della traccia, strumento e clip MIDI (inizio e fine in secondi e battute) |
 | `play` | già esiste; l'AI fa ascoltare un passaggio all'utente, che giudica e corregge |
 
@@ -293,7 +324,8 @@ richieste musicali (sincopi, ghost note, fill, swing) in modifiche.
    forti; griglia delle battute della clip). ✔
 3. Strumenti MCP e guida: da qui si compone a parole. ✔
 4. Traccia di batteria dal "+", clip con doppio clic ed editor delle note. ✔
-5. Import/export `.mid`, basso e altri strumenti (`Instrument.type` nuovi, note con `len`).
+5. Import/export `.mid` (✔ per la batteria), basso e altri strumenti (`Instrument.type` nuovi, note
+   con `len`; l'import delle loro parti si aggiunge con loro).
 
 ## Tempo e allineamento
 

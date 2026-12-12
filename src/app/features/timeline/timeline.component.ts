@@ -856,7 +856,9 @@ export class TimelineComponent {
     return !!track.effects?.some((e) => !e.bypass);
   }
 
-  /** Details of the track and of its files, with its name editable. */
+  /** Some MIDI track has clips (to export as a MIDI file). */
+  protected readonly hasMidiClips = computed(() => this.montages.montage().tracks.some((t) => t.kind === 'midi' && t.clips.length > 0));
+
   /** Adds an empty track ("Track n" with the lowest n not used). */
   protected addTrack(): void {
     const names = new Set(this.montages.montage().tracks.map((t) => t.name));
