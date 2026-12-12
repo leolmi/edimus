@@ -31,6 +31,8 @@ import {
   trackPan,
   trackVolume,
   type Clip,
+  type InstrumentType,
+  INSTRUMENT_TYPES,
   type MidiClip,
   type TrackClip,
   isMidiClip,
@@ -38,10 +40,11 @@ import {
 } from '../montage/montage.model';
 import { InstrumentService } from '../instruments/instrument.service';
 import { MidiFilesService } from '../midi-files.service';
-import { DEFAULT_DRUM_KIT, DRUM_KITS, DrumKit } from '../instruments/kit';
+import { BASS_KITS, DEFAULT_DRUM_KIT, DRUM_KITS, DrumKit, INSTRUMENT_KITS, kitNotes, noteName } from '../instruments/kit';
 import {
   GRID_LEGEND,
   GRID_RESOLUTIONS,
+  PITCHED_LEGEND,
   Pattern,
   applyPattern,
   formatPattern,
@@ -392,32 +395,22 @@ export class AiCommandsService {
 
     // --- MIDI tracks and virtual instruments
     list_instruments: async () => {
-      const kits = await Promise.all(DRUM_KITS.map((id) => this.instruments.info(id)));
+      const drums = await Promise.all(DRUM_KITS.map((id) => this.instruments.info(id)));
+      const bass = await Promise.all(BASS_KITS.map((id) => this.instruments.info(id)));
       return {
-        drums: kits.map((kit) => ({
-          kit: kit.id,
-          name: kit.name,
-          description: kit.description,
-          license: kit.license,
-          pieces: Object.entries(kit.notes).map(([note, piece]) => {
-            const aliases = Object.entries(kit.aliases ?? {}).filter(([, to]) => to === Number(note)).map(([from]) => Number(from));
-            return {
-              name: piece.name,
-              note: Number(note),
-              ...(aliases.length ? { alsoNotes: aliases } : {}),
-              ...(piece.group ? { group: piece.group } : {}),
-              ...(piece.chokes ? { chokes: piece.chokes } : {}),
-            };
-          }),
-        })),
-        grid: { symbols: GRID_LEGEND, resolutions: GRID_RESOLUTIONS },
+        drums: drums.map((kit) => this.kitInfo(kit)),
+        bass: bass.map((kit) => this.kitInfo(kit)),
+        grid: { drums: GRID_LEGEND, bass: PITCHED_LEGEND, resolutions: GRID_RESOLUTIONS },
       };
     },
     add_midi_track: async (p) => {
-      const kit = p['kit'] !== undefined ? String(p['kit']) : DEFAULT_DRUM_KIT;
-      if (!DRUM_KITS.includes(kit)) throw new Error(`Unknown kit ${kit}; kits: ${DRUM_KITS.join(', ')} (see list_instruments)`);
-      const name = p['name'] !== undefined ? String(p['name']) : this.i18n.t('midi.drums');
-      const id = this.montages.addMidiTrack(name, { type: 'drums', kit });
+      const type = (p['instrument'] ?? 'drums') as InstrumentType;
+      if (!INSTRUMENT_TYPES.includes(type)) throw new Error(`instrument must be one of ${INSTRUMENT_TYPES.join(', ')}`);
+      const kits = INSTRUMENT_KITS[type];
+      const kit = p['kit'] !== undefined ? String(p['kit']) : kits[0];
+      if (!kits.includes(kit)) throw new Error(`Unknown ${type} kit ${kit}; kits: ${kits.join(', ')} (see list_instruments)`);
+      const name = p['name'] !== undefined ? String(p['name']) : this.i18n.t(type === 'bass' ? 'midi.bass' : 'midi.drums');
+      const id = this.montages.addMidiTrack(name, { type, kit });
       return this.trackState(this.track(id));
     },
     set_midi_clip: async (p) => {
@@ -1038,6 +1031,28 @@ export class AiCommandsService {
     return { clip, kit: await this.instruments.info(track.instrument?.kit ?? DEFAULT_DRUM_KIT) };
   }
 
+  /** Description of a kit for list_instruments: its pieces, or for a pitched instrument its range. */
+  private kitInfo(kit: DrumKit): Record<string, unknown> {
+    const info = { kit: kit.id, name: kit.name, description: kit.description, license: kit.license };
+    if (kit.pitched) {
+      const range = kit.range ?? { lo: 0, hi: 127 };
+      return { ...info, range: { lowest: noteName(range.lo), highest: noteName(range.hi), lo: range.lo, hi: range.hi }, monophonic: true };
+    }
+    return {
+      ...info,
+      pieces: Object.entries(kit.notes).map(([note, piece]) => {
+        const aliases = Object.entries(kit.aliases ?? {}).filter(([, to]) => to === Number(note)).map(([from]) => Number(from));
+        return {
+          name: piece.name,
+          note: Number(note),
+          ...(aliases.length ? { alsoNotes: aliases } : {}),
+          ...(piece.group ? { group: piece.group } : {}),
+          ...(piece.chokes ? { chokes: piece.chokes } : {}),
+        };
+      }),
+    };
+  }
+
   /** Replaces a MIDI clip (same id) as one undo step. */
   private replaceMidiClip(next: MidiClip): void {
     this.montages.update((m) => withMidiClip(m, next));
@@ -1059,7 +1074,8 @@ export class AiCommandsService {
       const note = typeof piece === 'number' ? Math.round(Math.min(127, Math.max(0, piece))) : rowNote(kit, String(piece));
       const vel = Math.round(Math.min(127, Math.max(1, Number(e['vel'] ?? 96) || 96)));
       const len = Number(e['len']);
-      return { beat: (bar - 1) * perBar + beat - 1, note, vel, ...(len > 0 ? { len } : {}) };
+      // a note of a pitched instrument without len lasts a beat
+      return { beat: (bar - 1) * perBar + beat - 1, note, vel, ...(len > 0 ? { len } : kit.pitched ? { len: 1 } : {}) };
     });
     if (!notes.length && (p['fromBar'] === undefined || p['toBar'] === undefined)) {
       throw new Error('With no events give fromBar and toBar (with mode overwrite: the bars to clear)');
@@ -1068,9 +1084,10 @@ export class AiCommandsService {
     const from = p['fromBar'] !== undefined ? Math.max(1, Math.round(Number(p['fromBar']))) - 1 : Math.min(...bars);
     const to = p['toBar'] !== undefined ? Math.round(Number(p['toBar'])) : Math.max(...bars) + 1;
     if (to <= from) throw new Error('toBar must not be before fromBar');
-    const pieces = new Set(notes.map((n) => n.note));
+    // a pitched instrument: every note of those bars, as a row of the grid
+    const pieces = new Set(kit.pitched ? kitNotes(kit) : notes.map((n) => n.note));
     // the hi-hat covers its open sound, as the hh row of the grid
-    if (pieces.has(42)) pieces.add(46);
+    if (!kit.pitched && pieces.has(42)) pieces.add(46);
     return { notes, covers: [{ notes: [...pieces], from: from * perBar, to: to * perBar }] };
   }
 

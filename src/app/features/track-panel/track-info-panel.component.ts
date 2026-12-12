@@ -426,7 +426,7 @@ export class TrackInfoPanelComponent {
   protected instrumentLabel(track: Track): string {
     const kit = track.instrument?.kit ?? '';
     const name = this.instruments.ready(kit)?.kit.name ?? kit;
-    return `${this.i18n.t('midi.drums')} · ${name}`;
+    return `${this.i18n.t(track.instrument?.type === 'bass' ? 'midi.bass' : 'midi.drums')} · ${name}`;
   }
 
   protected envelopePoints(track: Track): number {

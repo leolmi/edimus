@@ -1,10 +1,11 @@
 import { MidiClip, MidiNote, beatUnit, meterLabel } from '../montage/montage.model';
 import { MAX_MIDI_BARS, normalizeNotes } from '../montage/midi';
-import { DrumKit } from './kit';
+import { DrumKit, kitNotes, noteName, parseNoteName } from './kit';
 
 /**
- * Text grid of the drum notes of a MIDI clip, read and written by the AI (see docs/instruments.md):
- * one row per piece, one character per step, a space between beats and `|` between bars.
+ * Text grid of the notes of a MIDI clip, read and written by the AI (see docs/instruments.md):
+ * one row per piece (per note for a pitched instrument, `=` holding a note), one character per step,
+ * a space between beats and `|` between bars.
  */
 
 /** Steps per whole note allowed: resolution / 4 steps per beat (resolution / 8 in the x/8 meters). */
@@ -23,6 +24,13 @@ const HH = 42;
 const HH_OPEN = 46;
 
 export const GRID_LEGEND = '. or - nothing · x hit (vel 96) · X accent (120) · > soft (64) · g ghost note (40) · o / O open hi-hat on the hh row';
+/** Holds the note before on its row for one more step (pitched instruments). */
+const HOLD = '=';
+export const PITCHED_LEGEND =
+  '. or - nothing · x note (vel 96) · X accent (120) · > soft (64) · g ghost note (40) · = holds the note one more step (a note without = lasts one step) · rows are notes, C4 = 60';
+
+/** The legend of the grid of a kit. */
+export const gridLegend = (kit: DrumKit) => (kit.pitched ? PITCHED_LEGEND : GRID_LEGEND);
 
 /** Order of the rows (drum notation from the bottom up); the other pieces follow by note number. */
 const ROW_ORDER = [36, 35, 38, 40, 37, 41, 43, 45, 47, 48, 50, 42, 44, 46, 51, 53, 59, 49, 57, 55, 52];
@@ -33,11 +41,18 @@ export function rowOrder(note: number): number {
   return i < 0 ? ROW_ORDER.length + note : i;
 }
 
-/** Name of the row of a note in a kit (`n<number>` for the notes without a name). */
-export const rowName = (kit: DrumKit, note: number) => kit.notes[note]?.name ?? `n${note}`;
+/** Name of the row of a note in a kit (`n<number>` for the notes without a name; the note name for a pitched kit). */
+export const rowName = (kit: DrumKit, note: number) => (kit.pitched ? noteName(note) : (kit.notes[note]?.name ?? `n${note}`));
 
-/** Note of a row name: a name of the kit, `n<number>` or a plain number. */
+/** Note of a row name: a name of the kit, `n<number>` or a plain number; for a pitched kit a note name (E1, F#2, Bb1). */
 export function rowNote(kit: DrumKit, name: string): number {
+  if (kit.pitched) {
+    const note = parseNoteName(name) ?? (/^n?(\d{1,3})$/i.test(name) ? Number(name.replace(/^n/i, '')) : undefined);
+    const range = kit.range ?? { lo: 0, hi: 127 };
+    if (note === undefined || note > 127) throw new Error(`Unknown note "${name}": write a note name like E1, F#2, Bb1 (C4 = 60) or a MIDI number`);
+    if (note < range.lo || note > range.hi) throw new Error(`Note ${name} is outside the range of ${kit.name}: ${noteName(range.lo)}-${noteName(range.hi)}`);
+    return note;
+  }
   const lower = name.toLowerCase();
   for (const [note, piece] of Object.entries(kit.notes)) if (piece.name.toLowerCase() === lower) return Number(note);
   const number = /^n?(\d{1,3})$/i.exec(name);
@@ -115,23 +130,34 @@ export function formatPattern(clip: MidiClip, kit: DrumKit, from: number, to: nu
   const first = from * clip.beatsPerBar;
 
   // the open hi-hat goes on the row of the closed one when the kit has both
-  const folds = !!kit.notes[HH] && !!kit.notes[HH_OPEN];
+  const folds = !kit.pitched && !!kit.notes[HH] && !!kit.notes[HH_OPEN];
   const rowOf = (note: number) => (folds && note === HH_OPEN ? HH : note);
   const rows = new Map<number, string[]>();
   const extra: MidiNote[] = [];
+  const total = (to - from) * perBar;
   for (const n of notes) {
     const step = (n.beat - first) * perBeat;
     const cell = Math.round(step);
     const row = rowOf(n.note);
-    if (!rows.has(row)) rows.set(row, Array<string>((to - from) * perBar).fill('.'));
+    if (!rows.has(row)) rows.set(row, Array<string>(total).fill('.'));
     const cells = rows.get(row)!;
-    if (Math.abs(step - cell) > 1e-6 || cells[cell] !== '.') extra.push(n);
-    else cells[cell] = symbol(n.vel, n.note === HH_OPEN && row === HH);
+    if (Math.abs(step - cell) > 1e-6 || cells[cell] !== '.') {
+      extra.push(n);
+      continue;
+    }
+    cells[cell] = symbol(n.vel, n.note === HH_OPEN && row === HH);
+    if (kit.pitched && n.len) {
+      // held: one = per step after the first, up to the next note of the row
+      const steps = n.len * perBeat;
+      if (Math.abs(steps - Math.round(steps)) > 1e-6) extra.push(n);
+      for (let i = 1; i < Math.round(steps) && cell + i < total && cells[cell + i] === '.'; i++) cells[cell + i] = HOLD;
+    }
   }
-  // an empty clip shows the usual rows to fill
-  if (!rows.size) for (const note of [36, 38, HH]) if (kit.notes[note]) rows.set(note, Array<string>((to - from) * perBar).fill('.'));
+  // an empty clip shows the usual rows to fill (the low strings of a bass)
+  if (!rows.size) for (const note of kit.pitched ? [33, 28] : [36, 38, HH]) if (kit.pitched || kit.notes[note]) rows.set(note, Array<string>(total).fill('.'));
 
-  const sorted = [...rows.keys()].sort((a, b) => rowOrder(a) - rowOrder(b));
+  // pitched: the highest note on top
+  const sorted = [...rows.keys()].sort((a, b) => (kit.pitched ? b - a : rowOrder(a) - rowOrder(b)));
   const width = Math.max(4, ...sorted.map((n) => rowName(kit, n).length)) + 2;
 
   const details = [`${clip.bpm} BPM`, meterLabel(clip), to - from > 1 ? `bars ${from + 1}-${to}` : `bar ${to}`,`resolution ${resolution}`];
@@ -159,10 +185,10 @@ export function formatPattern(clip: MidiClip, kit: DrumKit, from: number, to: nu
     lines.push('# not on the grid (bar and beat from 1, exact):');
     for (const n of extra) {
       const e = toEvent(clip, kit, n);
-      lines.push(`#   ${e.name} bar ${e.bar} beat ${e.beat} vel ${e.vel}`);
+      lines.push(`#   ${e.name} bar ${e.bar} beat ${e.beat} vel ${e.vel}${e.len ? ` len ${round(e.len)}` : ''}`);
     }
   }
-  lines.push(`# ${GRID_LEGEND}`);
+  lines.push(`# ${gridLegend(kit)}`);
   return lines.join('\n');
 }
 
@@ -200,7 +226,7 @@ export function parsePattern(text: string, kit: DrumKit, beatsPerBar: number, re
       seen = new Set();
       continue;
     }
-    const row = /^([A-Za-z][\w-]*|\d+)\s*:\s*(.*)$/.exec(line);
+    const row = /^([A-Za-z][\w#-]*|\d+)\s*:\s*(.*)$/.exec(line);
     if (!line || line.startsWith('#')) continue;
     if (!row) {
       // a row the AI meant but mistyped must not be skipped silently
@@ -221,16 +247,32 @@ export function parsePattern(text: string, kit: DrumKit, beatsPerBar: number, re
     const cells = segments.join('');
     if (cells.length % perBar) throw new Error(`Row ${row[1]}: ${cells.length} steps, not a whole number of bars of ${perBar} steps`);
     const start = blockBar * beatsPerBar;
+    // pitched: the note a = holds
+    let held: MidiNote | null = null;
     [...cells].forEach((c, i) => {
+      if (kit.pitched && c === HOLD) {
+        if (!held) throw new Error(`Row ${row[1]}: "=" at step ${i + 1} holds no note (put x before it)`);
+        held.len = Math.round(((held.len ?? 0) + 1 / perBeat) * 1e6) / 1e6;
+        return;
+      }
+      held = null;
       if (c === '.' || c === '-') return;
       const beat = start + i / perBeat;
-      if (c in GRID_SYMBOLS) notes.push({ beat, note, vel: GRID_SYMBOLS[c] });
-      else if (c in OPEN && note === HH) notes.push({ beat, note: HH_OPEN, vel: OPEN[c] });
-      else throw new Error(`Row ${row[1]}: unknown symbol "${c}" (${GRID_LEGEND})`);
+      if (c in GRID_SYMBOLS) {
+        const n: MidiNote = { beat, note, vel: GRID_SYMBOLS[c] };
+        if (kit.pitched) {
+          n.len = 1 / perBeat;
+          held = n;
+        }
+        notes.push(n);
+      } else if (c in OPEN && note === HH && !kit.pitched) notes.push({ beat, note: HH_OPEN, vel: OPEN[c] });
+      else throw new Error(`Row ${row[1]}: unknown symbol "${c}" (${gridLegend(kit)})`);
     });
-    covers.push({ notes: note === HH ? [HH, HH_OPEN] : [note], from: start, to: start + cells.length / perBeat });
+    // pitched: a row covers every note of those bars (a bass line is replaced as a whole)
+    const covered = kit.pitched ? kitNotes(kit) : note === HH ? [HH, HH_OPEN] : [note];
+    covers.push({ notes: covered, from: start, to: start + cells.length / perBeat });
   }
-  if (!covers.length) throw new Error('No rows in the pattern: write lines like "kick: x... x... x... x..."');
+  if (!covers.length) throw new Error(`No rows in the pattern: write lines like ${kit.pitched ? '"E1: x=== .... x.x. ...."' : '"kick: x... x... x... x..."'}`);
   return { notes, covers };
 }
 

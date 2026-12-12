@@ -181,11 +181,14 @@ export function withMidiClip(montage: Montage, clip: MidiClip): Montage {
 
 /**
  * Sets the hit of a row of a drum editor on a beat: the notes of the row (`rowNotes`: the piece and
- * the notes playing it) on that beat go away, then `note` goes there with `vel` (null: none).
+ * the notes playing it) on that beat go away, then `note` goes there with `vel` (null: none) and `len` (beats; none
+ * for the drums).
  */
-export function setHit(clip: MidiClip, beat: number, rowNotes: readonly number[], note: number, vel: number | null): MidiClip {
+export function setHit(clip: MidiClip, beat: number, rowNotes: readonly number[], note: number, vel: number | null, len?: number): MidiClip {
   const kept = clip.notes.filter((n) => !(rowNotes.includes(n.note) && Math.abs(n.beat - beat) < 1e-6));
-  const notes = vel === null ? kept : [...kept, { beat, note, vel: Math.round(clamp(vel, 1, 127)) }];
+  const hit: MidiNote = { beat, note, vel: Math.round(clamp(vel ?? 1, 1, 127)) };
+  if (len && len > 0) hit.len = len;
+  const notes = vel === null ? kept : [...kept, hit];
   return { ...clip, notes: normalizeNotes(notes, clipBeats(clip)) };
 }
 
@@ -214,7 +217,7 @@ export function copyNotes(clip: MidiClip, keys: ReadonlySet<string>): CopiedNote
   if (!picked.length) return [];
   const first = Math.min(...picked.map((n) => n.beat));
   const toQuarters = 4 / beatUnit(clip);
-  return picked.map((n) => ({ ...n, beat: (n.beat - first) * toQuarters }));
+  return picked.map((n) => ({ ...n, beat: (n.beat - first) * toQuarters, ...(n.len ? { len: n.len * toQuarters } : {}) }));
 }
 
 /**
@@ -224,7 +227,11 @@ export function copyNotes(clip: MidiClip, keys: ReadonlySet<string>): CopiedNote
 export function pasteNotes(clip: MidiClip, copied: CopiedNotes, beat: number): { clip: MidiClip; keys: Set<string> } {
   const fromQuarters = beatUnit(clip) / 4;
   // rounded as the keys, so that the pasted notes find the cells of the grid
-  const pasted = copied.map((n) => ({ ...n, beat: Math.round((beat + n.beat * fromQuarters) * 1e6) / 1e6 }));
+  const pasted = copied.map((n) => ({
+    ...n,
+    beat: Math.round((beat + n.beat * fromQuarters) * 1e6) / 1e6,
+    ...(n.len ? { len: n.len * fromQuarters } : {}),
+  }));
   const next = { ...clip, notes: normalizeNotes([...clip.notes, ...pasted], clipBeats(clip)) };
   const keys = new Set(next.notes.map(noteKey));
   return { clip: next, keys: new Set(pasted.map(noteKey).filter((k) => keys.has(k))) };
@@ -237,6 +244,8 @@ export interface MidiHit {
   vel: number;
   /** Order of the hit among the notes of the clip with the same note number (alternates the samples). */
   index: number;
+  /** Seconds the note is held (from `len`, the swing applied to its end too; never past the clip); absent without `len`. */
+  duration?: number;
 }
 
 /** Hash of a string to a 32-bit seed (FNV-1a). */
@@ -292,7 +301,10 @@ export function midiHits(clip: MidiClip, from = -Infinity, until = Infinity): Mi
       vel = Math.round(clamp(vel + noise(seed + i * 2 + 1) * humanize * HUMANIZE_VEL, 1, 127));
     }
     time = clamp(time, clip.start, end);
-    if (time >= from && time < until) hits.push({ time, note: n.note, vel, index });
+    if (time < from || time >= until) return;
+    const hit: MidiHit = { time, note: n.note, vel, index };
+    if (n.len) hit.duration = Math.max(0.01, Math.min(end, clip.start + swungBeat(clip, n.beat + n.len) * beat) - time);
+    hits.push(hit);
   });
   return hits.sort((a, b) => a.time - b.time);
 }

@@ -1,3 +1,5 @@
+import type { Instrument, InstrumentType } from '../montage/montage.model';
+
 /** A velocity layer of a piece of a kit. */
 export interface KitLayer {
   /** Velocities of the layer, 1..127. */
@@ -9,9 +11,9 @@ export interface KitLayer {
   samples: string[];
 }
 
-/** A piece of a kit, played by one MIDI note. */
+/** A piece of a kit, played by one MIDI note; in a pitched kit a sampled note. */
 export interface KitPiece {
-  /** Short name (MCP, grid). */
+  /** Short name (MCP, grid); in a pitched kit the name of the note (E1). */
   name: string;
   /** Group the piece belongs to, cut by the pieces that choke it (e.g. the open hi-hat in 'hh'). */
   group?: string;
@@ -21,9 +23,14 @@ export interface KitPiece {
   layers: KitLayer[];
 }
 
-/** public/instruments/drums/<id>/kit.json (built by scripts/build-drumkit.mjs). */
+/**
+ * public/instruments/<type>/<id>/kit.json (built by scripts/build-drumkit.mjs, build-basskit.mjs). A pitched kit
+ * (bass) has the sampled notes only: the others play the nearest one at another speed, and the notes last `len`.
+ */
 export interface DrumKit {
   id: string;
+  /** Kind of instrument (absent: drums). */
+  instrument?: InstrumentType;
   name: string;
   description?: string;
   source?: string;
@@ -34,14 +41,31 @@ export interface DrumKit {
   notes: Record<string, KitPiece>;
   /** Other General MIDI notes that play a piece of the kit. */
   aliases?: Record<string, number>;
+  /** Pitched instrument: every note of `range` plays, by changing the speed of the nearest sampled note. */
+  pitched?: boolean;
+  /** Notes a pitched kit plays (inclusive). */
+  range?: { lo: number; hi: number };
+  /** Fade (s) of a note of a pitched kit when it ends. */
+  release?: number;
 }
 
-/** Kits of drums shipped with the app (folders in public/instruments/drums). */
+/** Kits shipped with the app, with their kind (folders in public/instruments/<type>). */
+const KITS: Record<string, InstrumentType> = { virtuosity: 'drums', growly: 'bass' };
 export const DRUM_KITS = ['virtuosity'];
 export const DEFAULT_DRUM_KIT = 'virtuosity';
+export const BASS_KITS = ['growly'];
+export const DEFAULT_BASS_KIT = 'growly';
+/** Kits of each kind of instrument (the first is the default). */
+export const INSTRUMENT_KITS: Record<InstrumentType, readonly string[]> = { drums: DRUM_KITS, bass: BASS_KITS };
 
-/** URL of a file of a drum kit. */
-export const drumKitUrl = (kit: string, file: string) => `instruments/drums/${encodeURIComponent(kit)}/${encodeURIComponent(file)}`;
+/** Kind of instrument of a kit (drums when unknown). */
+export const kitType = (kit: string): InstrumentType => KITS[kit] ?? 'drums';
+
+/** The default instrument of a kind. */
+export const defaultInstrument = (type: InstrumentType): Instrument => ({ type, kit: INSTRUMENT_KITS[type][0] });
+
+/** URL of a file of a kit. */
+export const drumKitUrl = (kit: string, file: string) => `instruments/${kitType(kit)}/${encodeURIComponent(kit)}/${encodeURIComponent(file)}`;
 
 /** Piece a note plays (through the aliases), with its note number; undefined when the kit lacks it. */
 export function kitPiece(kit: DrumKit, note: number): { note: number; piece: KitPiece } | undefined {
@@ -49,6 +73,48 @@ export function kitPiece(kit: DrumKit, note: number): { note: number; piece: Kit
   if (own) return { note, piece: own };
   const alias = kit.aliases?.[note];
   return alias !== undefined && kit.notes[alias] ? { note: alias, piece: kit.notes[alias] } : undefined;
+}
+
+/**
+ * What a note plays: the piece (or the nearest sampled note of a pitched kit) and the speed of its samples
+ * (1 for drums); undefined when the kit does not play it.
+ */
+export function kitVoice(kit: DrumKit, note: number): { piece: KitPiece; rate: number } | undefined {
+  if (!kit.pitched) {
+    const found = kitPiece(kit, note);
+    return found && { piece: found.piece, rate: 1 };
+  }
+  if (kit.range && (note < kit.range.lo || note > kit.range.hi)) return undefined;
+  let root: number | undefined;
+  for (const key of Object.keys(kit.notes)) {
+    const n = Number(key);
+    // on a tie the sample above: shifted down it keeps its brightness better
+    if (root === undefined || Math.abs(n - note) < Math.abs(root - note) || (Math.abs(n - note) === Math.abs(root - note) && n > root)) root = n;
+  }
+  return root === undefined ? undefined : { piece: kit.notes[root], rate: 2 ** ((note - root) / 12) };
+}
+
+/** Notes a kit plays, from the lowest. */
+export function kitNotes(kit: DrumKit): number[] {
+  if (kit.pitched && kit.range) return Array.from({ length: kit.range.hi - kit.range.lo + 1 }, (_, i) => kit.range!.lo + i);
+  return Object.keys(kit.notes)
+    .map(Number)
+    .sort((a, b) => a - b);
+}
+
+const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+const NOTE_STEPS: Record<string, number> = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+
+/** Name of a MIDI note: C4 = 60 (the middle C), sharps for the black keys. */
+export const noteName = (note: number) => `${NOTE_NAMES[note % 12]}${Math.floor(note / 12) - 1}`;
+
+/** MIDI note of a name like E1, F#2, Bb1 (C4 = 60); undefined when it is not one. */
+export function parseNoteName(name: string): number | undefined {
+  const m = /^([A-Ga-g])([#b♯♭]?)(-?\d)$/.exec(name.trim());
+  if (!m) return undefined;
+  const accidental = m[2] === '#' || m[2] === '♯' ? 1 : m[2] === 'b' || m[2] === '♭' ? -1 : 0;
+  const note = (Number(m[3]) + 1) * 12 + NOTE_STEPS[m[1].toUpperCase()] + accidental;
+  return note >= 0 && note <= 127 ? note : undefined;
 }
 
 /** dB below the first layer at velocity 1. */

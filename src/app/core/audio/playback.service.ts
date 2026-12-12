@@ -4,7 +4,7 @@ import { SettingsService } from '../settings.service';
 import { TimelineService } from '../timeline/timeline.service';
 import { AudioLibraryService } from './audio-library.service';
 import { InstrumentService } from '../instruments/instrument.service';
-import { kitPiece, velocityLayer } from '../instruments/kit';
+import { kitVoice, velocityLayer } from '../instruments/kit';
 import { MIDI_LOOKAHEAD, MixService, ScheduledMix, differsOnlyLive, releaseMix } from './mix.service';
 import { ProcessedAudioService } from './processed-audio.service';
 
@@ -181,24 +181,31 @@ export class PlaybackService {
   }
 
   /**
-   * Plays one hit of a drum kit at once (the note editor: a piece clicked or a hit put), dry, at the
-   * listening volume; nothing when the kit is not loaded or lacks the note.
+   * Plays one note of a kit at once (the note editor: a piece clicked or a hit put), dry, at the
+   * listening volume, for `duration` seconds if given (pitched kits); nothing when the kit is not loaded or lacks the note.
    */
-  audition(kitId: string, note: number, vel: number): void {
+  audition(kitId: string, note: number, vel: number, duration?: number): void {
     const kit = this.instruments.ready(kitId);
-    const found = kit && kitPiece(kit.kit, note);
-    if (!found) return;
-    const { layer, gainDb } = velocityLayer(found.piece, vel);
+    const voice = kit && kitVoice(kit.kit, note);
+    if (!voice) return;
+    const { layer, gainDb } = velocityLayer(voice.piece, vel);
     const buffer = kit.samples.get(layer.samples[0]);
     if (!buffer) return;
     const ctx = this.audioContext();
     void ctx.resume();
-    const node = new AudioBufferSourceNode(ctx, { buffer });
+    const node = new AudioBufferSourceNode(ctx, { buffer, playbackRate: voice.rate });
     const gain = new GainNode(ctx, { gain: 10 ** (gainDb / 20) });
     node.connect(gain);
     gain.connect(this.master!);
     node.onended = () => gain.disconnect();
     node.start();
+    if (duration !== undefined) {
+      const end = ctx.currentTime + duration;
+      const release = kit.kit.release ?? 0.05;
+      gain.gain.setValueAtTime(gain.gain.value, end);
+      gain.gain.linearRampToValueAtTime(0, end + release);
+      node.stop(end + release);
+    }
   }
 
   /** Gain reduction (dB, ≤ 0) of an effect of a track at this moment of the playback; 0 when stopped. */

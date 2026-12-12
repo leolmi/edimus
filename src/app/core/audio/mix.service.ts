@@ -2,7 +2,7 @@ import { Injectable, computed, inject } from '@angular/core';
 import { EffectChain } from '../effects/effect-nodes';
 import { TrackEffect, effectsTail } from '../effects/effects';
 import { LoadedKit, InstrumentService } from '../instruments/instrument.service';
-import { kitPiece, velocityLayer } from '../instruments/kit';
+import { kitVoice, velocityLayer } from '../instruments/kit';
 import { midiHits } from '../montage/midi';
 import { automate, clipEnvelopeOnTimeline, clipGainAt } from '../montage/envelope';
 import {
@@ -92,14 +92,23 @@ export const MIDI_LOOKAHEAD = 1.5;
 /** Time constant (s) of the fade of a voice cut by a choke (silent within ~0.1 s). */
 const CHOKE_FADE = 0.02;
 
-/** A hit of an instrument ready to be scheduled: montage time, sample and gain. */
+/**
+ * A hit of an instrument ready to be scheduled: montage time, sample, gain and speed of the sample (pitched
+ * kits); a held note has the montage time it is released at and the fade then.
+ */
 interface PreparedHit {
   time: number;
   buffer: AudioBuffer;
   gain: number;
+  rate: number;
+  end?: number;
+  release?: number;
   group?: string;
   chokes?: string[];
 }
+
+/** Fade (s) of the notes of a pitched kit that does not say it. */
+const DEFAULT_RELEASE = 0.05;
 
 /** Hits of a MIDI track still to schedule, and the voices sounding that a choke may cut. */
 interface MidiSchedule {
@@ -123,28 +132,43 @@ export interface ScheduledMix {
   context: BaseAudioContext;
 }
 
-/** Hits of the MIDI clips of a track in `[from, until)`, with their samples (none when the kit is not loaded). */
+/**
+ * Hits of the MIDI clips of a track in `[from, until)`, with their samples (none when the kit is not loaded).
+ * A pitched kit plays one note at a time, like a bass line: a note ends at its length or when a later one
+ * starts (notes struck together, a chord, ring together).
+ */
 function prepareHits(track: Track, kit: LoadedKit, from: number, until: number): PreparedHit[] {
-  const hits: PreparedHit[] = [];
+  const hits: (PreparedHit & { duration?: number })[] = [];
   for (const clip of track.clips) {
     if (!isMidiClip(clip)) continue;
     for (const hit of midiHits(clip, from, until)) {
-      const found = kitPiece(kit.kit, hit.note);
-      if (!found) continue;
-      const { layer, gainDb } = velocityLayer(found.piece, hit.vel);
+      const voice = kitVoice(kit.kit, hit.note);
+      if (!voice) continue;
+      const { layer, gainDb } = velocityLayer(voice.piece, hit.vel);
       const buffer = kit.samples.get(layer.samples[hit.index % layer.samples.length]);
       if (!buffer) continue;
-      hits.push({ time: hit.time, buffer, gain: 10 ** (gainDb / 20), group: found.piece.group, chokes: found.piece.chokes });
+      hits.push({ time: hit.time, buffer, gain: 10 ** (gainDb / 20), rate: voice.rate, duration: hit.duration, group: voice.piece.group, chokes: voice.piece.chokes });
     }
   }
-  return hits.sort((a, b) => a.time - b.time);
+  hits.sort((a, b) => a.time - b.time);
+  if (!kit.kit.pitched) return hits;
+  const release = kit.kit.release ?? DEFAULT_RELEASE;
+  return hits.map((h, i) => {
+    const next = hits.slice(i + 1).find((n) => n.time > h.time + 1e-4);
+    const end = Math.min(h.time + (h.duration ?? Infinity), next?.time ?? Infinity);
+    const { duration: _, ...hit } = h;
+    return Number.isFinite(end) ? { ...hit, end, release } : hit;
+  });
 }
 
-/** Where the last of some hits stops sounding (0 when none). */
-const lastSound = (hits: readonly PreparedHit[]) => hits.reduce((end, h) => Math.max(end, h.time + h.buffer.duration), 0);
+/** Montage time a hit stops sounding. */
+const soundEnd = (h: PreparedHit) => Math.min(h.time + h.buffer.duration / h.rate, h.end === undefined ? Infinity : h.end + (h.release ?? 0));
 
-/** Longest sample of a kit (s): how long a hit may still sound after it was struck. */
-const longestSample = (kit: LoadedKit) => Math.max(0, ...[...kit.samples.values()].map((b) => b.duration));
+/** Where the last of some hits stops sounding (0 when none). */
+const lastSound = (hits: readonly PreparedHit[]) => hits.reduce((end, h) => Math.max(end, soundEnd(h)), 0);
+
+/** Longest sound of a kit (s): how long a hit may still sound after it was struck (pitched kits play their samples up to a fifth slower). */
+const longestSample = (kit: LoadedKit) => Math.max(0, ...[...kit.samples.values()].map((b) => b.duration)) * (kit.kit.pitched ? 1.5 : 1);
 
 const sameChain = (a: readonly TrackEffect[] = [], b: readonly TrackEffect[] = []) =>
   a.length === b.length && a.every((e, i) => e.id === b[i].id && e.type === b[i].type);
@@ -250,7 +274,7 @@ export class MixService {
         track.next++;
         // struck before the start of the playback: its tail from where it is
         const skip = Math.max(0, mix.when - at);
-        if (skip >= hit.buffer.duration) continue;
+        if (at + (soundEnd(hit) - hit.time) <= mix.when) continue;
         const start = Math.max(at, mix.when);
         if (hit.chokes) {
           for (const voice of track.ringing) {
@@ -260,12 +284,22 @@ export class MixService {
           }
           track.ringing = track.ringing.filter((v) => v.end > start);
         }
-        const node = new AudioBufferSourceNode(ctx, { buffer: hit.buffer });
+        const node = new AudioBufferSourceNode(ctx, { buffer: hit.buffer, playbackRate: hit.rate });
         const gain = new GainNode(ctx, { gain: hit.gain });
         node.connect(gain);
         gain.connect(track.input);
-        node.start(start, skip);
-        if (Number.isFinite(stopAt)) node.stop(stopAt);
+        // the offset is in the time of the buffer, played `rate` times faster
+        node.start(start, skip * hit.rate);
+        let stop = stopAt;
+        if (hit.end !== undefined) {
+          // a held note: released at its end with a short fade
+          const release = hit.release ?? 0;
+          const off = Math.max(start, at + (hit.end - hit.time));
+          gain.gain.setValueAtTime(hit.gain, off);
+          gain.gain.linearRampToValueAtTime(0, off + release);
+          stop = Math.min(stop, off + release);
+        }
+        if (Number.isFinite(stop)) node.stop(stop);
         mix.sources.push(node);
         mix.gains.push(gain);
         if (hit.group) track.ringing.push({ group: hit.group, gain, start, end: start + hit.buffer.duration - skip });

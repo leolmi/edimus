@@ -22,7 +22,7 @@ import { TranslationKey } from '../../core/i18n/it';
 import { TranslatePipe } from '../../core/i18n/translate.pipe';
 import { autoResolution, gridResolutions, rowName, rowOrder } from '../../core/instruments/drum-grid';
 import { InstrumentService } from '../../core/instruments/instrument.service';
-import { DrumKit, kitPiece } from '../../core/instruments/kit';
+import { DrumKit, kitNotes, kitPiece, noteName } from '../../core/instruments/kit';
 import { clipBeats, copyNotes, editNotes, noteKey, pasteNotes, setHit, withMidiClip } from '../../core/montage/midi';
 import { MidiClip, MidiNote, Montage, Track, beatLength, beatUnit, isMidiClip, isMidiTrack, meterLabel } from '../../core/montage/montage.model';
 import { EditService } from '../../core/edit.service';
@@ -58,6 +58,8 @@ const DRAG_THRESHOLD = 3;
 const WHEEL_VEL = 6;
 /** Quiet time (ms) after which the velocity changes of the wheel become one undo step. */
 const WHEEL_COMMIT = 600;
+/** Seconds a note of a pitched instrument sounds when listened to from the editor. */
+const AUDITION_LENGTH = 0.6;
 
 /** A row of the editor: a piece of the kit, with the other notes playing it. */
 interface Row {
@@ -96,8 +98,8 @@ interface Marquee {
 }
 
 type Gesture =
-  | { kind: 'paint'; from: Montage; row: Row; vel: number; steps: Set<number> }
-  | { kind: 'hit'; from: Montage; row: Row; beat: number; hit: MidiNote; y: number; moved: boolean; group: boolean }
+  | { kind: 'paint'; from: Montage; row: Row; beat: number; vel: number; steps: Set<number> }
+  | { kind: 'hit'; from: Montage; row: Row; hit: MidiNote; x: number; y: number; moved: 'vel' | 'len' | null; group: boolean }
   | { kind: 'select'; x: number; y: number; base: ReadonlySet<string> };
 
 /**
@@ -140,16 +142,18 @@ type Gesture =
             </button>
           }
         </mat-menu>
-        <button
-          mat-icon-button
-          class="small"
-          [class.active]="allPieces()"
-          (click)="allPieces.set(!allPieces())"
-          [matTooltip]="(allPieces() ? 'midiEditor.usedPieces' : 'midiEditor.allPieces') | t"
-        >
-          <mat-icon>{{ allPieces() ? 'unfold_less' : 'unfold_more' }}</mat-icon>
-        </button>
-        <button mat-icon-button class="small" [matTooltip]="'midiEditor.hint' | t">
+        @if (!pitched()) {
+          <button
+            mat-icon-button
+            class="small"
+            [class.active]="allPieces()"
+            (click)="allPieces.set(!allPieces())"
+            [matTooltip]="(allPieces() ? 'midiEditor.usedPieces' : 'midiEditor.allPieces') | t"
+          >
+            <mat-icon>{{ allPieces() ? 'unfold_less' : 'unfold_more' }}</mat-icon>
+          </button>
+        }
+        <button mat-icon-button class="small" [matTooltip]="(pitched() ? 'midiEditor.hintPitched' : 'midiEditor.hint') | t">
           <mat-icon>help_outline</mat-icon>
         </button>
         <button mat-icon-button class="small" (click)="close()" [matTooltip]="'midiEditor.close' | t">
@@ -412,11 +416,22 @@ export class DrumEditorComponent {
     return kitPiece(kit, note)?.note ?? note;
   }
 
-  /** Rows from the top: the pieces used and the usual ones (all, on request), the kick at the bottom as in the notation. */
+  /** Pitched instrument (bass): one row per note of its range, notes with a length. */
+  protected readonly pitched = computed(() => !!this.kit()?.pitched);
+
+  /**
+   * Rows from the top: the pieces used and the usual ones (all, on request), the kick at the bottom as in the
+   * notation; for a pitched instrument every note of its range, the highest on top.
+   */
   protected readonly rows = computed<Row[]>(() => {
     const kit = this.kit();
     const clip = this.target()?.clip;
     if (!kit || !clip) return [];
+    if (kit.pitched) {
+      return kitNotes(kit)
+        .reverse()
+        .map((note) => ({ note, notes: [note], name: noteName(note), label: noteName(note) }));
+    }
     const notes = new Set<number>([...BASE_ROWS.filter((n) => kit.notes[n]), ...this.keptRows()]);
     for (const n of clip.notes) notes.add(this.rowNote(kit, n.note));
     if (this.allPieces()) for (const n of Object.keys(kit.notes)) notes.add(Number(n));
@@ -494,6 +509,18 @@ export class DrumEditorComponent {
         this.scroller()?.nativeElement.scrollTo(0, 0);
       });
     });
+    // a pitched instrument: the notes of the clip in view (an empty clip around the low strings of a bass)
+    let placed: string | null = null;
+    effect(() => {
+      const clip = this.target()?.clip;
+      const rows = this.rows();
+      const el = this.scroller()?.nativeElement;
+      if (!clip || !el || !this.pitched() || !rows.length || placed === clip.id) return;
+      placed = clip.id;
+      const top = clip.notes.length ? Math.max(...clip.notes.map((n) => n.note)) + 2 : 47;
+      const index = Math.max(0, rows.findIndex((r) => r.note <= top));
+      untracked(() => queueMicrotask(() => el.scrollTo({ top: index * ROW_HEIGHT })));
+    });
     effect(() => this.draw());
   }
 
@@ -554,8 +581,28 @@ export class DrumEditorComponent {
     return Math.floor((x + this.scroll().x - LABEL_WIDTH) / this.stepWidth());
   }
 
+  /** The hit on a cell; for a pitched instrument the note sounding there (a note without length takes a step). */
   private hitAt(clip: MidiClip, row: Row, beat: number): MidiNote | undefined {
+    if (this.pitched()) {
+      const step = 1 / this.perBeat();
+      return clip.notes.find((n) => row.notes.includes(n.note) && beat >= n.beat - 1e-6 && beat < n.beat + Math.max(n.len ?? step, step) - 1e-6);
+    }
     return clip.notes.find((n) => row.notes.includes(n.note) && Math.abs(n.beat - beat) < 1e-6);
+  }
+
+  /**
+   * `setHit` that keeps the length of a note of a pitched instrument (a new one lasts `len`, by default a step of
+   * the grid); the drums have none.
+   */
+  private put(clip: MidiClip, beat: number, row: Row, note: number, vel: number | null, len?: number): MidiClip {
+    return setHit(clip, beat, row.notes, note, vel, this.pitched() ? (len ?? 1 / this.perBeat()) : undefined);
+  }
+
+  /** Length (beats) of a note of a pitched instrument from its start to the end of the cell of `step`, not into the next note of its row. */
+  private lengthTo(clip: MidiClip, row: Row, beat: number, step: number): number {
+    const perBeat = this.perBeat();
+    const next = clip.notes.filter((n) => row.notes.includes(n.note) && n.beat > beat + 1e-6).reduce((a, n) => Math.min(a, n.beat), clipBeats(clip));
+    return Math.max(1 / perBeat, Math.min(next, (step + 1) / perBeat) - beat);
   }
 
   // --- drawing
@@ -629,8 +676,31 @@ export class DrumEditorComponent {
     }
     ctx.globalAlpha = 1;
 
-    // the hits: a block on their cell as tall as their velocity; off the grid a thin mark at their exact place
+    // a pitched instrument: the rows of the black keys darker, a line under each C
     const kit = this.kit();
+    if (kit?.pitched) {
+      rows.forEach((row, i) => {
+        const y = this.rowY(i);
+        if (y + ROW_HEIGHT < HEADER_HEIGHT || y > size.height) return;
+        if ([1, 3, 6, 8, 10].includes(row.note % 12)) {
+          ctx.fillStyle = colors.grid;
+          ctx.globalAlpha = 0.35;
+          ctx.fillRect(LABEL_WIDTH, y, gridRight - LABEL_WIDTH, ROW_HEIGHT);
+        }
+        if (row.note % 12 === 0) {
+          ctx.strokeStyle = colors.axis;
+          ctx.globalAlpha = 1;
+          ctx.beginPath();
+          ctx.moveTo(LABEL_WIDTH, Math.round(y + ROW_HEIGHT) + 0.5);
+          ctx.lineTo(gridRight, Math.round(y + ROW_HEIGHT) + 0.5);
+          ctx.stroke();
+        }
+      });
+      ctx.globalAlpha = 1;
+    }
+
+    // the hits: a block on their cell as tall as their velocity; off the grid a thin mark at their exact place;
+    // the notes of a pitched instrument as long as they last
     const rowIndex = new Map<number, number>();
     rows.forEach((r, i) => r.notes.forEach((n) => rowIndex.set(n, i)));
     for (const n of clip.notes) {
@@ -644,7 +714,8 @@ export class DrumEditorComponent {
       const y = this.rowY(i) + 3 + full - h;
       ctx.globalAlpha = 0.45 + (0.55 * n.vel) / 127;
       ctx.fillStyle = selected.has(noteKey(n)) ? colors.envelope : colors.waveform;
-      if (onGrid) ctx.fillRect(this.beatX(n.beat) + 1.5, y, Math.max(2, stepWidth - 3), h);
+      if (kit?.pitched) ctx.fillRect(this.beatX(n.beat) + 1, y, Math.max(3, Math.max(n.len ?? 0, 1 / perBeat) * beatWidth - 2), h);
+      else if (onGrid) ctx.fillRect(this.beatX(n.beat) + 1.5, y, Math.max(2, stepWidth - 3), h);
       else ctx.fillRect(this.beatX(n.beat) - 1, y, 3, h);
     }
     ctx.globalAlpha = 1;
@@ -767,7 +838,7 @@ export class DrumEditorComponent {
     if (!row) return;
     // on a name: listen to the piece
     if (x < LABEL_WIDTH) {
-      this.playback.audition(kit, row.note, VEL_NORMAL);
+      this.playback.audition(kit, row.note, VEL_NORMAL, this.pitched() ? AUDITION_LENGTH : undefined);
       return;
     }
     if (this.montages.locked()) return;
@@ -781,13 +852,13 @@ export class DrumEditorComponent {
     const group = !!hit && this.selected().has(noteKey(hit)) && this.selected().size > 1;
     if (!group) this.selection.set(this.empty);
     if (hit) {
-      this.gesture = { kind: 'hit', from, row, beat, hit, y: event.clientY, moved: false, group };
+      this.gesture = { kind: 'hit', from, row, hit, x: event.clientX, y: event.clientY, moved: null, group };
       return;
     }
     const vel = event.shiftKey ? VEL_ACCENT : event.altKey ? VEL_GHOST : VEL_NORMAL;
-    this.gesture = { kind: 'paint', from, row, vel, steps: new Set([step]) };
-    this.montages.preview(withMidiClip(from, setHit(clip, beat, row.notes, row.note, vel)));
-    if (!this.playback.playing()) this.playback.audition(kit, row.note, vel);
+    this.gesture = { kind: 'paint', from, row, beat, vel, steps: new Set([step]) };
+    this.montages.preview(withMidiClip(from, this.put(clip, beat, row, row.note, vel, this.pitched() ? this.lengthTo(clip, row, beat, step) : undefined)));
+    if (!this.playback.playing()) this.playback.audition(kit, row.note, vel, this.pitched() ? AUDITION_LENGTH : undefined);
   }
 
   protected onMove(event: PointerEvent): void {
@@ -810,6 +881,15 @@ export class DrumEditorComponent {
       this.selection.set(new Set([...gesture.base, ...this.hitsIn(clip, marquee)]));
       return;
     }
+    if (gesture.kind === 'paint' && this.pitched()) {
+      // a new note of a pitched instrument dragged along: its length, up to the cell under the pointer
+      const base = this.clipIn(gesture.from, clip.id);
+      const step = Math.max(Math.round(gesture.beat * this.perBeat()), Math.min(this.stepAt(x), clipBeats(clip) * this.perBeat() - 1));
+      if (!base || gesture.steps.has(step)) return;
+      gesture.steps = new Set([step]);
+      this.montages.preview(withMidiClip(gesture.from, this.put(base, gesture.beat, gesture.row, gesture.row.note, gesture.vel, this.lengthTo(base, gesture.row, gesture.beat, step))));
+      return;
+    }
     if (gesture.kind === 'paint') {
       // dragging along: the cells passed on the same row get a hit too
       const step = this.stepAt(x);
@@ -821,16 +901,26 @@ export class DrumEditorComponent {
       this.hover.set({ row: this.rows().indexOf(gesture.row), step });
       return;
     }
-    // a hit dragged up or down: its velocity (on a selected hit, of every selected one)
+    // a hit dragged up or down: its velocity (on a selected hit, of every selected one); a note of a pitched
+    // instrument dragged sideways: its length
     const dy = gesture.y - event.clientY;
-    if (!gesture.moved && Math.abs(dy) < DRAG_THRESHOLD) return;
-    gesture.moved = true;
+    const dx = event.clientX - gesture.x;
+    if (!gesture.moved) {
+      if (Math.hypot(dx, dy) < DRAG_THRESHOLD) return;
+      gesture.moved = this.pitched() && !gesture.group && Math.abs(dx) > Math.abs(dy) ? 'len' : 'vel';
+    }
     const base = this.clipIn(gesture.from, clip.id);
     if (!base) return;
+    const { hit, row } = gesture;
+    if (gesture.moved === 'len') {
+      const step = Math.max(Math.round(hit.beat * this.perBeat()), Math.min(this.stepAt(x), clipBeats(clip) * this.perBeat() - 1));
+      this.montages.preview(withMidiClip(gesture.from, this.put(base, hit.beat, row, hit.note, hit.vel, this.lengthTo(base, row, hit.beat, step))));
+      return;
+    }
     const delta = Math.round(dy / 2);
     const next = gesture.group
       ? editNotes(base, this.selected(), (n) => ({ ...n, vel: n.vel + delta }))
-      : setHit(base, gesture.beat, gesture.row.notes, gesture.hit.note, gesture.hit.vel + delta);
+      : this.put(base, hit.beat, row, hit.note, hit.vel + delta, hit.len);
     this.montages.preview(withMidiClip(gesture.from, next));
   }
 
@@ -848,7 +938,7 @@ export class DrumEditorComponent {
     if (gesture.kind === 'hit' && !gesture.moved && event.type === 'pointerup') {
       // a click on a hit: it goes away (its row stays)
       const base = this.clipIn(gesture.from, this.target()?.clip.id ?? '');
-      if (base) this.montages.preview(withMidiClip(gesture.from, setHit(base, gesture.beat, gesture.row.notes, gesture.hit.note, null)));
+      if (base) this.montages.preview(withMidiClip(gesture.from, setHit(base, gesture.hit.beat, gesture.row.notes, gesture.hit.note, null)));
       this.keptRows.update((rows) => new Set(rows).add(gesture.row.note));
     }
     this.montages.commit(gesture.from);
@@ -870,7 +960,8 @@ export class DrumEditorComponent {
         if (i === undefined) return false;
         const x = LABEL_WIDTH + n.beat * this.beatWidth();
         const y = HEADER_HEIGHT + i * ROW_HEIGHT;
-        return x < right && x + width > left && y < bottom && y + ROW_HEIGHT > top;
+        const w = this.pitched() ? Math.max(width, (n.len ?? 0) * this.beatWidth()) : width;
+        return x < right && x + w > left && y < bottom && y + ROW_HEIGHT > top;
       })
       .map(noteKey);
   }
@@ -990,7 +1081,7 @@ export class DrumEditorComponent {
     const next =
       selected.has(noteKey(hit)) && selected.size > 1
         ? editNotes(target.clip, selected, (n) => ({ ...n, vel: n.vel + delta }))
-        : setHit(target.clip, beat, row.notes, hit.note, Math.max(1, Math.min(127, hit.vel + delta)));
+        : this.put(target.clip, hit.beat, row, hit.note, Math.max(1, Math.min(127, hit.vel + delta)), hit.len);
     this.montages.preview(withMidiClip(this.montages.montage(), next));
     this.wheel = { from, timer: setTimeout(() => this.flushWheel(), WHEEL_COMMIT) };
   }
@@ -1033,14 +1124,18 @@ export class DrumEditorComponent {
       this.montages.update((m) => withMidiClip(m, editNotes(clip, this.selected(), (n) => ({ ...n, vel }))));
       return;
     }
-    const note = this.hitAt(clip, cell.row, cell.beat)?.note ?? cell.row.note;
-    this.montages.update((m) => withMidiClip(m, setHit(clip, cell.beat, cell.row.notes, note, vel)));
+    const hit = this.hitAt(clip, cell.row, cell.beat);
+    const beat = hit?.beat ?? cell.beat;
+    this.montages.update((m) => withMidiClip(m, this.put(clip, beat, cell.row, hit?.note ?? cell.row.note, vel, hit?.len)));
     if (vel === null) this.keptRows.update((rows) => new Set(rows).add(cell.row.note));
   }
 
   protected listen(cell: MenuCell): void {
     const kit = this.target()?.track.instrument?.kit;
-    if (kit) this.playback.audition(kit, this.hitAt(this.target()!.clip, cell.row, cell.beat)?.note ?? cell.row.note, cell.vel ?? VEL_NORMAL);
+    if (!kit) return;
+    const hit = this.hitAt(this.target()!.clip, cell.row, cell.beat);
+    const duration = this.pitched() ? (hit?.len ? hit.len * beatLength(this.target()!.clip) : AUDITION_LENGTH) : undefined;
+    this.playback.audition(kit, hit?.note ?? cell.row.note, cell.vel ?? VEL_NORMAL, duration);
   }
 
   /** The velocity changes of the wheel as one undo step. */

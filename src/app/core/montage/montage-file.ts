@@ -4,8 +4,8 @@ import type { EnvelopePoint } from './envelope';
 import { sanitizeEffects } from '../effects/effects';
 import { fileFingerprint } from './fingerprint';
 import { sanitizeMidiClip } from './midi';
-import { MONTAGE_VERSION, MidiClip, Montage, Track, audioClips, dirName, fileName, isBundleFile, toSource } from './montage.model';
-import { DEFAULT_DRUM_KIT } from '../instruments/kit';
+import { INSTRUMENT_TYPES, InstrumentType, MONTAGE_VERSION, MidiClip, Montage, Track, audioClips, dirName, fileName, isBundleFile, toSource } from './montage.model';
+import { INSTRUMENT_KITS, defaultInstrument } from '../instruments/kit';
 
 /** Track of a version 1 montage: one volume envelope over the timeline. */
 type TrackV1 = Track & { envelope?: EnvelopePoint[] };
@@ -65,7 +65,8 @@ function withValidMidi(montage: Montage): Montage {
         delete rest.instrument;
         return rest;
       }
-      const instrument = track.instrument?.type === 'drums' && typeof track.instrument.kit === 'string' ? track.instrument : { type: 'drums' as const, kit: DEFAULT_DRUM_KIT };
+      const type = INSTRUMENT_TYPES.includes(track.instrument?.type as InstrumentType) ? track.instrument!.type : 'drums';
+      const instrument = typeof track.instrument?.kit === 'string' && INSTRUMENT_KITS[type].includes(track.instrument.kit) ? track.instrument : defaultInstrument(type);
       const clips = track.clips.map(sanitizeMidiClip).filter((c): c is MidiClip => c !== null);
       return { ...track, instrument: { type: instrument.type, kit: instrument.kit }, clips };
     }),

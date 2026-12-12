@@ -72,14 +72,18 @@ export interface MidiNote {
   note: number;
   /** Velocity 1..127. */
   vel: number;
-  /** Length in beats. */
+  /** Length in beats (the drums ignore it: their hits sound in full). */
   len?: number;
 }
 
+/** Kinds of virtual instrument. */
+export type InstrumentType = 'drums' | 'bass';
+export const INSTRUMENT_TYPES: readonly InstrumentType[] = ['drums', 'bass'];
+
 /** Virtual instrument of a MIDI track. */
 export interface Instrument {
-  type: 'drums';
-  /** Id of the kit of samples (folder in public/instruments/drums). */
+  type: InstrumentType;
+  /** Id of the kit of samples (folder in public/instruments/<type>). */
   kit: string;
 }
 

@@ -13,7 +13,7 @@ e vanno lette prima di toccare l'area corrispondente:
 | [docs/data-model.md](docs/data-model.md) | montaggio, sorgenti, clip, tracce, inviluppo, tempo: campi, unità, invarianti, formato file |
 | [docs/timeline.md](docs/timeline.md) | vista multitraccia: disegno su canvas, gesti, scorciatoie, griglia delle battute e marcatura |
 | [docs/effects.md](docs/effects.md) | effetti di traccia: pannello, controlli, elenco degli effetti con parametri e preset (va aggiornato con `EFFECTS`) |
-| [docs/instruments.md](docs/instruments.md) | tracce MIDI e strumenti virtuali (fatti modello, kit, riproduzione, strumenti MCP, editor delle note e import/export `.mid` della batteria; mancano basso e altri strumenti): modello, kit di campioni, griglia, strumenti MCP, interfaccia |
+| [docs/instruments.md](docs/instruments.md) | tracce MIDI e strumenti virtuali (batteria e basso: modello, kit, riproduzione, strumenti MCP, editor delle note, import/export `.mid` della batteria; mancano l'import delle parti non di batteria e altri strumenti): modello, kit di campioni, griglia, strumenti MCP, interfaccia |
 | [mcp/README.md](mcp/README.md) | server MCP che permette a un'AI di pilotare l'app aperta |
 | [WISHLIST.md](WISHLIST.md) | idee valutate e rimandate (non implementarle senza richiesta) |
 
@@ -39,7 +39,7 @@ e vanno lette prima di toccare l'area corrispondente:
 | `npm run mcp:build` | `mcp/dist/edimus-mcp.exe`: server MCP come eseguibile autonomo (Node SEA) |
 | `npm run licenses` | rigenera `public/licenses.json` e `THIRD_PARTY_LICENSES.md` |
 | `npm run mcp:test` | collaudo del server MCP (con l'app aperta) |
-| `npm run mcp:test:midi` | collaudo degli strumenti MIDI (traccia, clip, pattern di batteria, export) con l'app aperta |
+| `npm run mcp:test:midi` | collaudo degli strumenti MIDI (traccia, clip, pattern di batteria e di basso, export) con l'app aperta |
 
 ffmpeg non è nel repository: va messo in `tools/ffmpeg/bin/` (vedi README). yt-dlp (import da
 link) lo scarica l'app su richiesta in `tools/yt-dlp/` (dai sorgenti) o nella sua cartella.
@@ -61,7 +61,7 @@ src/app/
       tempo-align.ts      allineamento del tempo tra clip
       montage-file.ts     lettura/scrittura .edimus (percorsi relativi)
     audio/              libreria buffer, picchi, tempo e ritmo (rhythm.ts: tracciamento delle battute; bar-doubts.ts: dubbi da decidere), render processato, mix, playback, export
-    instruments/        strumenti virtuali: kit di campioni (kit.ts: tipi, strati di velocity), caricamento (InstrumentService) e griglia testuale della batteria per l'MCP (drum-grid.ts)
+    instruments/        strumenti virtuali: kit di campioni (kit.ts: tipi, strati di velocity), caricamento (InstrumentService) e griglia testuale per l'MCP (drum-grid.ts; righe di note con `=` per il basso)
     effects/            effetti di traccia: schede descrittive e operazioni pure (effects.ts), nodi Web Audio (effect-nodes.ts)
     platform/           porte verso la piattaforma: file system, motore audio, impostazioni, shell, capacità
     timeline/           TimelineService: zoom, scroll, selezione, modalità (inviluppo, griglia, marcatura)
@@ -71,15 +71,15 @@ src/app/
     ai/                 bridge WebSocket verso mcp/server.mjs ed esecuzione dei comandi
     i18n/               it.ts / en.ts + pipe `t`
     settings, theme-colors, instance, drop-target, ...
-  features/             componenti UI: timeline (lane, ruler, clip-bar, dialoghi, pannello "Segna gli 1"), track-panel (pannello laterale della traccia: schede Info ed Effetti), effects (scheda degli effetti), midi-editor (editor delle note della batteria, sotto le tracce), export, rename, settings,
+  features/             componenti UI: timeline (lane, ruler, clip-bar, dialoghi, pannello "Segna gli 1"), track-panel (pannello laterale della traccia: schede Info ed Effetti), effects (scheda degli effetti), midi-editor (editor delle note della batteria e del basso, sotto le tracce), export, rename, settings,
                         help (Aiuto: guida, come fare, assistente AI, info e licenze)
   shared/               componenti riusabili (scale-slider; controls/: manopola, fader, interruttore, selettore, indicatore)
 src/platform/           implementazioni delle porte: neutralino/ (ffmpeg, dialoghi, drop, reveal);
                         web/ (File System Access API, Rubber Band e encoder wasm); platform.providers.ts sceglie la piattaforma della build,
                         sostituito da platform.providers.web.ts nella configurazione `web`
 mcp/                    server MCP (Node, stdio), guida per l'AI (guide.mjs), build dell'exe (build-exe.mjs)
-scripts/                licenses.mjs, package.mjs, build-drumkit.mjs (kit di batteria da Virtuosity Drums)
-public/instruments/     kit di campioni degli strumenti virtuali (kit.json + Ogg Opus)
+scripts/                licenses.mjs, package.mjs, build-drumkit.mjs (kit di batteria da Virtuosity Drums), build-basskit.mjs (basso da Growlybass)
+public/instruments/     kit di campioni degli strumenti virtuali, per tipo (drums/, bass/; kit.json + Ogg Opus)
 ```
 
 ## Regole del progetto

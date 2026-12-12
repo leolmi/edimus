@@ -485,16 +485,21 @@ appTool(
   'list_instruments',
   'List instruments',
   'Virtual instruments of the MIDI tracks: the drum kits with their pieces (short name used in the grid and events, General MIDI note, ' +
-    'other notes playing the same piece, choke groups), the symbols of the grid and the resolutions allowed.',
+    'other notes playing the same piece, choke groups); the basses with their range of notes (sounding pitch, C4 = 60; they play one note at a time); ' +
+    'the symbols of the grids and the resolutions allowed.',
   {},
   { readOnlyHint: true },
 );
 appTool(
   'add_midi_track',
   'Add MIDI track',
-  'Adds an empty MIDI track at the bottom, played by a virtual instrument (for now the drums, kit from list_instruments). ' +
+  'Adds an empty MIDI track at the bottom, played by a virtual instrument: drums or bass (kits from list_instruments). ' +
     'Then create its clips with set_midi_clip and write the notes with set_pattern.',
-  { name: z.string().optional().describe('Default: Drums, in the language of the app'), kit: z.string().optional().describe('Drum kit id; default virtuosity') },
+  {
+    instrument: z.enum(['drums', 'bass']).optional().describe('Default drums'),
+    name: z.string().optional().describe('Default: Drums / Bass, in the language of the app'),
+    kit: z.string().optional().describe('Kit id of the instrument; default the first of list_instruments (virtuosity, growly)'),
+  },
 );
 appTool(
   'set_midi_clip',
@@ -542,10 +547,11 @@ appTool(
 );
 appTool(
   'get_pattern',
-  'Read drum pattern',
-  'The notes of a MIDI clip as a text grid (one row per piece, one character per step, a space between beats, | between bars, ' +
-    'blocks of 4 bars, bars numbered from 1), with the notes off the grid listed apart with their exact place; or as a list of events ' +
-    '(format events: bar and beat from 1, piece name, note, velocity). Default resolution: the first of 16, 12, 24 holding every note.',
+  'Read notes (pattern)',
+  'The notes of a MIDI clip as a text grid (one row per piece, for a bass one row per note from the highest with = holding a note; one character per step, ' +
+    'a space between beats, | between bars, blocks of 4 bars, bars numbered from 1), with the notes off the grid listed apart with their exact place; ' +
+    'or as a list of events (format events: bar and beat from 1, piece or note name, note, velocity, len in beats). ' +
+    'Default resolution: the first of 16, 12, 24 holding every note.',
   {
     clipId: z.string(),
     fromBar: z.number().int().min(1).optional().describe('First bar (from 1); default 1'),
@@ -557,11 +563,13 @@ appTool(
 );
 appTool(
   'set_pattern',
-  'Write drum pattern',
+  'Write notes (pattern)',
   'Writes notes into a MIDI clip, as a grid (pattern, the format of get_pattern: rows "kick: x... ..x. x... .x..", bars split by |, ' +
     'symbols . none, x 96, X accent 120, > soft 64, g ghost 40, o/O open hi-hat on the hh row; lines starting with # are comments, ' +
     'a line "bars N" makes the next rows start at bar N) or as events (bar and beat from 1, e.g. beat 2.5 = the "and" of 2; piece name or MIDI note; vel 1-127). ' +
-    'mode replace (default): each row (or each piece of the events) replaces only its own notes in the bars it covers, the other pieces stay; ' +
+    'Bass: rows are note names (E1, F#1, Bb1; C4 = 60), = holds the note before one more step ("E1: x=== .... x=.. x..."), a note without = lasts one step; ' +
+    'events take note names and len in beats; the bass plays one note at a time (a note stops the one before). ' +
+    'mode replace (default): each row (or each piece of the events) replaces only its own notes in the bars it covers, the other pieces stay (bass: every note of those bars); ' +
     'overwrite: every note in the bars covered goes away first (events [] with fromBar/toBar clears bars); merge: only adds. ' +
     'repeat copies the pattern that many times one after the other. The clip grows to hold it. Returns the bars written, read back as a grid.',
   {
@@ -572,9 +580,9 @@ appTool(
         z.object({
           bar: z.number().int().min(1),
           beat: z.number().min(1).describe('From 1, decimals for the subdivisions'),
-          note: z.union([z.string(), z.number().int().min(0).max(127)]).describe('Piece name (list_instruments) or MIDI note'),
+          note: z.union([z.string(), z.number().int().min(0).max(127)]).describe('Piece name (list_instruments), note name (bass: E1, F#2) or MIDI note'),
           vel: z.number().int().min(1).max(127).optional().describe('Default 96'),
-          len: z.number().positive().optional().describe('Beats (ignored by the drums)'),
+          len: z.number().positive().optional().describe('Beats the note is held (bass, default 1; ignored by the drums)'),
         }),
       )
       .optional(),

@@ -557,12 +557,17 @@ export class TrackLaneComponent {
     if (height < 6 || pxPerBeat < 2) return;
     const mark = Math.max(2, Math.min(4, height / 16));
     ctx.fillStyle = palette.waveform;
+    // notes with a length (a bass line): as long as they last, the height over the span of the clip's own notes
+    const held = clip.notes.some((n) => n.len);
+    const low = held ? Math.min(...clip.notes.map((n) => n.note)) - 2 : LOW_NOTE;
+    const high = held ? Math.max(...clip.notes.map((n) => n.note)) + 2 : HIGH_NOTE;
     for (const note of clip.notes) {
       const x = x0 + note.beat * pxPerBeat;
-      if (x < left - 2 || x > right) continue;
-      const level = Math.min(1, Math.max(0, (note.note - LOW_NOTE) / (HIGH_NOTE - LOW_NOTE)));
+      const width = note.len ? Math.max(1.5, note.len * pxPerBeat - 1) : Math.max(1.5, Math.min(3, pxPerBeat / 8));
+      if (x + width < left - 2 || x > right) continue;
+      const level = Math.min(1, Math.max(0, (note.note - low) / (high - low)));
       ctx.globalAlpha = alpha * (0.35 + (0.65 * note.vel) / 127);
-      ctx.fillRect(Math.round(x), top + (1 - level) * (height - mark), Math.max(1.5, Math.min(3, pxPerBeat / 8)), mark);
+      ctx.fillRect(Math.round(x), top + (1 - level) * (height - mark), width, mark);
     }
     ctx.globalAlpha = alpha;
   }

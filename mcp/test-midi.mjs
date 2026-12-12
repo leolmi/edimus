@@ -119,6 +119,28 @@ check('import_midi: same tempo, meter, bars and notes', JSON.stringify(notesOf(a
 await callTool('undo');
 await callTool('import_midi', { path: `${samples}/nope.mid` }, true);
 
+// bass: a line under the drums, rows of notes with = holding them
+const bass = await callTool('add_midi_track', { instrument: 'bass' });
+const bassTrackId = bass.trackId ?? bass.track?.id ?? bass.id;
+check('add_midi_track: a bass track', JSON.stringify(bass).includes('bass'));
+const bassClip = await callTool('set_midi_clip', { trackId: bassTrackId, start: 0, bpm: 100, bars: 2 });
+const bassId = bassClip.clipId ?? bassClip.clip?.id ?? bassClip.id;
+const line = await callTool('set_pattern', {
+  clipId: bassId,
+  pattern: ['A1: .... .... .... ..x.', 'G1: .... .... x=.. ....', 'E1: x=== ..x= .... ....'].join('\n'),
+  repeat: 2,
+});
+check('bass grid read back with holds', String(line).includes('E1:') && String(line).includes('x==='));
+const bassEvents = await callTool('get_pattern', { clipId: bassId, fromBar: 1, toBar: 1, format: 'events' });
+const first = bassEvents.events?.[0];
+check('bass events: E1 = 28 held a beat', first?.name === 'E1' && first?.note === 28 && first?.len === 1);
+await callTool('set_pattern', { clipId: bassId, events: [{ bar: 2, beat: 1, note: 'F#1', len: 2 }], fromBar: 2, toBar: 2 });
+const bar2 = await callTool('get_pattern', { clipId: bassId, fromBar: 2, toBar: 2 });
+check('bass replace: bar 2 holds only F#1', String(bar2).includes('F#1:') && !String(bar2).includes('E1:'));
+await callTool('set_pattern', { clipId: bassId, pattern: 'E1: =... .... .... ....' }, true);
+await callTool('set_pattern', { clipId: bassId, pattern: 'C9: x...' }, true);
+await callTool('undo');
+
 // the note editor open on the clip, in the snapshot
 await callTool('show_note_editor', { clipId });
 await new Promise((r) => setTimeout(r, 500));

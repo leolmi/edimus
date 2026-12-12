@@ -51,7 +51,7 @@ stereo mix, which is rendered by \`export\`.
   >0 slow start, <0 fast start).
 
 - **MIDI track** (\`kind: "midi"\`) — holds notes instead of audio, played by a virtual
-  \`instrument\` (for now the drums: \`{type: "drums", kit}\`, kits from \`list_instruments\`).
+  \`instrument\` (\`{type: "drums" | "bass", kit}\`, kits from \`list_instruments\`).
   Volume, pan, effects, mute and solo work as for audio tracks; the export includes it.
 - **MIDI clip** (\`kind: "midi"\`, only on MIDI tracks) — \`start\` (timeline seconds, always a
   downbeat), its own steady \`bpm\` and meter (\`beatsPerBar\`, \`beatUnit\` 4 or 8), a whole number
@@ -97,6 +97,25 @@ stereo mix, which is rendered by \`export\`.
   clips (one per stretch of steady tempo and meter; other instruments not yet); \`export_midi\`
   {path, clipIds? | trackIds?} writes the MIDI tracks to a .mid for other programs (file time 0 =
   start of the earliest clip).
+
+## Bass: composing in words
+1. \`add_midi_track\` {instrument: "bass"}, then a clip with \`set_midi_clip\`: same start, bpm and meter
+   as the drum clip it plays with (its bar lines must match).
+2. \`set_pattern\` with a grid whose rows are **notes** (sounding pitch, C4 = 60; the bass reads from
+   E1 = 28, its low open string; range in \`list_instruments\`), the highest on top; \`=\` holds the
+   note one more step, a note without \`=\` lasts one step:
+   \`\`\`
+   A1:  .... .... .... ..x. | .... .... .... ....
+   G1:  .... .... .... .... | .... .... x=.. x...
+   E1:  x=== ..x= .... .... | x=== ..x. .... ..x.
+   \`\`\`
+   The bass plays **one note at a time**: a note stops the one before. In \`replace\` mode a grid
+   replaces the whole bass line of the bars it covers. Events take note names (\`E1\`, \`F#1\`, \`Bb1\`)
+   and \`len\` in beats (default 1).
+- Musical choices: lock the bass with the kick (notes where the kick hits), root of the chord on the
+  1, fifth and octave to move, a chromatic or scale approach note on the last step before a chord
+  change; short notes (one step, or \`x=\`) for a tight groove, long ones (\`x===\`) for sustained parts;
+  accents (\`X\`) on the 1, ghosts (\`g\`) as rhythmic fills.
 
 ## Audible length
 \`get_state\` reports \`audible\`: the span of the mix that is heard (from the first to the last

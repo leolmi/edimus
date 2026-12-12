@@ -37,12 +37,15 @@ import { KnobComponent } from '../../shared/controls/knob.component';
 import { TrackMeterComponent } from './track-meter.component';
 import {
   Clip,
+  InstrumentType,
   Marker,
+  MidiClip,
   Montage,
   Track,
   TrackClip,
   audibleTracks,
   audioClips,
+  beatUnit,
   copyName,
   fileName,
   isMidiClip,
@@ -54,7 +57,7 @@ import {
 } from '../../core/montage/montage.model';
 import { MontageService } from '../../core/montage/montage.service';
 import { barLength, newMidiClip } from '../../core/montage/midi';
-import { DEFAULT_DRUM_KIT } from '../../core/instruments/kit';
+import { defaultInstrument } from '../../core/instruments/kit';
 import { TrackInputService } from '../../core/audio/track-input';
 import { MIN_TRACK_HEIGHT, SettingsService } from '../../core/settings.service';
 import { snapToBeats } from '../../core/timeline/beat-snap';
@@ -867,10 +870,18 @@ export class TimelineComponent {
     this.montages.addTrack(this.i18n.t('track.newName', { n }));
   }
 
-  /** Adds a drum track with an empty clip of 4 bars at the start, open in the note editor. */
-  protected addDrumTrack(): void {
-    const clip = newMidiClip(0, 120, 4);
-    this.montages.addMidiTrack(this.i18n.t('midi.drums'), { type: 'drums', kit: DEFAULT_DRUM_KIT }, [clip]);
+  /**
+   * Adds a track of an instrument with an empty clip of 4 bars, open in the note editor: at the start, or with
+   * tempo, meter and start of the first MIDI clip of the montage (a bass line under the drums).
+   */
+  protected addInstrumentTrack(type: InstrumentType): void {
+    const first = this.montages
+      .montage()
+      .tracks.flatMap((t) => t.clips)
+      .filter(isMidiClip)
+      .reduce<MidiClip | undefined>((a, c) => (!a || c.start < a.start ? c : a), undefined);
+    const clip = first ? newMidiClip(first.start, first.bpm, 4, first.beatsPerBar, beatUnit(first)) : newMidiClip(0, 120, 4);
+    this.montages.addMidiTrack(this.i18n.t(type === 'bass' ? 'midi.bass' : 'midi.drums'), defaultInstrument(type), [clip]);
     this.timeline.midiEditorClipId.set(clip.id);
   }
 

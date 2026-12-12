@@ -270,8 +270,11 @@
         </button>
       </mat-menu>
       <mat-menu #instrumentMenu="matMenu">
-        <button mat-menu-item (click)="addDrumTrack()">
+        <button mat-menu-item (click)="addInstrumentTrack('drums')">
           <mat-icon>album</mat-icon>{{ 'midi.drums' | t }}
+        </button>
+        <button mat-menu-item (click)="addInstrumentTrack('bass')">
+          <mat-icon>graphic_eq</mat-icon>{{ 'midi.bass' | t }}
         </button>
       </mat-menu>
     </div>

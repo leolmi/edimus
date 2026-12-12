@@ -1,12 +1,13 @@
 # Tracce MIDI e strumenti
 
-Obiettivo: generare tracce suonate da strumenti virtuali, a partire dalla batteria, componendole
-soprattutto a parole tramite un'AI collegata con MCP. Basso e altri strumenti verranno dopo,
-sullo stesso modello.
+Obiettivo: generare tracce suonate da strumenti virtuali (batteria e basso), componendole
+soprattutto a parole tramite un'AI collegata con MCP. Altri strumenti verranno dopo, sullo
+stesso modello.
 
 Stato: fasi 2–4 fatte (modello, kit, riproduzione ed export, clip sulla timeline, strumenti
-MCP e guida, traccia di batteria dal "+" ed editor delle note); della fase 5 è fatto l'import/export
-`.mid` (della batteria), da fare basso e altri strumenti.
+MCP e guida, traccia di batteria dal "+" ed editor delle note); della fase 5 sono fatti
+l'import/export `.mid` della batteria e il basso; da fare l'import delle parti non di batteria
+dai `.mid` e altri strumenti.
 
 ## Principi
 
@@ -33,7 +34,7 @@ Track {
   clips: TrackClip[];        // TrackClip = Clip | MidiClip; tracce midi: solo MidiClip
 }
 
-Instrument { type: 'drums'; kit: string /* id del kit, es. 'virtuosity' */ }
+Instrument { type: 'drums' | 'bass'; kit: string /* id del kit, es. 'virtuosity', 'growly' */ }
 
 MidiClip {
   kind: 'midi';           // distingue le clip MIDI da quelle audio (isMidiClip)
@@ -56,6 +57,8 @@ MidiNote {
   len?: number;      // durata in battiti; la batteria la ignora (i colpi suonano per intero)
 }
 ```
+
+- Note del basso: altezza reale (C4 = 60, il Mi a vuoto del basso è E1 = 28), sempre con `len`.
 
 - Lunghezza sulla timeline di una clip MIDI: `bars · beatsPerBar · 60 / bpm` (`midiClipLength`,
   `TimelineService.clipLength`).
@@ -82,7 +85,7 @@ MidiNote {
   stesso `beat` sono un errore e la lettura le riduce a una (vince l'ultima).
 - Formato del file: **versione 6** (aggiunge solo tracce e clip MIDI, nulla da convertire). La
   lettura (`sanitizeMidiClip`) riporta i valori negli intervalli, scarta le clip inutilizzabili e
-  dà alle tracce MIDI senza strumento il kit predefinito.
+  dà alle tracce MIDI senza strumento (o con un tipo o un kit sconosciuti) il kit predefinito del tipo.
 
 ### Batteria: note General MIDI
 
@@ -108,13 +111,20 @@ triangolo smorzati.
 ## Kit di campioni
 
 ```
-public/instruments/drums/<kit>/
-  kit.json   { id, name, description, source, url, license, mix, sampleRate,
+public/instruments/<tipo>/<kit>/        (tipo: drums, bass)
+  kit.json   { id, instrument?, name, description, source, url, license, mix, sampleRate,
                notes: { "36": { name: 'kick', group?, chokes?, layers: [{ lo, hi, db, samples: [...] }] } },
-               aliases: { "35": 36, ... } }
-  *.ogg      Ogg Opus stereo 48 kHz, un file per colpo
+               aliases: { "35": 36, ... },
+               pitched?, range?: { lo, hi }, release? }      // strumenti intonati (basso)
+  *.ogg      Ogg Opus 48 kHz, un file per colpo
   LICENSE
 ```
+
+- La cartella del kit dipende dal suo tipo (`KITS` in `core/instruments/kit.ts`: `virtuosity` →
+  `drums`, `growly` → `bass`); i kit di ogni tipo sono in `INSTRUMENT_KITS` (il primo è il predefinito).
+- **Kit intonati** (`pitched: true`): `notes` contiene solo le note campionate; ogni nota di `range`
+  suona la campionata più vicina (a pari distanza quella sopra) a velocità `2^(semitoni/12)`
+  (`kitVoice`). Le note durano `len` e si spengono con una dissolvenza di `release` secondi.
 
 - `layers`: strati di velocity (`lo`..`hi`, 1–127) dal più piano al più forte; `samples` sono
   le varianti, alternate a ogni colpo per evitare l'effetto "mitragliatrice".
@@ -146,6 +156,24 @@ node scripts/build-drumkit.mjs <cartella Virtuosity_Drums> [--room 0.3] [--bitra
   un solo guadagno a tutto il kit, così l'equilibrio tra i pezzi resta quello registrato.
 - Risultato: 28 pezzi, 171 file, ~6,3 MB.
 
+### Basso Growly
+
+Ricavato da [Growlybass](https://github.com/sfzinstruments/karoryfer.growlybass) 1.002 (CC0,
+Karoryfer Samples), uno Squier Jazz Bass suonato con le dita e registrato in diretta, con lo
+script `scripts/build-basskit.mjs`:
+
+```
+node scripts/build-basskit.mjs <cartella Growlybass> [--layers 4] [--rr 2] [--max 5] [--bitrate 64]
+```
+
+- La libreria originale (160 MB) non è nel repository: si scarica dalle release del repository e si
+  estrae dove si vuole.
+- Usa le note tenute della mappa "clean": 14 note campionate ogni 3 semitoni da C#1 (25) a D#4 (63).
+  La mappa SFZ le mette un'ottava sopra (come si scrive il basso): lo script le riporta all'altezza
+  reale. Tiene 4 strati di velocity e 2 varianti, toglie il silenzio prima dell'attacco, taglia a
+  −60 dB (al massimo 5 s) e applica un solo guadagno a tutto lo strumento.
+- Estensione suonata (`range`): A0 (21)–G4 (67); `release` 0,06 s. Risultato: 112 file mono, ~4,5 MB.
+
 ## Riproduzione ed export
 
 - `MixService` programma un `AudioBufferSourceNode` per ogni colpo nell'intervallo da suonare,
@@ -156,6 +184,10 @@ node scripts/build-drumkit.mjs <cartella Virtuosity_Drums> [--room 0.3] [--bitra
   usa sempre lo stesso campione, anche partendo a metà).
 - Choke: quando suona un pezzo con `chokes`, le voci ancora in corso del gruppo sfumano
   (`setTargetAtTime`, costante 20 ms).
+- Kit intonati (basso): `playbackRate` della nota campionata più vicina; la nota finisce alla sua
+  `len` (`MidiHit.duration`, con lo swing anche sulla fine) o quando ne inizia una successiva sulla
+  stessa traccia (una nota alla volta, come un basso; note che iniziano insieme suonano insieme), poi
+  sfuma linearmente in `release`. Senza `len` suona fino alla nota dopo o alla fine del campione.
 - Swing (`midiHits`): le semicrome in levare (la seconda di ogni croma) si spostano fino a
   1/6 di croma a swing 1 (terzina), anche nei metri in ottavi. Humanize: fino a ±12 ms e ±12 di velocity a humanize 1,
   con un generatore pseudocasuale il cui seme è l'id della clip, quindi due ascolti suonano
@@ -231,6 +263,23 @@ hh:     x>x> x>x> x>x> x>x> | x>x> x>x> x>x> x>o.
 - Per i dettagli fini (velocity precise, durate) ci sono gli eventi: `{bar, beat, note, vel, len?}`
   con battuta e battito da 1 (`beat` 2.5 = il "e" del 2), `note` nome breve o numero MIDI.
 
+### Basso
+
+```
+# clip 3f24… · 100 BPM · 4/4 · bars 1-2 · resolution 16
+A1:   .... .... .... ..x. | .... .... .... ..x.
+G1:   .... .... x=.. .... | .... .... x=.. ....
+E1:   x=== ..x= .... .... | x=== ..x= .... ....
+```
+
+- Una riga per **nota** (nome con diesis: `E1`, `F#1`; in scrittura anche `Bb1` o `n<numero>`), dalla
+  più acuta; fuori dall'estensione del kit è un errore. Una clip vuota mostra le righe `A1` ed `E1`.
+- `=` tiene la nota prima un passo in più; una nota senza `=` dura un passo. Un `=` senza nota prima è
+  un errore. Le note con una durata fuori griglia sono scritte arrotondate e anche elencate a parte
+  con `len` esatta.
+- In `replace` una riga copre **tutte** le note delle sue battute (la linea di basso si sostituisce
+  intera); lo stesso vale per gli eventi, che senza `len` durano un battito.
+
 ### Scrittura (`set_pattern`)
 
 - `replace` (default): ogni riga sostituisce solo le note del suo strumento nelle battute che
@@ -248,8 +297,8 @@ hh:     x>x> x>x> x>x> x>x> | x>x> x>x> x>x> x>o.
 
 | Strumento | Uso |
 |---|---|
-| `list_instruments` | kit disponibili, con pezzi (nome breve, nota, note alias, gruppi di choke), simboli e risoluzioni della griglia (il `kit.json` senza decodificare i campioni: `InstrumentService.info`) |
-| `add_midi_track` | nuova traccia MIDI vuota con kit (default `virtuosity`, nome "Batteria"/"Drums" nella lingua dell'app) |
+| `list_instruments` | kit disponibili: batterie con pezzi (nome breve, nota, note alias, gruppi di choke), bassi con estensione; simboli delle due griglie e risoluzioni (il `kit.json` senza decodificare i campioni: `InstrumentService.info`) |
+| `add_midi_track` | nuova traccia MIDI vuota: `instrument` `drums` (default) o `bass`, `kit` (default il primo del tipo), nome "Batteria"/"Basso" nella lingua dell'app |
 | `set_midi_clip` | con `trackId` crea una clip vuota (di default dopo l'ultima della traccia, con il suo tempo e metro, altrimenti 120 BPM 4/4; 4 battute); con `clipId` cambia inizio, tempo, metro (`beatsPerBar`, `beatUnit` 4 o 8), battute, swing, humanize (le note restano nei loro battiti) |
 | `get_pattern` | schema di una clip in griglia (tutte le battute o `fromBar`..`toBar`; risoluzione a scelta) o in eventi |
 | `set_pattern` | scrive uno schema in griglia o in eventi (vedi *Scrittura*); `replace`, `overwrite` o `merge`, `repeat` |
@@ -266,7 +315,9 @@ richieste musicali (sincopi, ghost note, fill, swing) in modifiche.
 ## Interfaccia
 
 - **Nuova traccia**: il `+` sotto le tracce apre il menu *Traccia audio* / *Traccia MIDI*, che
-  ha il sottomenu degli strumenti (per ora *Batteria*). La batteria nasce con una clip vuota di 4 battute a 120 BPM in 0, aperta nell'editor.
+  ha il sottomenu degli strumenti (*Batteria*, *Basso*). La traccia nasce con una clip vuota di 4
+  battute, aperta nell'editor: con tempo, metro e inizio della prima clip MIDI del montaggio, se c'è,
+  altrimenti a 120 BPM 4/4 in 0.
 - **Nuova clip**: doppio clic in un punto vuoto di una traccia MIDI. La clip (4 battute, meno se
   la successiva è più vicina) prende tempo e metro della clip che la precede (o della prima) e
   parte sulla sua griglia delle battute, mai sopra di essa; senza clip, 120 BPM 4/4 dove si è
@@ -314,6 +365,15 @@ richieste musicali (sincopi, ghost note, fill, swing) in modifiche.
     a quella di default).
   - Montaggio bloccato: solo lettura (ascolto e cursore funzionano). Clip bloccata: le note si
     modificano, come per l'MCP.
+  - **Basso** (kit intonato, lo stesso componente): una riga per ogni nota dell'estensione, dalla più
+    acuta, con nomi delle note, righe dei tasti neri più scure e una linea sotto ogni Do; all'apertura
+    scorre sulle note della clip (vuota: sulle corde basse). Le note sono barre lunghe quanto durano.
+    Clic su una cella vuota = nota lunga un passo, trascinando a destra si allunga (fino alla nota
+    successiva della riga); su una nota: clic = la toglie, trascinamento orizzontale = lunghezza,
+    verticale o rotella = velocity. Il pulsante di tutti i pezzi non c'è; l'ascolto dura 0,6 s (dal
+    menu della cella, la durata della nota). Operazione pura: `setHit` con `len`.
+- Sulla timeline le note con `len` sono barre lunghe quanto durano, in altezza sull'intervallo delle
+  note della clip.
 - `snapshot` dell'MCP include l'editor, se aperto, sotto le tracce.
 
 ## Fasi
@@ -324,8 +384,8 @@ richieste musicali (sincopi, ghost note, fill, swing) in modifiche.
    forti; griglia delle battute della clip). ✔
 3. Strumenti MCP e guida: da qui si compone a parole. ✔
 4. Traccia di batteria dal "+", clip con doppio clic ed editor delle note. ✔
-5. Import/export `.mid` (✔ per la batteria), basso e altri strumenti (`Instrument.type` nuovi, note
-   con `len`; l'import delle loro parti si aggiunge con loro).
+5. Import/export `.mid` (✔ per la batteria), basso (✔: kit Growly, note con `len`, editor e griglia
+   MCP), import delle parti non di batteria dai `.mid` (da fare), altri strumenti.
 
 ## Tempo e allineamento
 
