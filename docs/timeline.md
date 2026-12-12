@@ -227,7 +227,10 @@ corrente/durata.
 ripete l'intervallo. Se il playhead è fuori dall'intervallo parte dal suo inizio, se è dentro
 parte da lì e al primo giro arriva alla fine. Ogni giro è un mix schedulato fino alla fine
 dell'intervallo (`MixService.schedule(…, until)`), con il giro successivo già accodato per
-non avere pause; cambiare loop o intervallo durante l'ascolto rischedula.
+non avere pause; cambiare loop o intervallo durante l'ascolto rischedula. Per ripetere esattamente
+una clip, il suo menu ha *Seleziona l'intervallo della clip* (`EditService.selectClipRange`):
+intervallo dall'inizio alla fine della clip o delle clip selezionate, playhead al suo inizio;
+funziona anche a montaggio bloccato.
 
 **Punto iniziale** (`PlaybackService.cue`): un clic (o trascinamento) sul righello fissa il
 punto iniziale dove viene rilasciato, segnato da una bandierina e una linea tratteggiata.

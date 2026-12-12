@@ -289,6 +289,22 @@ export class EditService {
     this.timeline.selectedClipIds.set(this.montages.montage().tracks.flatMap((t) => t.clips.map((c) => c.id)));
   }
 
+  /**
+   * Selects the range of the selected clips (or of `clipId` when it is not among them), from the first start to
+   * the last end, with the playhead at its start: dragging a range exactly as wide as a clip is hard, and the loop
+   * repeats the range.
+   */
+  selectClipRange(clipId: string): void {
+    const selected = this.timeline.selectedClipIds();
+    const ids = new Set(selected.includes(clipId) ? selected : [clipId]);
+    const clips = this.montages.montage().tracks.flatMap((t) => t.clips.filter((c) => ids.has(c.id)));
+    if (!clips.length) return;
+    const start = Math.min(...clips.map((c) => c.start));
+    const end = Math.max(...clips.map((c) => c.start + this.length(c)));
+    this.timeline.range.set({ start, end });
+    this.playback.seek(start);
+  }
+
   /** Sets speed and pitch (semitones) of a clip. */
   setTiming(clipId: string, rate: number, pitch: number, varispeed?: boolean): void {
     const clip = this.montages.montage().tracks.flatMap(audioClips).find((c) => c.id === clipId);

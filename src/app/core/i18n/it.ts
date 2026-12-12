@@ -359,6 +359,8 @@ export const it = {
   'clipMenu.align': 'Allinea il tempo…',
   'clipMenu.envelope': "Modifica l'inviluppo (E)",
   'clipMenu.split': 'Dividi al cursore (S)',
+  'clipMenu.range': 'Seleziona l’intervallo della clip',
+  'clipMenu.rangeMany': 'Seleziona l’intervallo delle {n} clip',
   'clipMenu.effects': 'Effetti della traccia',
   'clipMenu.delete': 'Elimina la clip',
   'clipMenu.deleteMany': 'Elimina le {n} clip selezionate',

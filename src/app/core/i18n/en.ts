@@ -361,6 +361,8 @@ export const en: Record<TranslationKey, string> = {
   'clipMenu.align': 'Align tempo…',
   'clipMenu.envelope': 'Edit the envelope (E)',
   'clipMenu.split': 'Split at the playhead (S)',
+  'clipMenu.range': 'Select the range of the clip',
+  'clipMenu.rangeMany': 'Select the range of the {n} clips',
   'clipMenu.effects': 'Track effects',
   'clipMenu.delete': 'Delete the clip',
   'clipMenu.deleteMany': 'Delete the {n} selected clips',

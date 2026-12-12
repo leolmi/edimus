@@ -146,6 +146,7 @@ const IT: HelpContent = {
           title: 'Ripetere un intervallo (loop)',
           text: [
             'Seleziona un intervallo trascinando su un’area vuota delle tracce, poi attiva il pulsante loop: l’ascolto ripete l’intervallo senza pause. Se il cursore è fuori dall’intervallo, l’ascolto parte dal suo inizio.',
+            'Per ripetere esattamente una clip: clic destro sulla clip > Seleziona l’intervallo della clip. L’intervallo va dall’inizio alla fine della clip (o delle clip selezionate) e il cursore si mette al suo inizio.',
           ],
         },
         {
@@ -554,6 +555,10 @@ const IT: HelpContent = {
       steps: ['Seleziona il passaggio trascinando su un’area vuota delle tracce.', 'Attiva il loop (in basso a destra) e premi Spazio.'],
     },
     {
+      title: 'Ascoltare in loop una clip',
+      steps: ['Clic destro sulla clip > Seleziona l’intervallo della clip.', 'Attiva il loop (in basso a destra) e premi Spazio.'],
+    },
+    {
       title: 'Ascoltare un montaggio senza rischiare di modificarlo',
       steps: ['Clic sul lucchetto accanto al nome del montaggio (o Ctrl+L): diventa rosso.', 'Ascolta, sposta il cursore, usa muto, solo e loop: le clip non si possono toccare.', 'Per tornare a modificare, clic di nuovo sul lucchetto.'],
     },
@@ -749,6 +754,7 @@ const EN: HelpContent = {
           title: 'Repeating a range (loop)',
           text: [
             'Select a range by dragging on an empty area of the tracks, then switch on the loop button: playback repeats the range without gaps. When the playhead is outside the range, playback starts from its beginning.',
+            'To repeat exactly a clip: right click on the clip > Select the range of the clip. The range goes from the start to the end of the clip (or of the selected clips) and the playhead moves to its start.',
           ],
         },
         {
@@ -1148,6 +1154,10 @@ const EN: HelpContent = {
     {
       title: 'Loop a passage',
       steps: ['Select the passage by dragging on an empty area of the tracks.', 'Switch on the loop (bottom right) and press Space.'],
+    },
+    {
+      title: 'Loop a clip',
+      steps: ['Right click on the clip > Select the range of the clip.', 'Switch on the loop (bottom right) and press Space.'],
     },
     {
       title: 'Listen to a montage with no risk of changing it',
