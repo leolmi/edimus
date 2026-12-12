@@ -20,7 +20,7 @@ import { cropToRange, deleteRange, moveClips, setClipTiming, splitAt, withClipLo
 import { addMarker, removeMarker, renameMarker, sortedMarkers, withMarkers } from './montage/markers';
 import { formatDuration } from './format';
 import { EffectPreset, EffectType, EffectValue, addEffect, applyPreset, moveEffect, newEffect, removeEffect, setEffectBypass, setEffectParams } from './effects/effects';
-import { Clip, Montage, TrackInput, clipRate, toSource, toTimeline } from './montage/montage.model';
+import { Clip, Montage, TrackClip, TrackInput, audioClips, clipRate, isMidiClip, toSource, toTimeline } from './montage/montage.model';
 import { nextAnchorShift } from './timeline/edge-snap';
 import { MontageService } from './montage/montage.service';
 import { TimelineService, TrackPanelTab } from './timeline/timeline.service';
@@ -51,7 +51,7 @@ export class EditService {
   private readonly shell = inject(ShellPort);
   private readonly barFiles = inject(BarFileService);
 
-  private readonly length = (clip: Clip) => this.timeline.clipLength(clip);
+  private readonly length = (clip: TrackClip) => this.timeline.clipLength(clip);
 
   readonly hasRange = computed(() => this.timeline.range() !== null);
   /** Clips with a known tempo, as offered by the alignment dialog. */
@@ -59,9 +59,14 @@ export class EditService {
     const clips: AlignClip[] = [];
     for (const track of this.montages.montage().tracks) {
       track.clips.forEach((clip, index) => {
+        const label = track.clips.length > 1 ? `${track.name} #${index + 1}` : track.name;
+        // a MIDI clip plays its own steady tempo
+        if (isMidiClip(clip)) {
+          clips.push({ id: clip.id, label, bpm: clip.bpm, confidence: 1 });
+          return;
+        }
         const tempo = this.tempos.sourceTempo(clip.sourceId);
         if (!tempo) return;
-        const label = track.clips.length > 1 ? `${track.name} #${index + 1}` : track.name;
         clips.push({ id: clip.id, label, bpm: meanBpm(tempo) * clipRate(clip), confidence: tempo.confidence });
       });
     }
@@ -240,7 +245,7 @@ export class EditService {
 
   /** Sets speed and pitch (semitones) of a clip. */
   setTiming(clipId: string, rate: number, pitch: number, varispeed?: boolean): void {
-    const clip = this.montages.montage().tracks.flatMap((t) => t.clips).find((c) => c.id === clipId);
+    const clip = this.montages.montage().tracks.flatMap(audioClips).find((c) => c.id === clipId);
     if (!clip) return;
     const sourceLength = this.timeline.sourceLength(clip);
     const mode = varispeed ?? !!clip.varispeed;
@@ -251,7 +256,7 @@ export class EditService {
   async editTiming(clipId: string): Promise<void> {
     if (this.locked()) return;
     const track = this.montages.montage().tracks.find((t) => t.clips.some((c) => c.id === clipId));
-    const clip = track?.clips.find((c) => c.id === clipId);
+    const clip = track && audioClips(track).find((c) => c.id === clipId);
     if (!track || !clip) return;
     const rate = clipRate(clip);
     const data: ClipTimingData = {
@@ -275,7 +280,7 @@ export class EditService {
   async editTempo(clipId: string): Promise<void> {
     if (this.locked()) return;
     const track = this.montages.montage().tracks.find((t) => t.clips.some((c) => c.id === clipId));
-    const clip = track?.clips.find((c) => c.id === clipId);
+    const clip = track && audioClips(track).find((c) => c.id === clipId);
     if (!track || !clip) return;
     const source = this.montages.montage().sources.find((s) => s.id === clip.sourceId);
     const state = this.tempos.detected()[clip.sourceId];
@@ -346,7 +351,7 @@ export class EditService {
   }
 
   private markingClip(clipId: string): Clip | undefined {
-    return this.montages.montage().tracks.flatMap((t) => t.clips).find((c) => c.id === clipId);
+    return this.montages.montage().tracks.flatMap(audioClips).find((c) => c.id === clipId);
   }
 
   /** Downbeats set by hand in the bar map of a source. */
@@ -667,9 +672,9 @@ export class EditService {
   showTrackFiles(trackId: string, clipId?: string): void {
     const track = this.montages.montage().tracks.find((t) => t.id === trackId);
     if (!track) return;
-    const only = clipId ? track.clips.find((c) => c.id === clipId)?.sourceId : undefined;
+    const only = clipId ? audioClips(track).find((c) => c.id === clipId)?.sourceId : undefined;
     const files = new Map<string, TrackFile>();
-    for (const clip of track.clips) {
+    for (const clip of audioClips(track)) {
       if (only && clip.sourceId !== only) continue;
       const existing = files.get(clip.sourceId);
       if (existing) {

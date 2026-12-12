@@ -119,6 +119,11 @@ ExportService: render offline ─▶ f32le ─▶ ffmpeg encoder (wav/mp3/flac/o
   (`PlaybackService.tap`: divisore dei canali e un `AnalyserNode` per lato); una clip con inviluppo passa da
   un suo `GainNode` automatizzato (`automate` con i punti convertiti in tempo di timeline,
   `clipEnvelopeOnTimeline`). Lo stesso grafo serve riproduzione ed export, quindi suonano uguali.
+- **Strumenti virtuali** (`core/instruments/`, [instruments.md](instruments.md)): le tracce MIDI
+  suonano i campioni di un kit (`InstrumentService`, caricato alla prima traccia che lo usa). Nel
+  mix ogni colpo è un `AudioBufferSourceNode` con un `GainNode` per la velocity, nella catena della
+  traccia come le clip audio; in ascolto i colpi si programmano in anticipo a blocchi
+  (`MixService.pump`, chiamato da `PlaybackService` ogni 250 ms), offline tutti subito.
 - **Effetti** (`core/effects/`): ogni effetto è costruito con i nodi nativi di Web Audio (EQ:
   `BiquadFilter`; compressore: `DynamicsCompressor`; eco: `Delay` con ritorno filtrato; riverbero:
   `Convolver` con risposta d'ambiente generata con rumore a seme fisso, uguale in ascolto ed export;

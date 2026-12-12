@@ -1,5 +1,5 @@
 import { curveThroughMidpoint, withFade } from './envelope';
-import { Clip, Montage, toSource } from './montage.model';
+import { Clip, Montage, audioClips, isMidiClip, toSource } from './montage.model';
 
 type ClipLength = (clip: Clip) => number;
 
@@ -27,7 +27,7 @@ const OUT_CURVE = curveThroughMidpoint(1 - Math.SQRT1_2);
  * with the widest span wins.
  */
 export function findCrossfade(montage: Montage, from: number, to: number, length: ClipLength, clipIds?: ReadonlySet<string>): Crossfade | null {
-  const clips = montage.tracks.flatMap((t) => t.clips).filter((c) => !clipIds || clipIds.has(c.id));
+  const clips = montage.tracks.flatMap(audioClips).filter((c) => !clipIds || clipIds.has(c.id));
   let best: Crossfade | null = null;
   for (const outClip of clips) {
     const outEnd = outClip.start + length(outClip);
@@ -57,7 +57,7 @@ export function applyCrossfade(montage: Montage, crossfade: Crossfade): Montage 
     ...montage,
     tracks: montage.tracks.map((track) =>
       track.clips.some((c) => c.id === outClip.id || c.id === inClip.id)
-        ? { ...track, clips: track.clips.map((c) => (c.id === outClip.id ? fade(c, false) : c.id === inClip.id ? fade(c, true) : c)) }
+        ? { ...track, clips: track.clips.map((c) => (isMidiClip(c) ? c : c.id === outClip.id ? fade(c, false) : c.id === inClip.id ? fade(c, true) : c)) }
         : track,
     ),
   };

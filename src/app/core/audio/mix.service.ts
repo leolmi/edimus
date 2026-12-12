@@ -1,8 +1,24 @@
 import { Injectable, computed, inject } from '@angular/core';
 import { EffectChain } from '../effects/effect-nodes';
 import { TrackEffect, effectsTail } from '../effects/effects';
+import { LoadedKit, InstrumentService } from '../instruments/instrument.service';
+import { kitPiece, velocityLayer } from '../instruments/kit';
+import { midiHits } from '../montage/midi';
 import { automate, clipEnvelopeOnTimeline, clipGainAt } from '../montage/envelope';
-import { Clip, Montage, Track, audibleTracks, clipRate, isProcessed, trackPan, trackVolume } from '../montage/montage.model';
+import {
+  Clip,
+  Montage,
+  Track,
+  TrackClip,
+  audibleTracks,
+  audioClips,
+  clipRate,
+  isMidiClip,
+  isMidiTrack,
+  isProcessed,
+  trackPan,
+  trackVolume,
+} from '../montage/montage.model';
 import { MontageService } from '../montage/montage.service';
 import { TimelineService } from '../timeline/timeline.service';
 import { AudioLibraryService } from './audio-library.service';
@@ -70,12 +86,64 @@ class Balance {
   }
 }
 
+/** How far ahead (s) the hits of the MIDI tracks are scheduled during the playback (see `MixService.pump`). */
+export const MIDI_LOOKAHEAD = 1.5;
+/** Time constant (s) of the fade of a voice cut by a choke (silent within ~0.1 s). */
+const CHOKE_FADE = 0.02;
+
+/** A hit of an instrument ready to be scheduled: montage time, sample and gain. */
+interface PreparedHit {
+  time: number;
+  buffer: AudioBuffer;
+  gain: number;
+  group?: string;
+  chokes?: string[];
+}
+
+/** Hits of a MIDI track still to schedule, and the voices sounding that a choke may cut. */
+interface MidiSchedule {
+  input: AudioNode;
+  hits: PreparedHit[];
+  next: number;
+  ringing: { group: string; gain: GainNode; start: number; end: number }[];
+}
+
 /** Nodes of a scheduled mix, to stop and release them. */
 export interface ScheduledMix {
   sources: AudioBufferSourceNode[];
   gains: GainNode[];
   tracks: Map<string, ScheduledTrack>;
+  /** MIDI tracks, scheduled a little at a time in the playback. */
+  midi: MidiSchedule[];
+  /** Montage time `from` played at context time `when`, up to `until`. */
+  from: number;
+  when: number;
+  until: number;
+  context: BaseAudioContext;
 }
+
+/** Hits of the MIDI clips of a track in `[from, until)`, with their samples (none when the kit is not loaded). */
+function prepareHits(track: Track, kit: LoadedKit, from: number, until: number): PreparedHit[] {
+  const hits: PreparedHit[] = [];
+  for (const clip of track.clips) {
+    if (!isMidiClip(clip)) continue;
+    for (const hit of midiHits(clip, from, until)) {
+      const found = kitPiece(kit.kit, hit.note);
+      if (!found) continue;
+      const { layer, gainDb } = velocityLayer(found.piece, hit.vel);
+      const buffer = kit.samples.get(layer.samples[hit.index % layer.samples.length]);
+      if (!buffer) continue;
+      hits.push({ time: hit.time, buffer, gain: 10 ** (gainDb / 20), group: found.piece.group, chokes: found.piece.chokes });
+    }
+  }
+  return hits.sort((a, b) => a.time - b.time);
+}
+
+/** Where the last of some hits stops sounding (0 when none). */
+const lastSound = (hits: readonly PreparedHit[]) => hits.reduce((end, h) => Math.max(end, h.time + h.buffer.duration), 0);
+
+/** Longest sample of a kit (s): how long a hit may still sound after it was struck. */
+const longestSample = (kit: LoadedKit) => Math.max(0, ...[...kit.samples.values()].map((b) => b.duration));
 
 const sameChain = (a: readonly TrackEffect[] = [], b: readonly TrackEffect[] = []) =>
   a.length === b.length && a.every((e, i) => e.id === b[i].id && e.type === b[i].type);
@@ -88,7 +156,7 @@ export function differsOnlyLive(a: Montage, b: Montage): boolean {
   if (a.sources !== b.sources || a.channels !== b.channels || a.tracks.length !== b.tracks.length) return false;
   return a.tracks.every((t, i) => {
     const u = b.tracks[i];
-    return t.id === u.id && t.clips === u.clips && !!t.muted === !!u.muted && !!t.solo === !!u.solo && sameChain(t.effects, u.effects);
+    return t.id === u.id && t.clips === u.clips && t.instrument === u.instrument && !!t.muted === !!u.muted && !!t.solo === !!u.solo && sameChain(t.effects, u.effects);
   });
 }
 
@@ -105,6 +173,7 @@ export class MixService {
   private readonly timeline = inject(TimelineService);
   private readonly processed = inject(ProcessedAudioService);
   private readonly tempos = inject(TempoService);
+  private readonly instruments = inject(InstrumentService);
 
   /**
    * Schedules the montage from montage time `from` (up to `until`, default the end), played at
@@ -119,7 +188,7 @@ export class MixService {
     until = Infinity,
     tap?: (trackId: string) => AudioNode | undefined,
   ): ScheduledMix {
-    const mix: ScheduledMix = { sources: [], gains: [], tracks: new Map() };
+    const mix: ScheduledMix = { sources: [], gains: [], tracks: new Map(), midi: [], from, when, until, context: ctx };
     for (const track of audibleTracks(this.montages.montage())) {
       const pan = new Balance(ctx, trackPan(track));
       pan.output.connect(destination);
@@ -133,7 +202,13 @@ export class MixService {
       effects.output.connect(volume);
       mix.tracks.set(track.id, { volume, pan, effects });
       const input = effects.input;
-      for (const clip of track.clips) {
+      if (isMidiTrack(track)) {
+        const kit = track.instrument && this.instruments.ready(track.instrument.kit);
+        // the hits struck a little before `from` still sound
+        if (kit) mix.midi.push({ input, hits: prepareHits(track, kit, from - longestSample(kit), until), next: 0, ringing: [] });
+        continue;
+      }
+      for (const clip of audioClips(track)) {
         const buffer = this.bufferOf(clip);
         const length = this.timeline.clipLength(clip);
         if (!buffer || clip.start + length <= from || clip.start >= until) continue;
@@ -157,7 +232,44 @@ export class MixService {
         mix.sources.push(node);
       }
     }
+    // offline: all at once; live: the first stretch, the rest from `pump`
+    this.pump(mix, ctx instanceof OfflineAudioContext ? Infinity : when + MIDI_LOOKAHEAD);
     return mix;
+  }
+
+  /** Schedules the hits of the MIDI tracks of a mix up to context time `horizon`. */
+  pump(mix: ScheduledMix, horizon: number): void {
+    const ctx = mix.context;
+    const stopAt = mix.when + (mix.until - mix.from);
+    for (const track of mix.midi) {
+      while (track.next < track.hits.length) {
+        const hit = track.hits[track.next];
+        const at = mix.when + (hit.time - mix.from);
+        if (at >= horizon) break;
+        track.next++;
+        // struck before the start of the playback: its tail from where it is
+        const skip = Math.max(0, mix.when - at);
+        if (skip >= hit.buffer.duration) continue;
+        const start = Math.max(at, mix.when);
+        if (hit.chokes) {
+          for (const voice of track.ringing) {
+            if (voice.end > start && voice.start < start + 1e-4 && hit.chokes.includes(voice.group)) {
+              voice.gain.gain.setTargetAtTime(0, start, CHOKE_FADE);
+            }
+          }
+          track.ringing = track.ringing.filter((v) => v.end > start);
+        }
+        const node = new AudioBufferSourceNode(ctx, { buffer: hit.buffer });
+        const gain = new GainNode(ctx, { gain: hit.gain });
+        node.connect(gain);
+        gain.connect(track.input);
+        node.start(start, skip);
+        if (Number.isFinite(stopAt)) node.stop(stopAt);
+        mix.sources.push(node);
+        mix.gains.push(gain);
+        if (hit.group) track.ringing.push({ group: hit.group, gain, start, end: start + hit.buffer.duration - skip });
+      }
+    }
   }
 
   /**
@@ -188,14 +300,28 @@ export class MixService {
     }
   }
 
-  /** Seconds the effects of the audible tracks keep sounding after the end of the montage. */
+  /**
+   * Seconds the audible tracks keep sounding after the end of the montage: the effects, and the
+   * hits of the instruments struck near the end.
+   */
   tail(): number {
-    return Math.max(0, ...audibleTracks(this.montages.montage()).map((t) => effectsTail(t.effects, this.trackBpm(t))));
+    const end = this.timeline.duration();
+    return Math.max(
+      0,
+      ...audibleTracks(this.montages.montage()).map((t) => effectsTail(t.effects, this.trackBpm(t)) + Math.max(0, this.midiEnd(t) - end)),
+    );
+  }
+
+  /** End of the last hit of a MIDI track sounding (montage time); 0 when none or the kit is not loaded. */
+  private midiEnd(track: Track): number {
+    const kit = isMidiTrack(track) && track.instrument && this.instruments.ready(track.instrument.kit);
+    return kit ? lastSound(prepareHits(track, kit, -Infinity, Infinity)) : 0;
   }
 
   /** Tempo the echoes of a track follow: the one heard in its first clip. */
   trackBpm(track: Track): number {
-    const first = track.clips.reduce<Clip | undefined>((a, c) => (!a || c.start < a.start ? c : a), undefined);
+    const first = track.clips.reduce<TrackClip | undefined>((a, c) => (!a || c.start < a.start ? c : a), undefined);
+    if (first && isMidiClip(first)) return first.bpm;
     return (first && this.tempos.clipBpm(first)) || DEFAULT_BPM;
   }
 
@@ -209,7 +335,20 @@ export class MixService {
     let start = Infinity;
     let end = -Infinity;
     for (const track of tracks) {
-      for (const clip of track.clips) {
+      if (isMidiTrack(track)) {
+        // the hits as struck: the level of the samples is not scanned
+        const kit = track.instrument && this.instruments.ready(track.instrument.kit);
+        if (!kit) {
+          if (track.clips.length) return null;
+          continue;
+        }
+        const hits = prepareHits(track, kit, -Infinity, Infinity);
+        if (!hits.length || trackVolume(track) <= 0) continue;
+        start = Math.min(start, hits[0].time);
+        end = Math.max(end, lastSound(hits));
+        continue;
+      }
+      for (const clip of audioClips(track)) {
         const buffer = this.bufferOf(clip);
         if (!buffer) return null;
         const length = this.timeline.clipLength(clip);
@@ -248,16 +387,24 @@ export class MixService {
     return peak;
   }
 
-  /** True when every clip has its audio ready (decoded, and rendered when processed). */
+  /** True when every clip has its audio ready (decoded, and rendered when processed; the kit of its instrument loaded). */
   isComplete(): boolean {
-    return this.montages.montage().tracks.every((t) => t.clips.every((c) => this.bufferOf(c) !== undefined));
+    return this.montages
+      .montage()
+      .tracks.every((t) =>
+        isMidiTrack(t)
+          ? !t.clips.length || !t.instrument || !!this.instruments.ready(t.instrument.kit)
+          : audioClips(t).every((c) => this.bufferOf(c) !== undefined),
+      );
   }
 
-  /** Highest sample rate among the sources (the natural rate of the mixdown). */
+  /** Highest sample rate among the sources and the kits used (the natural rate of the mixdown). */
   sampleRate(): number {
-    const rates = this.montages
-      .montage()
-      .sources.map((s) => this.library.ready(s.id)?.buffer.sampleRate ?? 0)
+    const montage = this.montages.montage();
+    const kits = montage.tracks.flatMap((t) => (isMidiTrack(t) && t.instrument ? [this.instruments.ready(t.instrument.kit)?.kit.sampleRate ?? 0] : []));
+    const rates = montage.sources
+      .map((s) => this.library.ready(s.id)?.buffer.sampleRate ?? 0)
+      .concat(kits)
       .filter((r) => r > 0);
     return rates.length ? Math.max(...rates) : 44100;
   }

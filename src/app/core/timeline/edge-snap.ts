@@ -1,10 +1,10 @@
-import { Clip, Montage, toTimeline } from '../montage/montage.model';
+import { Montage, TrackClip, isMidiClip, toTimeline } from '../montage/montage.model';
 
 /**
  * Timeline times other things align to: start and end of the clips not in `exclude`, and the
  * points of their envelopes inside them (the ones hidden by a trim do not count).
  */
-export function snapAnchors(montage: Montage, length: (clip: Clip) => number, exclude: ReadonlySet<string>): number[] {
+export function snapAnchors(montage: Montage, length: (clip: TrackClip) => number, exclude: ReadonlySet<string>): number[] {
   const anchors: number[] = [];
   for (const clip of montage.tracks.flatMap((t) => t.clips)) {
     if (exclude.has(clip.id)) continue;
@@ -14,7 +14,8 @@ export function snapAnchors(montage: Montage, length: (clip: Clip) => number, ex
 }
 
 /** Timeline times of the envelope points of a clip, `length` long (the ones hidden by a trim do not count). */
-export function envelopeAnchors(clip: Clip, length: number): number[] {
+export function envelopeAnchors(clip: TrackClip, length: number): number[] {
+  if (isMidiClip(clip)) return [];
   const end = clip.start + length;
   return (clip.envelope ?? []).map((point) => toTimeline(clip, point.time)).filter((time) => time > clip.start && time < end);
 }
@@ -34,7 +35,7 @@ export function snapTime(time: number, anchors: readonly number[], tolerance: nu
 }
 
 /** Times of a moving clip that align to the anchors: its start, its end and its visible envelope points. */
-function ownAnchors(clip: Clip, length: number): number[] {
+function ownAnchors(clip: TrackClip, length: number): number[] {
   return [clip.start, clip.start + length, ...envelopeAnchors(clip, length)];
 }
 
@@ -48,7 +49,7 @@ export function nextAnchorShift(
   montage: Montage,
   clipIds: ReadonlySet<string>,
   direction: 1 | -1,
-  length: (clip: Clip) => number,
+  length: (clip: TrackClip) => number,
   extra: readonly number[] = [],
 ): number | null {
   const anchors = [...snapAnchors(montage, length, clipIds), ...extra];
@@ -78,7 +79,7 @@ export function snapToEdges(
   montage: Montage,
   dragged: ReadonlySet<string>,
   delta: number,
-  length: (clip: Clip) => number,
+  length: (clip: TrackClip) => number,
   tolerance: number,
 ): number | null {
   const anchors = snapAnchors(montage, length, dragged);

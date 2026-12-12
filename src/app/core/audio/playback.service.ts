@@ -3,13 +3,16 @@ import { MontageService } from '../montage/montage.service';
 import { SettingsService } from '../settings.service';
 import { TimelineService } from '../timeline/timeline.service';
 import { AudioLibraryService } from './audio-library.service';
-import { MixService, ScheduledMix, differsOnlyLive, releaseMix } from './mix.service';
+import { InstrumentService } from '../instruments/instrument.service';
+import { MIDI_LOOKAHEAD, MixService, ScheduledMix, differsOnlyLive, releaseMix } from './mix.service';
 import { ProcessedAudioService } from './processed-audio.service';
 
 /** Distance (s) from the start point within which the playhead counts as on it. */
 const CUE_TOLERANCE = 0.001;
 /** Shortest range (s) the loop repeats. */
 const MIN_LOOP = 0.05;
+/** Interval (ms) of the scheduling of the instrument hits ahead of the playback (a timer: it goes on also with the window hidden). */
+const PUMP_INTERVAL = 250;
 /** Samples read by a level meter (about 40 ms). */
 const METER_WINDOW = 2048;
 
@@ -22,6 +25,7 @@ export class PlaybackService {
   private readonly processed = inject(ProcessedAudioService);
   private readonly mixer = inject(MixService);
   private readonly settings = inject(SettingsService);
+  private readonly instruments = inject(InstrumentService);
 
   readonly playing = signal(false);
   /** Playhead position (seconds). */
@@ -43,6 +47,7 @@ export class PlaybackService {
   /** Start point fixed by a click on the ruler: every stop goes back there (see stop). */
   readonly cue = signal<number | null>(null);
   private frame = 0;
+  private pumpTimer?: ReturnType<typeof setInterval>;
 
   constructor() {
     // edits or sources decoded while playing: reschedule; volumes and effect values change live
@@ -51,6 +56,7 @@ export class PlaybackService {
       const montage = this.montages.montage();
       this.library.sources();
       this.processed.renders();
+      this.instruments.kits();
       untracked(() => {
         const before = previous;
         previous = montage;
@@ -128,6 +134,11 @@ export class PlaybackService {
     this.startedAt = { context: when, position: from };
     this.position.set(from);
     this.playing.set(true);
+    clearInterval(this.pumpTimer);
+    this.pumpTimer = setInterval(() => {
+      const now = this.context?.currentTime ?? 0;
+      for (const mix of this.mixes) this.mixer.pump(mix, now + MIDI_LOOKAHEAD);
+    }, PUMP_INTERVAL);
     cancelAnimationFrame(this.frame);
     this.frame = requestAnimationFrame(() => this.tick());
   }
@@ -242,6 +253,7 @@ export class PlaybackService {
 
   private halt(): void {
     cancelAnimationFrame(this.frame);
+    clearInterval(this.pumpTimer);
     this.stopNodes();
     this.playing.set(false);
   }

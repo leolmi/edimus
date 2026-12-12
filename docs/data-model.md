@@ -5,7 +5,7 @@ Tipi in `src/app/core/montage/montage.model.ts`, `envelope.ts`, `src/app/core/au
 ## Montage
 
 ```ts
-Montage { version: 5; channels: 1 | 2; sources: AudioSource[]; tracks: Track[]; markers?: Marker[] }
+Montage { version: 6; channels: 1 | 2; sources: AudioSource[]; tracks: Track[]; markers?: Marker[] }
 Marker { id: string; time: number; name: string }
 ```
 
@@ -32,7 +32,9 @@ Formato, durata, canali e tempo rilevato **non** sono nel file: vengono ricavati
 | Campo | Significato |
 |---|---|
 | `name` | nome mostrato; le copie prendono `"nome (n)"` (`copyName`) |
-| `clips` | clip della traccia (possono sovrapporsi; la selezionata è disegnata sopra) |
+| `kind?` | `'midi'`: traccia suonata da uno strumento virtuale; assente = audio (`isMidiTrack`) |
+| `instrument?` | strumento di una traccia MIDI: `{ type: 'drums', kit }` (vedi [instruments.md](instruments.md)) |
+| `clips` | clip della traccia (possono sovrapporsi; la selezionata è disegnata sopra): `Clip` audio, o `MidiClip` su una traccia MIDI (`TrackClip`, `isMidiClip`, `audioClips`) |
 | `muted?`, `solo?` | udibili = non mute e, se qualche traccia è in solo, in solo (`audibleTracks`) |
 | `volume?` | volume di tutta la traccia, gain lineare (0..`MAX_GAIN`); assente = 1 (`trackVolume`) |
 | `pan?` | posizione stereo dopo il volume, da -1 (sinistra) a 1 (destra), come bilanciamento: si abbassa il lato opposto; assente = 0, centro (`trackPan`) |
@@ -59,6 +61,12 @@ TrackEffect { id: string /* unico nella traccia */; type: 'eq' | 'compressor' | 
   traccia (`MixService.trackBpm`, 120 se sconosciuto).
 - Operazioni pure: `addEffect`, `removeEffect`, `moveEffect`, `setEffectParams`, `setEffectBypass`,
   `applyPreset`, `setTrackEffects`; `effectsTail` dà quanto eco e riverbero suonano dopo la fine.
+
+## Clip MIDI
+
+Note di uno strumento, in battiti, con un tempo costante della clip (`bpm`, `beatsPerBar`, `bars`
+intere, `notes`, `swing?`, `humanize?`, `locked?`; `kind: 'midi'`). Campi, operazioni (sempre a
+battute intere) e riproduzione in [instruments.md](instruments.md).
 
 ## Clip
 
@@ -204,3 +212,5 @@ Migrazioni:
   non conoscono gli effetti rifiutano i file in versione 3 invece di perderli al salvataggio.
 - **3 → 4**: aggiunge solo i marker e il pan delle tracce, nulla da convertire (stesso motivo dell'incremento).
 - **4 → 5**: aggiunge solo l'ingresso audio delle tracce, nulla da convertire (stesso motivo dell'incremento).
+- **5 → 6**: aggiunge solo le tracce e le clip MIDI, nulla da convertire (stesso motivo dell'incremento).
+  La lettura controlla le clip MIDI (`sanitizeMidiClip`) e lascia sulle tracce audio solo clip audio.

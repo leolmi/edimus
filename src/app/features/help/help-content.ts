@@ -218,6 +218,15 @@ const IT: HelpContent = {
           ],
         },
         {
+          title: 'Tracce MIDI (batteria)',
+          text: [
+            'Una traccia MIDI non contiene audio ma le note suonate da uno strumento virtuale, per ora la batteria (kit Virtuosity Drums). Le note si salvano nel montaggio e l’app le suona: nessun file audio, tutto resta modificabile. Si compongono a parole con l’assistente AI.',
+            'Ogni clip MIDI ha un suo tempo (BPM), un metro e una lunghezza in battute, scritti in basso; i segni nella clip sono le note, più in alto i pezzi più acuti (cassa in basso, piatti e percussioni in alto), più marcati i colpi più forti.',
+            'Una clip MIDI si sposta come una clip audio, ma solo tra tracce MIDI; divisione, trim, crop ed eliminazione di un intervallo tagliano sempre sulla battuta più vicina. Volume, pan, effetti, muto e solo valgono come per le altre tracce, e l’export la include.',
+            'Allinea il tempo accetta anche le clip MIDI: come riferimento le clip audio raggiungono il loro tempo, come destinazione cambia solo il BPM della clip (le note seguono) e, con le battute allineate, l’inizio va sull’1 più vicino.',
+          ],
+        },
+        {
           title: 'Menu contestuali',
           keys: ['clic destro'],
           text: [
@@ -760,6 +769,15 @@ const EN: HelpContent = {
             'The i button (or a click on the name) opens the track panel on the right on its Info tab: name (Enter to confirm), audio input it records from (desktop app only: device, channels when the card has more than one, live level with Test the input (the microphone stays open only while it is on), latency measure for that device; with no choice the default one of the Settings applies), contents of the track and the Track files… button, which lists the files used with format, length, size, tempo and the button to show them in File Explorer. The Effects tab of the same panel holds the effect chain.',
             'Each clip shows the name of its file at the bottom left; hovering it, a tooltip gives the details of the file (format, rate, channels, bitrate, length, tempo). When the clip runs out of the view on the left the name slides along, staying inside the clip.',
             'Dragging the bottom edge of a header changes the height of all the tracks (up to three times the initial one); a double click on the edge goes back to the initial height.',
+          ],
+        },
+        {
+          title: 'MIDI tracks (drums)',
+          text: [
+            'A MIDI track holds no audio but the notes played by a virtual instrument, for now the drums (Virtuosity Drums kit). The notes are saved in the montage and the app plays them: no audio file, everything stays editable. They are composed in words with the AI assistant.',
+            'Each MIDI clip has its own tempo (BPM), meter and length in bars, written at the bottom; the marks in the clip are the notes, higher pieces higher (kick at the bottom, cymbals and percussion on top), louder hits stronger.',
+            'A MIDI clip moves like an audio clip, but only between MIDI tracks; split, trim, crop and delete of a range always cut on the nearest bar line. Volume, pan, effects, mute and solo work as for the other tracks, and the export includes it.',
+            'Align tempo also takes MIDI clips: as the reference, the audio clips reach their tempo; as a target, only the BPM of the clip changes (the notes follow) and, with the bars aligned, its start goes to the nearest downbeat.',
           ],
         },
         {

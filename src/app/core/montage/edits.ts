@@ -1,15 +1,16 @@
 import type { Tempo } from '../audio/tempo';
-import { Clip, Montage, clipRate } from './montage.model';
+import { midiPortion, splitMidiClip, trimMidiClip } from './midi';
+import { Clip, Montage, TrackClip, clipRate, isMidiClip } from './montage.model';
 
 /** Length of a clip on the timeline (resolves `duration: 0` with the source length). */
-export type ClipLength = (clip: Clip) => number;
+export type ClipLength = (clip: TrackClip) => number;
 
 /** Shortest clip a trim can leave (seconds). */
 export const MIN_CLIP_LENGTH = 0.01;
 
 const EPSILON = 1e-6;
 
-function mapClips(montage: Montage, map: (clip: Clip) => Clip[]): Montage {
+function mapClips(montage: Montage, map: (clip: TrackClip) => TrackClip[]): Montage {
   let changed = false;
   const tracks = montage.tracks.map((track) => {
     const clips = track.clips.flatMap((clip) => {
@@ -22,8 +23,9 @@ function mapClips(montage: Montage, map: (clip: Clip) => Clip[]): Montage {
   return changed ? { ...montage, tracks } : montage;
 }
 
-/** Portion [from, to) of a clip (timeline times), placed at `start`; null when empty. */
-function portion(clip: Clip, length: number, from: number, to: number, start: number): Clip | null {
+/** Portion [from, to) of a clip (timeline times), placed at `start`; null when empty (MIDI clips: whole bars, see `midiPortion`). */
+function portion(clip: TrackClip, length: number, from: number, to: number, start: number): TrackClip | null {
+  if (isMidiClip(clip)) return midiPortion(clip, from, to, start);
   const a = Math.max(from, clip.start);
   const b = Math.min(to, clip.start + length);
   if (b - a < EPSILON) return null;
@@ -51,6 +53,7 @@ export function trimClip(
 ): Montage {
   return mapClips(montage, (clip) => {
     if (clip.id !== clipId) return [clip];
+    if (isMidiClip(clip)) return [trimMidiClip(clip, edge, time)];
     const rate = clipRate(clip);
     const end = clip.start + length(clip);
     if (edge === 'end') {
@@ -86,6 +89,7 @@ export function splitAt(montage: Montage, time: number, length: ClipLength, clip
     const len = length(clip);
     if ((clipIds && !clipIds.has(clip.id)) || clip.locked) return [clip];
     if (time <= clip.start + EPSILON || time >= clip.start + len - EPSILON) return [clip];
+    if (isMidiClip(clip)) return splitMidiClip(clip, time) ?? [clip];
     return [portion(clip, len, clip.start, time, clip.start)!, portion(clip, len, time, clip.start + len, time)!];
   });
 }
@@ -110,7 +114,7 @@ export function deleteRange(montage: Montage, from: number, to: number, length: 
       portion(clip, len, clip.start, from, clip.start),
       portion(clip, len, to, end, Math.max(from, clip.start - gap)),
     ];
-    return parts.filter((p): p is Clip => p !== null);
+    return parts.filter((p): p is TrackClip => p !== null);
   });
 }
 
@@ -124,7 +128,7 @@ export function setClipTiming(
   varispeed = false,
 ): Montage {
   return mapClips(montage, (clip) => {
-    if (clip.id !== clipId) return [clip];
+    if (clip.id !== clipId || isMidiClip(clip)) return [clip];
     // a fixed source portion: "up to the end" becomes explicit
     const duration = clip.duration > 0 ? clip.duration : Math.max(0, sourceLength - clip.offset);
     return [
@@ -145,8 +149,8 @@ export function withSourceTempo(montage: Montage, sourceId: string, tempo: Tempo
 }
 
 /** Clips locked against edits (see `Clip.locked`), by id, with the id of their track. */
-function lockedClips(montage: Montage): Map<string, { clip: Clip; track: string }> {
-  const locked = new Map<string, { clip: Clip; track: string }>();
+function lockedClips(montage: Montage): Map<string, { clip: TrackClip; track: string }> {
+  const locked = new Map<string, { clip: TrackClip; track: string }>();
   montage.tracks.forEach((track) => track.clips.forEach((clip) => clip.locked && locked.set(clip.id, { clip, track: track.id })));
   return locked;
 }
@@ -167,8 +171,13 @@ export function keepsLockedClips(current: Montage, next: Montage): boolean {
       if (now.track !== track) return false;
       continue;
     }
+    if (now.track !== track || c.start !== clip.start) return false;
+    if (isMidiClip(c) || isMidiClip(clip)) {
+      // the notes may change (like the envelope of an audio clip), not the place and timing
+      if (!isMidiClip(c) || !isMidiClip(clip) || c.bpm !== clip.bpm || c.bars !== clip.bars || c.beatsPerBar !== clip.beatsPerBar) return false;
+      continue;
+    }
     if (
-      now.track !== track ||
       c.sourceId !== clip.sourceId ||
       c.start !== clip.start ||
       c.offset !== clip.offset ||

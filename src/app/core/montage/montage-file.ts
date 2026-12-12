@@ -3,7 +3,9 @@ import type { FileSystemPort } from '../platform/file-system.port';
 import type { EnvelopePoint } from './envelope';
 import { sanitizeEffects } from '../effects/effects';
 import { fileFingerprint } from './fingerprint';
-import { MONTAGE_VERSION, Montage, Track, dirName, fileName, isBundleFile, toSource } from './montage.model';
+import { sanitizeMidiClip } from './midi';
+import { MONTAGE_VERSION, MidiClip, Montage, Track, audioClips, dirName, fileName, isBundleFile, toSource } from './montage.model';
+import { DEFAULT_DRUM_KIT } from '../instruments/kit';
 
 /** Track of a version 1 montage: one volume envelope over the timeline. */
 type TrackV1 = Track & { envelope?: EnvelopePoint[] };
@@ -21,7 +23,7 @@ function upgradeV1(montage: Montage): Montage {
       if (!envelope?.length) return rest;
       return {
         ...rest,
-        clips: rest.clips.map((clip) => ({ ...clip, envelope: envelope.map((p) => ({ ...p, time: toSource(clip, p.time) })) })),
+        clips: audioClips(rest).map((clip) => ({ ...clip, envelope: envelope.map((p) => ({ ...p, time: toSource(clip, p.time) })) })),
       };
     }),
   };
@@ -34,10 +36,10 @@ function parseMontage(text: string, path: string): Montage {
   let montage = JSON.parse(text) as Montage;
   if (!Array.isArray(montage.tracks) || !Array.isArray(montage.sources)) throw new Error(`Unsupported montage format: ${path}`);
   if (montage.version === 1) montage = upgradeV1(montage);
-  // 2 → 3 only adds the effects, 3 → 4 the markers, 4 → 5 the track inputs: nothing to convert
-  if (montage.version === 2 || montage.version === 3 || montage.version === 4) montage = { ...montage, version: MONTAGE_VERSION };
+  // 2 → 3 only adds the effects, 3 → 4 the markers, 4 → 5 the track inputs, 5 → 6 the MIDI tracks: nothing to convert
+  if (montage.version >= 2 && montage.version < MONTAGE_VERSION) montage = { ...montage, version: MONTAGE_VERSION };
   if (montage.version !== MONTAGE_VERSION) throw new Error(`Unsupported montage format: ${path}`);
-  return withValidMarkers(withValidEffects(montage));
+  return withValidMarkers(withValidEffects(withValidMidi(montage)));
 }
 
 /** Markers with a time and a name only (a hand-edited file may hold anything). */
@@ -47,6 +49,27 @@ function withValidMarkers(montage: Montage): Montage {
     ? markers.filter((m) => typeof m?.time === 'number' && m.time >= 0 && typeof m.name === 'string').map((m) => ({ id: String(m.id ?? crypto.randomUUID()), time: m.time, name: m.name }))
     : [];
   return valid.length ? { ...rest, markers: valid } : rest;
+}
+
+/**
+ * MIDI tracks with an instrument and only valid MIDI clips (notes sorted, one per beat and note, inside the
+ * clip); audio tracks with audio clips only.
+ */
+function withValidMidi(montage: Montage): Montage {
+  return {
+    ...montage,
+    tracks: montage.tracks.map((track): Track => {
+      if (track.kind !== 'midi') {
+        const rest = { ...track, clips: audioClips(track) };
+        delete rest.kind;
+        delete rest.instrument;
+        return rest;
+      }
+      const instrument = track.instrument?.type === 'drums' && typeof track.instrument.kit === 'string' ? track.instrument : { type: 'drums' as const, kit: DEFAULT_DRUM_KIT };
+      const clips = track.clips.map(sanitizeMidiClip).filter((c): c is MidiClip => c !== null);
+      return { ...track, instrument: { type: instrument.type, kit: instrument.kit }, clips };
+    }),
+  };
 }
 
 /** The effects of the tracks checked against their descriptors (unknown types dropped, values in range). */

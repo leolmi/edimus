@@ -1,10 +1,11 @@
-# Tracce MIDI e strumenti (specifica, in discussione)
+# Tracce MIDI e strumenti
 
 Obiettivo: generare tracce suonate da strumenti virtuali, a partire dalla batteria, componendole
 soprattutto a parole tramite un'AI collegata con MCP. Basso e altri strumenti verranno dopo,
 sullo stesso modello.
 
-Stato: **proposta**, non implementata.
+Stato: fase 2 fatta (modello, kit, riproduzione ed export, clip sulla timeline); da fare gli
+strumenti MCP (fase 3) e l'interfaccia per comporre (fase 4).
 
 ## Principi
 
@@ -21,29 +22,32 @@ Stato: **proposta**, non implementata.
 
 ## Modello
 
+Tipi in `core/montage/montage.model.ts`, operazioni pure in `core/montage/midi.ts`.
+
 ```ts
 Track {
   ...;                       // campi attuali: volume, pan, effetti, mute/solo valgono uguali
   kind?: 'audio' | 'midi';   // assente = 'audio' (montaggi esistenti)
   instrument?: Instrument;   // solo tracce midi
-  // tracce midi: clips contiene MidiClip
+  clips: TrackClip[];        // TrackClip = Clip | MidiClip; tracce midi: solo MidiClip
 }
 
-Instrument { type: 'drums'; kit: string /* id del kit, es. 'acoustic' */ }
+Instrument { type: 'drums'; kit: string /* id del kit, es. 'virtuosity' */ }
 
 MidiClip {
+  kind: 'midi';           // distingue le clip MIDI da quelle audio (isMidiClip)
   id: string;
   start: number;          // s timeline, come le clip audio
-  bpm: number;            // tempo della clip
+  bpm: number;            // tempo della clip (20..400)
   beatsPerBar: number;    // metro (default 4)
-  bars: number;           // lunghezza in battute
-  notes: Note[];
+  bars: number;           // lunghezza in battute, intera (≥ 1)
+  notes: MidiNote[];
   swing?: number;         // 0..1, ritarda le semicrome pari (0 = dritto)
   humanize?: number;      // 0..1, piccole variazioni di tempo e velocity (deterministiche)
   locked?: boolean;
 }
 
-Note {
+MidiNote {
   beat: number;      // posizione dall'inizio della clip, in battiti (0.25 = una semicroma in 4/4)
   note: number;      // numero di nota MIDI; per la batteria la mappa General MIDI
   vel: number;       // velocity 1..127
@@ -51,12 +55,23 @@ Note {
 }
 ```
 
-- Lunghezza sulla timeline di una clip MIDI: `bars · beatsPerBar · 60 / bpm`.
-- Una clip MIDI si sposta, si copia, si divide e si accorcia come una clip audio. Divisione e
-  taglio ripartiscono le note; non ci sono `rate`, `pitch` né inviluppo.
-- Le note sono ordinate per `beat`. Due note uguali sullo stesso `beat` sono un errore e la
-  lettura le riduce a una.
-- Formato del file: **versione 6** (aggiunge solo tracce e clip MIDI, nulla da convertire).
+- Lunghezza sulla timeline di una clip MIDI: `bars · beatsPerBar · 60 / bpm` (`midiClipLength`,
+  `TimelineService.clipLength`).
+- Una clip MIDI si sposta, si divide e si accorcia come una clip audio, ma sempre **a battute
+  intere**: divisione, trascinamento dei bordi, crop e delete range tagliano sulla linea di
+  battuta più vicina (così `start` resta un 1). Le note vanno con la loro battuta; quelle che
+  restano fuori si perdono (allungando di nuovo la clip non tornano). Spostare l'inizio indietro
+  aggiunge battute vuote. Non ci sono `rate`, `pitch` né inviluppo.
+- Una clip MIDI sta solo su una traccia MIDI e una clip audio solo su una traccia audio (il
+  trascinamento tra tracce e `move_clip` lo rispettano); trascinata sotto l'ultima traccia ne crea
+  una MIDI con lo stesso strumento.
+- Clip bloccata: non si sposta e non cambiano tempo, metro e battute; le note restano
+  modificabili, come l'inviluppo di una clip audio bloccata.
+- Le note sono ordinate per `beat` (poi per nota) e stanno dentro la clip. Due note uguali sullo
+  stesso `beat` sono un errore e la lettura le riduce a una (vince l'ultima).
+- Formato del file: **versione 6** (aggiunge solo tracce e clip MIDI, nulla da convertire). La
+  lettura (`sanitizeMidiClip`) riporta i valori negli intervalli, scarta le clip inutilizzabili e
+  dà alle tracce MIDI senza strumento il kit predefinito.
 
 ### Batteria: note General MIDI
 
@@ -99,7 +114,9 @@ public/instruments/drums/<kit>/
   che suonano di note con `group: 'hh'`.
 - Licenza CC0 o comunque compatibile: `npm run licenses` legge i `kit.json` e mette ogni kit in
   `THIRD_PARTY_LICENSES.md` e in Info e licenze.
-- I campioni si caricano una volta per sessione, alla prima traccia che usa il kit.
+- I campioni si caricano una volta per sessione, alla prima traccia che usa il kit
+  (`InstrumentService`: `fetch` di `instruments/drums/<kit>/` e `decodeAudioData` a 48 kHz, 8 file
+  alla volta, ~1 s per il kit Virtuosity). I kit disponibili sono in `DRUM_KITS` (`core/instruments/kit.ts`).
 
 ### Kit Virtuosity
 
@@ -121,12 +138,26 @@ node scripts/build-drumkit.mjs <cartella Virtuosity_Drums> [--room 0.3] [--bitra
 ## Riproduzione ed export
 
 - `MixService` programma un `AudioBufferSourceNode` per ogni colpo nell'intervallo da suonare,
-  con guadagno dalla velocity, poi passa per la stessa catena delle tracce audio (effetti,
+  con un `GainNode` per la velocity, poi passa per la stessa catena delle tracce audio (effetti,
   volume, pan, mute/solo). Vale sia per la riproduzione sia per il render offline dell'export.
-- Swing e humanize si applicano al momento della riproduzione. Il seme è l'id della clip, quindi
-  due ascolti suonano identici e l'export coincide con quello che si è sentito.
-- Nella riproduzione i colpi si programmano un po' in anticipo, a blocchi, come fa il clic della
-  registrazione.
+- Strato e guadagno dalla velocity: `velocityLayer` (vedi *Kit di campioni*). Variante: l'ordine
+  del colpo tra quelli della stessa nota nella clip, modulo il numero di varianti (lo stesso colpo
+  usa sempre lo stesso campione, anche partendo a metà).
+- Choke: quando suona un pezzo con `chokes`, le voci ancora in corso del gruppo sfumano
+  (`setTargetAtTime`, costante 20 ms).
+- Swing (`midiHits`): le semicrome in levare (0,25 e 0,75 di ogni ottavo) si spostano fino a
+  1/12 di battito a swing 1 (terzina). Humanize: fino a ±12 ms e ±12 di velocity a humanize 1,
+  con un generatore pseudocasuale il cui seme è l'id della clip, quindi due ascolti suonano
+  identici e l'export coincide con quello che si è sentito.
+- I colpi battuti poco prima del punto di partenza (entro la durata del campione più lungo)
+  suonano dalla loro coda, come una clip audio presa a metà; nel loop tutto si ferma alla fine
+  dell'intervallo.
+- Nella riproduzione i colpi si programmano in anticipo a blocchi: 1,5 s all'avvio, poi
+  `PlaybackService` chiama `MixService.pump` ogni 250 ms (un timer, che continua anche con la
+  finestra nascosta). Il render offline (export, base della registrazione) li programma tutti
+  subito.
+- Export: la coda dei colpi vicini alla fine entra in `MixService.tail`; `isComplete` aspetta il
+  caricamento dei kit usati; il sample rate naturale tiene conto di quello dei kit.
 
 ## Notazione a griglia (MCP)
 
@@ -172,9 +203,10 @@ richieste musicali (sincopi, ghost note, fill, swing) in modifiche.
 
 ## Fasi
 
-1. Questa specifica.
+1. Questa specifica. ✔
 2. Modello (v6), kit di campioni, riproduzione ed export; clip MIDI visibili sulla timeline
-   come blocchi.
+   come blocchi (con un segno per nota: più in alto le note più alte, più marcati i colpi più
+   forti; griglia delle battute della clip). ✔
 3. Strumenti MCP e guida: da qui si compone a parole.
 4. Disegno dei colpi e editor a griglia.
 5. Import/export `.mid`, basso e altri strumenti (`Instrument.type` nuovi, note con `len`).
@@ -184,7 +216,9 @@ richieste musicali (sincopi, ghost note, fill, swing) in modifiche.
 - Ogni clip MIDI ha un **tempo costante suo** (`bpm`, `beatsPerBar`) e la sua griglia parte da
   `start`, che è sempre un 1.
 - **Allinea il tempo** (`alignTempo`, `align_tempo`, dialogo esistente) accetta anche le clip MIDI,
-  sia come riferimento sia come destinazione:
+  sia come riferimento sia come destinazione (internamente una clip MIDI è vista come una clip
+  audio con tempo costante che parte dal suo `start`: `midiTempo`, `asGridClip`; lo stesso vale per
+  l'aggancio ai battiti durante il trascinamento e per la griglia disegnata):
   - **MIDI come riferimento**: le clip audio raggiungono il `bpm` della clip MIDI (stretch o
     varispeed, come oggi). Con "allinea le battute" i loro 1 si spostano su quelli della griglia
     MIDI.

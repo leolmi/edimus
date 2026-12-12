@@ -6,11 +6,16 @@ import { keepsLockedClips, withSourceTempo } from './edits';
 import { readMontage, writeMontage } from './montage-file';
 import {
   AudioSource,
+  Instrument,
   MONTAGE_EXTENSION,
+  MidiClip,
   MONTAGE_VERSION,
   Montage,
   Track,
+  audioClips,
   baseName,
+  isMidiClip,
+  isMidiTrack,
   isAudioFile,
   isMontageFile,
 } from './montage.model';
@@ -19,7 +24,7 @@ const HISTORY_LIMIT = 200;
 
 /** Drops the sources not referenced by any clip. */
 function withoutUnusedSources(montage: Montage): Montage {
-  const used = new Set(montage.tracks.flatMap((t) => t.clips.map((c) => c.sourceId)));
+  const used = new Set(montage.tracks.flatMap((t) => audioClips(t).map((c) => c.sourceId)));
   const sources = montage.sources.filter((s) => used.has(s.id));
   return sources.length === montage.sources.length ? montage : { ...montage, sources };
 }
@@ -145,7 +150,8 @@ export class MontageService {
    */
   addAudioToTrack(trackId: string, paths: string[], start: number, lengths: number[]): number {
     const audio = paths.filter(isAudioFile);
-    if (!audio.length || !this.montage().tracks.some((t) => t.id === trackId)) return 0;
+    // not on a MIDI track
+    if (!audio.length || !this.montage().tracks.some((t) => t.id === trackId && !isMidiTrack(t))) return 0;
     const sources: AudioSource[] = audio.map((path) => ({ id: crypto.randomUUID(), path }));
     let at = start;
     const clips = sources.map((source, i) => {
@@ -165,6 +171,13 @@ export class MontageService {
   addTrack(name: string): string {
     const id = crypto.randomUUID();
     this.update((m) => ({ ...m, tracks: [...m.tracks, { id, name, clips: [] }] }));
+    return id;
+  }
+
+  /** Adds a MIDI track at the bottom playing `instrument`, with its clips; returns its id. */
+  addMidiTrack(name: string, instrument: Instrument, clips: MidiClip[] = []): string {
+    const id = crypto.randomUUID();
+    this.update((m) => ({ ...m, tracks: [...m.tracks, { id, name, kind: 'midi', instrument, clips }] }));
     return id;
   }
 
@@ -269,6 +282,7 @@ export class MontageService {
       tracks: montage.tracks.map((track) => ({
         ...track,
         clips: track.clips.map((clip) => {
+          if (isMidiClip(clip)) return clip;
           const total = clip.duration > 0 ? undefined : length(clip.sourceId);
           return total ? { ...clip, duration: Math.max(0, total - clip.offset) } : clip;
         }),

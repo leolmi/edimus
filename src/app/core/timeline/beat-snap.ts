@@ -1,12 +1,13 @@
 import type { Tempo } from '../audio/tempo';
 import { barAt, barLengthAt, gridPoints, stepsInBar } from '../audio/tempo-map';
-import { Clip, Montage, clipRate } from '../montage/montage.model';
+import { asGridClip, midiTempo } from '../montage/midi';
+import { Clip, Montage, TrackClip, clipRate, isMidiClip } from '../montage/montage.model';
 import type { SnapStep } from '../settings.service';
 
 export interface SnapContext {
   tempoOf: (sourceId: string) => Tempo | null | undefined;
   /** Length of a clip on the timeline (seconds). */
-  length: (clip: Clip) => number;
+  length: (clip: TrackClip) => number;
   step: SnapStep;
   /** Clips moving with the dragged one: their grid is not a target. */
   moving?: ReadonlySet<string>;
@@ -33,10 +34,13 @@ function gridOf(clip: Clip, tempo: Tempo, step: SnapStep, start: number, length:
  * steps of the clip itself.
  */
 export function snapToBeats(montage: Montage, clipId: string, start: number, originalStart: number, pointer: number, context: SnapContext): number {
-  const clips = montage.tracks.flatMap((t) => t.clips);
-  const dragged = clips.find((c) => c.id === clipId);
-  if (!dragged) return start;
-  const tempo = context.tempoOf(dragged.sourceId);
+  // MIDI clips take part with their steady grid
+  const tempoOf = (clip: TrackClip) => (isMidiClip(clip) ? midiTempo(clip) : context.tempoOf(clip.sourceId));
+  const all = montage.tracks.flatMap((t) => t.clips);
+  const found = all.find((c) => c.id === clipId);
+  if (!found) return start;
+  const tempo = tempoOf(found);
+  const dragged = asGridClip(found);
   const length = context.length(dragged);
   // bars are long: look for them further away
   const reach = context.step === 'bar' ? REACH * 4 : REACH;
@@ -49,9 +53,10 @@ export function snapToBeats(montage: Montage, clipId: string, start: number, ori
   }
 
   let target: number | undefined;
-  for (const clip of clips) {
-    const other = clip.id !== clipId && !context.moving?.has(clip.id) && context.tempoOf(clip.sourceId);
+  for (const each of all) {
+    const other = each.id !== clipId && !context.moving?.has(each.id) && tempoOf(each);
     if (!other) continue;
+    const clip = asGridClip(each);
     for (const point of gridOf(clip, other, context.step, clip.start, context.length(clip), anchor - reach, anchor + reach)) {
       if (target === undefined || Math.abs(point - anchor) < Math.abs(target - anchor)) target = point;
     }

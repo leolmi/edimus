@@ -3,7 +3,24 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { AudioLibraryService } from '../../core/audio/audio-library.service';
 import { rangePeak } from '../../core/audio/peaks';
 import { MAX_GAIN, clipGainAt, gainAt, gainToDb } from '../../core/montage/envelope';
-import { Clip, Track, clipRate, fileName, isProcessed, toSource, toTimeline, trackVolume } from '../../core/montage/montage.model';
+import {
+  Clip,
+  MidiClip,
+  Track,
+  TrackClip,
+  beatLength,
+  clipRate,
+  fileName,
+  isAudioClip,
+  isMidiClip,
+  isMidiTrack,
+  isProcessed,
+  midiClipLength,
+  toSource,
+  toTimeline,
+  trackVolume,
+} from '../../core/montage/montage.model';
+import { asGridClip, midiTempo } from '../../core/montage/midi';
 import { ProcessedAudioService } from '../../core/audio/processed-audio.service';
 import { Tempo, meterName } from '../../core/audio/tempo';
 import { anchorOf, barAt, barMeter, barTime } from '../../core/audio/tempo-map';
@@ -26,7 +43,7 @@ import { TranslatePipe } from '../../core/i18n/translate.pipe';
 const EDGE_GRAB = 6;
 
 export interface ClipHit {
-  clip: Clip;
+  clip: TrackClip;
   /** Part of the clip under the pointer. */
   zone: 'start' | 'end' | 'body';
 }
@@ -53,6 +70,10 @@ const LOCK_SIZE = 20;
 const LOCK_ROOM = 32;
 /** Dash of the border of a locked clip. */
 const LOCKED_DASH = [6, 3];
+
+/** Lowest and highest MIDI note drawn in a MIDI clip (the General MIDI drums), bottom to top. */
+const LOW_NOTE = 35;
+const HIGH_NOTE = 82;
 
 /** Room (px) the clip names may take beyond the view: they stay pinned to its left edge anyway. */
 const NAME_ROOM = 1000;
@@ -179,6 +200,14 @@ export class TrackLaneComponent {
     const width = this.size().width;
     const sources = this.montages.montage().sources;
     return this.track().clips.flatMap((clip) => {
+      if (isMidiClip(clip)) {
+        const span = this.clipSpan(clip);
+        if (span.x1 <= 0 || span.x0 >= width) return [];
+        const left = Math.max(span.x0, -NAME_ROOM);
+        const right = Math.min(span.x1, width + NAME_ROOM);
+        const text = this.i18n.t('midi.clipLabel', { bpm: Math.round(clip.bpm * 10) / 10, meter: `${clip.beatsPerBar}/4`, bars: clip.bars });
+        return [{ id: clip.id, left, width: right - left, text, summary: text }];
+      }
       if (!this.library.ready(clip.sourceId)) return [];
       const span = this.clipSpan(clip);
       if (span.x1 <= 0 || span.x0 >= width) return [];
@@ -205,10 +234,15 @@ export class TrackLaneComponent {
   });
 
   /** Clips in drawing order: the selected ones last, on top of the others (so their edges stay reachable). */
-  private stacked(): Clip[] {
+  private stacked(): TrackClip[] {
     const selected = this.timeline.selectedClips();
     const clips = this.track().clips;
     return [...clips.filter((c) => !selected.has(c.id)), ...clips.filter((c) => selected.has(c.id))];
+  }
+
+  /** Audio clips in drawing order (the envelopes are theirs only). */
+  private stackedAudio(): Clip[] {
+    return this.stacked().filter(isAudioClip);
   }
 
   /** Topmost clip under the x coordinate (px from the lane start), with the zone hit. */
@@ -231,7 +265,7 @@ export class TrackLaneComponent {
   /** The clip of this lane whose 1s are being marked, if any. */
   private markingClip(): Clip | undefined {
     const marking = this.timeline.beatMarking();
-    return marking ? this.track().clips.find((c) => c.id === marking.clipId) : undefined;
+    return marking ? this.track().clips.filter(isAudioClip).find((c) => c.id === marking.clipId) : undefined;
   }
 
   /** Index of the 1 being marked near x on this lane (the nearest one), if any. */
@@ -276,6 +310,11 @@ export class TrackLaneComponent {
     for (let i = clips.length - 1; i >= 0; i--) {
       const clip = clips[i];
       const span = this.clipSpan(clip);
+      // the grid of a MIDI clip is its tempo: nothing to stretch
+      if (isMidiClip(clip)) {
+        if (x >= span.x0 && x <= span.x1) return undefined;
+        continue;
+      }
       const tempo = this.tempos.sourceTempo(clip.sourceId);
       if (!tempo || x < span.x0 || x > span.x1) continue;
       const bar = Math.round(barAt(tempo, toSource(clip, this.timeline.xToTime(x))));
@@ -291,13 +330,13 @@ export class TrackLaneComponent {
   }
 
   /** Lane x range of a clip. */
-  private clipSpan(clip: Clip): { x0: number; x1: number } {
+  private clipSpan(clip: TrackClip): { x0: number; x1: number } {
     return { x0: this.timeline.timeToX(clip.start), x1: this.timeline.timeToX(clip.start + this.timeline.clipLength(clip)) };
   }
 
   /** Envelope segment whose bend handle is near (x, y), if any (topmost clip first). */
   curveHandleAt(x: number, y: number): EnvelopeHit | undefined {
-    const clips = this.stacked();
+    const clips = this.stackedAudio();
     for (let c = clips.length - 1; c >= 0; c--) {
       const points = clips[c].envelope ?? [];
       for (let i = 0; i < points.length - 1; i++) {
@@ -328,7 +367,7 @@ export class TrackLaneComponent {
 
   /** Envelope point near (x, y), if any (topmost clip first; only the points inside the clip). */
   pointAt(x: number, y: number): EnvelopeHit | undefined {
-    const clips = this.stacked();
+    const clips = this.stackedAudio();
     for (let c = clips.length - 1; c >= 0; c--) {
       const clip = clips[c];
       const span = this.clipSpan(clip);
@@ -346,7 +385,7 @@ export class TrackLaneComponent {
 
   /** Topmost clip whose body covers x (for adding envelope points). */
   clipBodyAt(x: number): Clip | undefined {
-    const clips = this.stacked();
+    const clips = this.stackedAudio();
     for (let i = clips.length - 1; i >= 0; i--) {
       const span = this.clipSpan(clips[i]);
       if (x >= span.x0 && x <= span.x1) return clips[i];
@@ -408,6 +447,10 @@ export class TrackLaneComponent {
     ctx.globalAlpha = this.silent() ? 0.35 : 1;
     for (const clip of this.stacked()) {
       const selected = selection.has(clip.id);
+      if (isMidiClip(clip)) {
+        this.drawMidiClip(ctx, colors, clip, selected, size);
+        continue;
+      }
       const source = this.library.ready(clip.sourceId);
       if (!source) {
         this.drawPlaceholder(ctx, colors, clip, size);
@@ -479,6 +522,48 @@ export class TrackLaneComponent {
     this.drawEnvelopeGuides(ctx, colors, size.width, size.height);
     this.drawMarks(ctx, colors, size.width, size.height);
     this.drawEnvelope(ctx, colors, size.width);
+  }
+
+  /**
+   * MIDI clip: a block in the color of the track with a short mark for each note, higher notes
+   * higher (the drums from the kick at the bottom to the percussion on top), louder notes stronger.
+   */
+  private drawMidiClip(ctx: CanvasRenderingContext2D, colors: CanvasColors, clip: MidiClip, selected: boolean, size: { width: number; height: number }): void {
+    const x0 = this.timeline.timeToX(clip.start);
+    const x1 = this.timeline.timeToX(clip.start + midiClipLength(clip));
+    if (x1 < 0 || x0 > size.width) return;
+    // after the colors of the sources: a MIDI track never looks like one of them
+    const montage = this.montages.montage();
+    const index = montage.sources.length + montage.tracks.filter(isMidiTrack).indexOf(this.track());
+    const palette = sourceColors(index, colors.dark);
+    const left = Math.max(0, Math.floor(x0));
+    const right = Math.min(size.width, Math.ceil(x1));
+    const alpha = ctx.globalAlpha;
+    ctx.fillStyle = palette.clip;
+    ctx.globalAlpha = alpha * (selected ? 0.9 : 0.45);
+    ctx.fillRect(left, 1, right - left, size.height - 2);
+    ctx.globalAlpha = alpha;
+    ctx.strokeStyle = palette.clipBorder;
+    ctx.lineWidth = selected ? 2 : 1;
+    if (clip.locked) ctx.setLineDash(LOCKED_DASH);
+    ctx.strokeRect(Math.round(x0) + 0.5, 1.5, Math.round(x1 - x0) - 1, size.height - 3);
+    ctx.setLineDash([]);
+    ctx.lineWidth = 1;
+    // the notes, above the name at the bottom
+    const top = 4;
+    const height = size.height - 22;
+    const pxPerBeat = beatLength(clip) * this.timeline.pxPerSec();
+    if (height < 6 || pxPerBeat < 2) return;
+    const mark = Math.max(2, Math.min(4, height / 16));
+    ctx.fillStyle = palette.waveform;
+    for (const note of clip.notes) {
+      const x = x0 + note.beat * pxPerBeat;
+      if (x < left - 2 || x > right) continue;
+      const level = Math.min(1, Math.max(0, (note.note - LOW_NOTE) / (HIGH_NOTE - LOW_NOTE)));
+      ctx.globalAlpha = alpha * (0.35 + (0.65 * note.vel) / 127);
+      ctx.fillRect(Math.round(x), top + (1 - level) * (height - mark), Math.max(1.5, Math.min(3, pxPerBeat / 8)), mark);
+    }
+    ctx.globalAlpha = alpha;
   }
 
   /**
@@ -638,13 +723,13 @@ export class TrackLaneComponent {
     ctx.restore();
   }
 
-  /** Bar grid of a clip, from the tempo of its source. */
-  private drawBeats(ctx: CanvasRenderingContext2D, colors: CanvasColors, clip: Clip, width: number, height: number): void {
-    const tempo = this.tempos.sourceTempo(clip.sourceId);
+  /** Bar grid of a clip, from the tempo of its source (a MIDI clip: its own steady tempo). */
+  private drawBeats(ctx: CanvasRenderingContext2D, colors: CanvasColors, clip: TrackClip, width: number, height: number): void {
+    const tempo = isMidiClip(clip) ? midiTempo(clip) : this.tempos.sourceTempo(clip.sourceId);
     if (!tempo) return;
     const x0 = Math.max(0, this.timeline.timeToX(clip.start));
     const x1 = Math.min(width, this.timeline.timeToX(clip.start + this.timeline.clipLength(clip)));
-    this.drawBarGrid(ctx, colors, clip, tempo, x0, x1, height, 1);
+    this.drawBarGrid(ctx, colors, asGridClip(clip), tempo, x0, x1, height, 1);
   }
 
   /**
@@ -775,7 +860,7 @@ export class TrackLaneComponent {
    */
   private drawEnvelope(ctx: CanvasRenderingContext2D, colors: CanvasColors, width: number): void {
     const editing = this.timeline.envelopeMode();
-    const clips = this.stacked().filter((c) => editing || c.envelope?.length);
+    const clips = this.stackedAudio().filter((c) => editing || c.envelope?.length);
     if (!clips.length) return;
     ctx.strokeStyle = colors.envelope;
     ctx.fillStyle = colors.envelope;

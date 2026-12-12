@@ -147,7 +147,7 @@
                 >
                   FX
                 </button>
-                @if (recorder.available) {
+                @if (recorder.available && track.kind !== 'midi') {
                   <button
                     mat-icon-button
                     class="toggle rec"
@@ -371,19 +371,25 @@
       @if (locked) {
         <div class="menu-locked"><mat-icon>lock</mat-icon>{{ 'lock.menu' | t }}</div>
       }
-      <button mat-menu-item [disabled]="locked" (click)="edits.editTempo(clip.clipId)">
-        <mat-icon>music_note</mat-icon>{{ 'clipMenu.tempo' | t }}
-      </button>
-      <button mat-menu-item [disabled]="locked || clip.locked" (click)="edits.editTiming(clip.clipId)">
-        <mat-icon>speed</mat-icon>{{ 'clipMenu.timing' | t }}
-      </button>
+      <!-- a MIDI clip has no source: no tempo of a file, speed, envelope nor file -->
+      @let midi = clip.track.kind === 'midi';
+      @if (!midi) {
+        <button mat-menu-item [disabled]="locked" (click)="edits.editTempo(clip.clipId)">
+          <mat-icon>music_note</mat-icon>{{ 'clipMenu.tempo' | t }}
+        </button>
+        <button mat-menu-item [disabled]="locked || clip.locked" (click)="edits.editTiming(clip.clipId)">
+          <mat-icon>speed</mat-icon>{{ 'clipMenu.timing' | t }}
+        </button>
+      }
       <button mat-menu-item [disabled]="locked || !edits.canAlign()" (click)="edits.alignTempo()">
         <mat-icon>sync_alt</mat-icon>{{ 'clipMenu.align' | t }}
       </button>
       <mat-divider />
-      <button mat-menu-item [disabled]="locked" (click)="timeline.envelopeMode.set(!timeline.envelopeMode())">
-        <mat-icon>{{ timeline.envelopeMode() ? 'check' : 'show_chart' }}</mat-icon>{{ 'clipMenu.envelope' | t }}
-      </button>
+      @if (!midi) {
+        <button mat-menu-item [disabled]="locked" (click)="timeline.envelopeMode.set(!timeline.envelopeMode())">
+          <mat-icon>{{ timeline.envelopeMode() ? 'check' : 'show_chart' }}</mat-icon>{{ 'clipMenu.envelope' | t }}
+        </button>
+      }
       <button mat-menu-item [disabled]="locked || clip.locked || !clip.atPlayhead" (click)="edits.split()">
         <mat-icon>content_cut</mat-icon>{{ 'clipMenu.split' | t }}
       </button>
@@ -394,9 +400,11 @@
       <button mat-menu-item (click)="edits.showPanel(clip.track.id, 'info')">
         <mat-icon>info</mat-icon>{{ 'trackInfo.title' | t }}
       </button>
-      <button mat-menu-item (click)="edits.showTrackFiles(clip.track.id, clip.clipId)">
-        <mat-icon>audio_file</mat-icon>{{ 'trackFiles.clipTitle' | t }}
-      </button>
+      @if (!midi) {
+        <button mat-menu-item (click)="edits.showTrackFiles(clip.track.id, clip.clipId)">
+          <mat-icon>audio_file</mat-icon>{{ 'trackFiles.clipTitle' | t }}
+        </button>
+      }
       <mat-divider />
       <!-- the lock of the clip protects only: also on a locked montage -->
       <button mat-menu-item (click)="edits.toggleClipLock(clip.clipId)">

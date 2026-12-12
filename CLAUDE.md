@@ -13,7 +13,7 @@ e vanno lette prima di toccare l'area corrispondente:
 | [docs/data-model.md](docs/data-model.md) | montaggio, sorgenti, clip, tracce, inviluppo, tempo: campi, unità, invarianti, formato file |
 | [docs/timeline.md](docs/timeline.md) | vista multitraccia: disegno su canvas, gesti, scorciatoie, griglia delle battute e marcatura |
 | [docs/effects.md](docs/effects.md) | effetti di traccia: pannello, controlli, elenco degli effetti con parametri e preset (va aggiornato con `EFFECTS`) |
-| [docs/instruments.md](docs/instruments.md) | tracce MIDI e strumenti virtuali (in sviluppo): modello, kit di campioni, griglia e strumenti MCP |
+| [docs/instruments.md](docs/instruments.md) | tracce MIDI e strumenti virtuali (in sviluppo: fatti modello, kit e riproduzione): modello, kit di campioni, griglia e strumenti MCP |
 | [mcp/README.md](mcp/README.md) | server MCP che permette a un'AI di pilotare l'app aperta |
 | [WISHLIST.md](WISHLIST.md) | idee valutate e rimandate (non implementarle senza richiesta) |
 
@@ -50,7 +50,8 @@ src/app/
   app.ts/.html          shell: toolbar, scorciatoie da tastiera, drop dei file
   core/
     montage/            modello e logica pura del montaggio (Angular solo nel service)
-      montage.model.ts    tipi Montage/AudioSource/Track/Clip
+      montage.model.ts    tipi Montage/AudioSource/Track/Clip/MidiClip
+      midi.ts             clip MIDI: lettura, taglio a battute, colpi con swing e humanize
       montage.service.ts  stato corrente immutabile + undo/redo, dirty, path
       edits.ts            operazioni pure: move/trim/split/crop/deleteRange/setClipTiming
       envelope.ts         inviluppo di volume delle clip (punti in tempo sorgente, curve, fade)
@@ -58,6 +59,7 @@ src/app/
       tempo-align.ts      allineamento del tempo tra clip
       montage-file.ts     lettura/scrittura .edimus (percorsi relativi)
     audio/              libreria buffer, picchi, tempo e ritmo (rhythm.ts: tracciamento delle battute; bar-doubts.ts: dubbi da decidere), render processato, mix, playback, export
+    instruments/        strumenti virtuali: kit di campioni (kit.ts: tipi, strati di velocity) e caricamento (InstrumentService)
     effects/            effetti di traccia: schede descrittive e operazioni pure (effects.ts), nodi Web Audio (effect-nodes.ts)
     platform/           porte verso la piattaforma: file system, motore audio, impostazioni, shell, capacità
     timeline/           TimelineService: zoom, scroll, selezione, modalità (inviluppo, griglia, marcatura)

@@ -35,7 +35,22 @@ import { ShellPort } from '../../core/platform/shell.port';
 import { EnvelopePoint, MAX_GAIN, curveThroughMidpoint, insertPoint, movePoint, setCurve } from '../../core/montage/envelope';
 import { KnobComponent } from '../../shared/controls/knob.component';
 import { TrackMeterComponent } from './track-meter.component';
-import { Clip, Marker, Montage, Track, audibleTracks, copyName, fileName, toSource, trackPan, trackVolume } from '../../core/montage/montage.model';
+import {
+  Clip,
+  Marker,
+  Montage,
+  Track,
+  TrackClip,
+  audibleTracks,
+  audioClips,
+  copyName,
+  fileName,
+  isMidiClip,
+  isMidiTrack,
+  toSource,
+  trackPan,
+  trackVolume,
+} from '../../core/montage/montage.model';
 import { MontageService } from '../../core/montage/montage.service';
 import { TrackInputService } from '../../core/audio/track-input';
 import { MIN_TRACK_HEIGHT, SettingsService } from '../../core/settings.service';
@@ -64,6 +79,9 @@ function withClipEnvelope(montage: Montage, clipId: string, points: EnvelopePoin
 function moveClip(montage: Montage, clipId: string, trackIndex: number, start: number, newTrack?: Track): Montage {
   const clip = montage.tracks.flatMap((t) => t.clips).find((c) => c.id === clipId);
   if (!clip) return montage;
+  // MIDI clips only on MIDI tracks, audio clips only on audio tracks
+  const target = montage.tracks[trackIndex];
+  if (target && isMidiTrack(target) !== isMidiClip(clip)) return montage;
   const tracks = montage.tracks.map((track, index) => {
     const clips = track.clips.filter((c) => c.id !== clipId);
     if (index === trackIndex) clips.push({ ...clip, start });
@@ -216,7 +234,7 @@ export class TimelineComponent {
         /** Track created when the clip is dragged on the empty strips (same id for the whole gesture). */
         newTrack: Track;
       }
-    | { kind: 'trim'; from: Montage; clip: Clip; edge: 'start' | 'end' }
+    | { kind: 'trim'; from: Montage; clip: TrackClip; edge: 'start' | 'end' }
     | { kind: 'range'; anchor: number; anchorX: number }
     | {
         kind: 'envelope';
@@ -408,6 +426,8 @@ export class TimelineComponent {
       newTrack: {
         id: crypto.randomUUID(),
         name: copyName(lane.track().name, from.tracks.map((t) => t.name)),
+        // a MIDI clip goes to a MIDI track with the same instrument
+        ...(isMidiTrack(lane.track()) ? { kind: 'midi' as const, instrument: lane.track().instrument } : {}),
         clips: [],
       },
     };
@@ -424,7 +444,7 @@ export class TimelineComponent {
         const earliest = Math.min(...from.tracks.flatMap((t) => t.clips.filter((c) => group.has(c.id)).map((c) => c.start)));
         let delta = Math.max(-earliest, time - gesture.pointerTime);
         if (!event.altKey) {
-          const length = (clip: Clip) => this.timeline.clipLength(clip);
+          const length = (clip: TrackClip) => this.timeline.clipLength(clip);
           // the edges of the other clips win over the beat grid (Alt: free)
           const edge = snapToEdges(from, group, delta, length, EDGE_SNAP / this.timeline.pxPerSec());
           if (edge !== null) delta += edge;
@@ -443,7 +463,9 @@ export class TimelineComponent {
         if (group.size > 1) {
           // the group changes track only while all its clips stay on existing tracks
           const rowsOf = from.tracks.flatMap((t, i) => (t.clips.some((c) => group.has(c.id)) ? [i] : []));
-          const shift = Math.min(from.tracks.length - 1 - Math.max(...rowsOf), Math.max(-Math.min(...rowsOf), rows));
+          let shift = Math.min(from.tracks.length - 1 - Math.max(...rowsOf), Math.max(-Math.min(...rowsOf), rows));
+          // and each clip lands on a track of its kind (MIDI or audio)
+          if (rowsOf.some((i) => isMidiTrack(from.tracks[i]) !== isMidiTrack(from.tracks[i + shift]))) shift = 0;
           return this.montages.preview(moveClips(from, group, delta, shift));
         }
         const start = gesture.clipStart + delta;
@@ -455,8 +477,8 @@ export class TimelineComponent {
         return this.montages.preview(moveClip(gesture.from, gesture.clipId, trackIndex, start, gesture.newTrack));
       }
       case 'trim': {
-        const length = (clip: Clip) => this.timeline.clipLength(clip);
-        const sourceLength = this.timeline.sourceLength(gesture.clip);
+        const length = (clip: TrackClip) => this.timeline.clipLength(clip);
+        const sourceLength = isMidiClip(gesture.clip) ? 0 : this.timeline.sourceLength(gesture.clip);
         return this.montages.preview(
           trimClip(gesture.from, gesture.clip.id, gesture.edge, Math.max(0, time), length, sourceLength),
         );
@@ -697,7 +719,7 @@ export class TimelineComponent {
     const handle = hit ? undefined : lane.curveHandleAt(x, y);
     const from = this.montages.montage();
     // current state of the clip (the lane input is refreshed only at the next render)
-    const current = (id?: string) => from.tracks.flatMap((t) => t.clips).find((c) => c.id === id);
+    const current = (id?: string) => from.tracks.flatMap(audioClips).find((c) => c.id === id);
     if (handle && event.button === 0) {
       const clip = current(handle.clip.id);
       if (!clip) return;
@@ -726,7 +748,7 @@ export class TimelineComponent {
     this.gesture = { kind: 'envelope', from, clip, points, index, lane, anchors };
   }
 
-  private readonly length = (clip: Clip) => this.timeline.clipLength(clip);
+  private readonly length = (clip: TrackClip) => this.timeline.clipLength(clip);
 
   /** Bar line of the grid with Shift: dragging pins the bar where it is dropped, right click unpins it. */
   private onBarLineDown(event: PointerEvent, line: { clip: Clip; bar: number; anchored: boolean }, target: HTMLElement): void {
@@ -750,12 +772,12 @@ export class TimelineComponent {
     if (this.timeline.envelopeMode()) {
       const y = event.clientY - (event.currentTarget as HTMLElement).getBoundingClientRect().top;
       const handle = lane.curveHandleAt(event.clientX - this.lanes().nativeElement.getBoundingClientRect().left, y);
-      const clip = handle && this.montages.montage().tracks.flatMap((t) => t.clips).find((c) => c.id === handle.clip.id);
+      const clip = handle && this.montages.montage().tracks.flatMap(audioClips).find((c) => c.id === handle.clip.id);
       if (handle && clip?.envelope) this.montages.update((m) => withClipEnvelope(m, clip.id, setCurve(clip.envelope!, handle.index, 0)));
       return;
     }
     const hit = lane.clipAt(event.clientX - this.lanes().nativeElement.getBoundingClientRect().left);
-    if (hit?.zone === 'body') void this.edits.editTiming(hit.clip.id);
+    if (hit?.zone === 'body' && !isMidiClip(hit.clip)) void this.edits.editTiming(hit.clip.id);
   }
 
   /** State before the track volume being dragged, for one undo step per gesture. */
@@ -964,7 +986,7 @@ export class TimelineComponent {
     const loading = new Map<string, number | null>();
     for (const track of this.montages.montage().tracks) {
       let progress: number | null | undefined = drop?.kind === 'track' && drop.trackId === track.id ? null : undefined;
-      for (const clip of track.clips) {
+      for (const clip of audioClips(track)) {
         const state = sources[clip.sourceId];
         if (state?.status === 'probing') progress = null;
         else if (state?.status === 'decoding' && progress !== null) progress = Math.min(progress ?? 1, state.progress);
@@ -981,13 +1003,16 @@ export class TimelineComponent {
   });
 
   protected sourceOf(track: Track): SourceState | undefined {
-    const sourceId = track.clips[0]?.sourceId;
+    const sourceId = audioClips(track)[0]?.sourceId;
     return sourceId ? this.library.sources()[sourceId] : undefined;
   }
 
   /** Color of the source of the track's first clip (the clips of each source share a color). */
   protected colorOf(track: Track): string | null {
-    const sourceId = track.clips[0]?.sourceId;
+    const montage = this.montages.montage();
+    // as its clips (see TrackLaneComponent.drawMidiClip)
+    if (isMidiTrack(track)) return sourceColors(montage.sources.length + montage.tracks.filter(isMidiTrack).indexOf(track), this.theme.colors().dark).clipBorder;
+    const sourceId = audioClips(track)[0]?.sourceId;
     const index = this.montages.montage().sources.findIndex((s) => s.id === sourceId);
     return index < 0 ? null : sourceColors(index, this.theme.colors().dark).clipBorder;
   }
@@ -995,7 +1020,9 @@ export class TimelineComponent {
   /** The track plays stereo audio: its meter has two bars. */
   protected isStereo(track: Track): boolean {
     const sources = this.library.sources();
-    return track.clips.some((c) => {
+    // the kits are stereo
+    if (isMidiTrack(track)) return true;
+    return audioClips(track).some((c) => {
       const state = sources[c.sourceId];
       return !!state && 'info' in state && (state.info?.channels ?? 0) > 1;
     });

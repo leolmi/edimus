@@ -7,7 +7,7 @@ import { TempoService } from '../../core/audio/tempo.service';
 import { EditService } from '../../core/edit.service';
 import { formatDuration } from '../../core/format';
 import { TranslatePipe } from '../../core/i18n/translate.pipe';
-import { clipRate } from '../../core/montage/montage.model';
+import { clipRate, isMidiClip } from '../../core/montage/montage.model';
 import { MontageService } from '../../core/montage/montage.service';
 import { TimelineService } from '../../core/timeline/timeline.service';
 
@@ -26,6 +26,10 @@ import { TimelineService } from '../../core/timeline/timeline.service';
         <mat-icon>timeline</mat-icon>
         {{ 'tempo.markDetect' | t }}
       </button>
+    } @else if (midiSelection(); as midi) {
+      <span class="name">{{ midi.track.name }}</span>
+      <span class="length">{{ length() }}</span>
+      <span class="value">{{ 'midi.clipLabel' | t: midi.label }}</span>
     } @else if (selection(); as sel) {
       <span class="name">{{ sel.track.name }}</span>
       <span class="length">{{ length() }}</span>
@@ -114,7 +118,19 @@ export class ClipBarComponent {
     const id = this.timeline.selectedClipId();
     for (const track of this.montages.montage().tracks) {
       const clip = track.clips.find((c) => c.id === id);
-      if (clip) return { track, clip, rate: clipRate(clip), pitch: clip.pitch ?? 0 };
+      if (clip && !isMidiClip(clip)) return { track, clip, rate: clipRate(clip), pitch: clip.pitch ?? 0 };
+    }
+    return null;
+  });
+
+  /** The selected clip when it is a MIDI clip: its tempo, meter and bars. */
+  protected readonly midiSelection = computed(() => {
+    const id = this.timeline.selectedClipId();
+    for (const track of this.montages.montage().tracks) {
+      const clip = track.clips.find((c) => c.id === id);
+      if (clip && isMidiClip(clip)) {
+        return { track, clip, label: { bpm: Math.round(clip.bpm * 10) / 10, meter: `${clip.beatsPerBar}/4`, bars: clip.bars } };
+      }
     }
     return null;
   });
@@ -122,8 +138,8 @@ export class ClipBarComponent {
   protected readonly count = computed(() => this.timeline.selectedClipIds().length);
 
   protected readonly length = computed(() => {
-    const sel = this.selection();
-    return sel ? formatDuration(this.timeline.clipLength(sel.clip)) : '';
+    const clip = this.selection()?.clip ?? this.midiSelection()?.clip;
+    return clip ? formatDuration(this.timeline.clipLength(clip)) : '';
   });
 
   protected readonly marking = this.timeline.beatMarking;

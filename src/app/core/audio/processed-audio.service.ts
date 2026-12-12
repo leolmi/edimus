@@ -1,5 +1,5 @@
 import { Injectable, effect, inject, signal, untracked } from '@angular/core';
-import { Clip, clipRate, isProcessed } from '../montage/montage.model';
+import { Clip, audioClips, clipRate, isProcessed } from '../montage/montage.model';
 import { MontageService } from '../montage/montage.service';
 import { AudioEnginePort } from '../platform/audio-engine.port';
 import { AudioLibraryService } from './audio-library.service';
@@ -30,7 +30,7 @@ export class ProcessedAudioService {
       const sources = this.library.sources();
       untracked(() => {
         for (const track of montage.tracks) {
-          for (const clip of track.clips) {
+          for (const clip of audioClips(track)) {
             if (!isProcessed(clip) || sources[clip.sourceId]?.status !== 'ready') continue;
             const key = renderKey(clip);
             if (!(key in this.renders())) this.enqueue(key, clip);

@@ -1,7 +1,8 @@
 import type { Tempo } from '../audio/tempo';
 import { barAt, barTime, meanBpm } from '../audio/tempo-map';
 import { ClipLength, setClipTiming } from './edits';
-import { Clip, Montage, clipRate, toSource, toTimeline } from './montage.model';
+import { asGridClip, midiTempo } from './midi';
+import { Clip, Montage, TrackClip, clipRate, isMidiClip, toSource, toTimeline } from './montage.model';
 
 export type AlignTarget = 'reference' | 'middle' | 'custom';
 
@@ -24,6 +25,15 @@ export interface AlignContext {
 
 const findClip = (montage: Montage, id: string) => montage.tracks.flatMap((t) => t.clips).find((c) => c.id === id);
 
+/** Tempo of a clip's grid: of its source, or the steady one of a MIDI clip (in the time of the clip, see `asGridClip`). */
+const tempoOfClip = (clip: TrackClip, context: AlignContext) => (isMidiClip(clip) ? midiTempo(clip) : context.tempoOf(clip.sourceId));
+
+/** Tempo heard in any clip (a MIDI clip plays its own). */
+const clipHeardBpm = (clip: TrackClip, context: AlignContext) => {
+  const tempo = tempoOfClip(clip, context);
+  return tempo ? heardBpm(asGridClip(clip), tempo) : null;
+};
+
 /** Tempo heard in a clip (average source tempo × speed). */
 export function heardBpm(clip: Clip, tempo: Tempo): number {
   return meanBpm(tempo) * clipRate(clip);
@@ -33,13 +43,13 @@ export function heardBpm(clip: Clip, tempo: Tempo): number {
 export function alignBpm(montage: Montage, options: AlignOptions, context: AlignContext): number | null {
   if (options.target === 'custom') return options.customBpm ?? null;
   const reference = findClip(montage, options.referenceId);
-  const refTempo = reference && context.tempoOf(reference.sourceId);
-  if (!reference || !refTempo) return null;
-  if (options.target === 'reference') return heardBpm(reference, refTempo);
+  const refBpm = reference && clipHeardBpm(reference, context);
+  if (!refBpm) return null;
+  if (options.target === 'reference') return refBpm;
   // geometric mean: the stretch is shared evenly (in ratio) among the clips
   const bpms = [options.referenceId, ...options.targetIds]
     .map((id) => findClip(montage, id))
-    .map((clip) => (clip ? context.tempoOf(clip.sourceId) && heardBpm(clip, context.tempoOf(clip.sourceId)!) : null))
+    .map((clip) => (clip ? clipHeardBpm(clip, context) : null))
     .filter((bpm): bpm is number => !!bpm);
   return Math.exp(bpms.reduce((sum, bpm) => sum + Math.log(bpm), 0) / bpms.length);
 }
@@ -52,6 +62,12 @@ export function alignTempo(montage: Montage, options: AlignOptions, context: Ali
   let result = montage;
   for (const id of changing) {
     const clip = findClip(result, id);
+    if (clip && isMidiClip(clip)) {
+      // only the tempo: the notes are in beats, nothing to render
+      const changed = { ...clip, bpm: Math.round(bpm * 10000) / 10000 };
+      result = { ...result, tracks: result.tracks.map((t) => ({ ...t, clips: t.clips.map((c) => (c.id === id ? changed : c)) })) };
+      continue;
+    }
     const tempo = clip && context.tempoOf(clip.sourceId);
     if (!clip || !tempo) continue;
     const rate = Math.round((bpm / meanBpm(tempo)) * 10000) / 10000;
@@ -66,11 +82,14 @@ export function alignTempo(montage: Montage, options: AlignOptions, context: Ali
 
 /** Moves a clip so that its first downbeat falls on the nearest downbeat of the reference. */
 export function alignToBars(montage: Montage, clipId: string, referenceId: string, context: AlignContext): Montage {
-  const clip = findClip(montage, clipId);
-  const reference = findClip(montage, referenceId);
-  const tempo = clip && context.tempoOf(clip.sourceId);
-  const refTempo = reference && context.tempoOf(reference.sourceId);
-  if (!clip || !reference || !tempo || !refTempo) return montage;
+  const found = findClip(montage, clipId);
+  const foundReference = findClip(montage, referenceId);
+  const tempo = found && tempoOfClip(found, context);
+  const refTempo = foundReference && tempoOfClip(foundReference, context);
+  if (!found || !foundReference || !tempo || !refTempo) return montage;
+  // MIDI clips as audio clips of their own steady grid
+  const clip = asGridClip(found);
+  const reference = asGridClip(foundReference);
   // first downbeat inside the clip
   const own = toTimeline(clip, barTime(tempo, Math.ceil(barAt(tempo, clip.offset) - 1e-9)));
   // the reference grid extends before and after the reference clip

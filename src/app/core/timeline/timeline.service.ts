@@ -1,7 +1,7 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { AudioLibraryService } from '../audio/audio-library.service';
 import type { TrackOptions } from '../audio/rhythm';
-import { Clip, clipRate } from '../montage/montage.model';
+import { Clip, TrackClip, clipRate, isMidiClip, midiClipLength } from '../montage/montage.model';
 import { MontageService } from '../montage/montage.service';
 
 const MIN_PX_PER_SEC = 0.05;
@@ -109,8 +109,12 @@ export class TimelineService {
     return this.library.ready(clip.sourceId)?.buffer.duration ?? 0;
   }
 
-  /** Length of a clip on the timeline: its source portion divided by its speed, or the rest of the source when 0. */
-  clipLength(clip: Clip): number {
+  /**
+   * Length of a clip on the timeline: its source portion divided by its speed, or the rest of the source when 0;
+   * for a MIDI clip, its bars at its tempo.
+   */
+  clipLength(clip: TrackClip): number {
+    if (isMidiClip(clip)) return midiClipLength(clip);
     if (clip.duration > 0) return clip.duration / clipRate(clip);
     const source = this.library.ready(clip.sourceId);
     return source ? Math.max(0, source.buffer.duration - clip.offset) / clipRate(clip) : 0;

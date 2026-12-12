@@ -8,9 +8,9 @@ export const MONTAGE_EXTENSION = 'edimus';
 export const BUNDLE_EXTENSION = 'edimuspack';
 /**
  * 2: volume envelopes on the clips (in source time) and a single volume per track; 3: effects per track; 4: markers,
- * track pan and locked clips; 5: audio input of a track.
+ * track pan and locked clips; 5: audio input of a track; 6: MIDI tracks (instrument) and MIDI clips.
  */
-export const MONTAGE_VERSION = 5;
+export const MONTAGE_VERSION = 6;
 
 export const AUDIO_EXTENSIONS = ['wav', 'mp3', 'flac', 'ogg', 'oga', 'opus', 'm4a', 'aac', 'aif', 'aiff', 'wma'];
 
@@ -61,6 +61,67 @@ export interface Clip {
   locked?: boolean;
 }
 
+/**
+ * A note of a MIDI clip, in musical time: it follows the tempo of the clip. Drums ignore `len`
+ * (every hit sounds whole).
+ */
+export interface MidiNote {
+  /** Position from the start of the clip, in beats (0.25 = a sixteenth in 4/4). */
+  beat: number;
+  /** MIDI note number (drums: the General MIDI map). */
+  note: number;
+  /** Velocity 1..127. */
+  vel: number;
+  /** Length in beats. */
+  len?: number;
+}
+
+/** Virtual instrument of a MIDI track. */
+export interface Instrument {
+  type: 'drums';
+  /** Id of the kit of samples (folder in public/instruments/drums). */
+  kit: string;
+}
+
+/**
+ * Notes played by the instrument of a MIDI track, with a constant tempo of their own: the grid
+ * starts at `start`, which is always a downbeat. Length on the timeline: bars × beatsPerBar × 60 / bpm.
+ */
+export interface MidiClip {
+  kind: 'midi';
+  id: string;
+  /** Position on the timeline (s). */
+  start: number;
+  bpm: number;
+  /** Meter (beats per bar). */
+  beatsPerBar: number;
+  /** Length in bars (whole). */
+  bars: number;
+  /** Sorted by beat, at most one per beat and note; only those inside the clip are kept. */
+  notes: MidiNote[];
+  /** 0..1: delays the off-beat sixteenths (0 straight, 1 triplet feel). */
+  swing?: number;
+  /** 0..1: small changes of timing and velocity, the same at every playback (seeded by the id). */
+  humanize?: number;
+  /** See `Clip.locked`. */
+  locked?: boolean;
+}
+
+/** A clip of a track: audio (a portion of a source) or MIDI (notes for the instrument of the track). */
+export type TrackClip = Clip | MidiClip;
+
+export const isMidiClip = (clip: TrackClip): clip is MidiClip => (clip as MidiClip).kind === 'midi';
+export const isAudioClip = (clip: TrackClip): clip is Clip => (clip as MidiClip).kind !== 'midi';
+
+/** Audio clips of a track (none on a MIDI track). */
+export const audioClips = (track: Track): Clip[] => track.clips.filter(isAudioClip);
+
+/** Seconds of a beat of a MIDI clip. */
+export const beatLength = (clip: MidiClip) => 60 / clip.bpm;
+
+/** Length of a MIDI clip on the timeline (s). */
+export const midiClipLength = (clip: MidiClip) => clip.bars * clip.beatsPerBar * beatLength(clip);
+
 /** Speed factor of a clip. */
 export const clipRate = (clip: Clip) => clip.rate ?? 1;
 
@@ -76,7 +137,12 @@ export const isProcessed = (clip: Clip) => clipRate(clip) !== 1 || (clip.pitch ?
 export interface Track {
   id: string;
   name: string;
-  clips: Clip[];
+  /** Kind of track; none = 'audio'. */
+  kind?: 'audio' | 'midi';
+  /** Instrument of a MIDI track. */
+  instrument?: Instrument;
+  /** Audio clips, or MIDI clips on a MIDI track. */
+  clips: TrackClip[];
   muted?: boolean;
   solo?: boolean;
   /** Volume of the whole track (linear gain, up to MAX_GAIN); default 1. */
@@ -99,6 +165,8 @@ export interface TrackInput {
   /** Channels recorded, 0-based: one (mono take) or two (stereo take); none = the first two of the device. */
   channels?: number[];
 }
+
+export const isMidiTrack = (track: Track) => track.kind === 'midi';
 
 /** Volume of a track (linear gain). */
 export const trackVolume = (track: Track) => track.volume ?? 1;

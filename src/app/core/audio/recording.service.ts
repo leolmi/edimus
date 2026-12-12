@@ -83,6 +83,8 @@ export class RecordingService {
   /** Puts a track in recording mode (one at a time), stopping the playback. */
   arm(trackId: string): void {
     if (this.state() !== 'idle' || !this.available) return;
+    // a MIDI track plays an instrument: nothing to record on it
+    if (this.montages.montage().tracks.find((t) => t.id === trackId)?.kind === 'midi') return;
     this.playback.pause();
     this.armedTrackId.set(trackId);
   }

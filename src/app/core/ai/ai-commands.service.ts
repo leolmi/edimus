@@ -30,7 +30,12 @@ import {
   trackPan,
   trackVolume,
   type Clip,
+  type MidiClip,
+  type TrackClip,
+  isMidiClip,
+  isMidiTrack,
 } from '../montage/montage.model';
+import { InstrumentService } from '../instruments/instrument.service';
 import { MontageService } from '../montage/montage.service';
 import { EditService } from '../edit.service';
 import { SourceFilesService } from '../montage/source-files.service';
@@ -100,12 +105,13 @@ export class AiCommandsService {
   private readonly barFiles = inject(BarFileService);
   private readonly playback = inject(PlaybackService);
   private readonly mixer = inject(MixService);
+  private readonly instruments = inject(InstrumentService);
   private readonly exporter = inject(ExportService);
   private readonly devices = inject(AudioDevicesService);
   private readonly links = inject(LinkImportPort);
   private readonly platform = inject(PlatformInfo);
 
-  private readonly length = (clip: Clip) => this.timeline.clipLength(clip);
+  private readonly length = (clip: TrackClip) => this.timeline.clipLength(clip);
   private stopTimer?: ReturnType<typeof setTimeout>;
 
   private readonly handlers: Record<string, Handler> = {
@@ -212,7 +218,7 @@ export class AiCommandsService {
     },
     select: async (p) => {
       const ids = (p['clipIds'] as string[] | undefined) ?? [];
-      ids.forEach((id) => this.clip(id));
+      ids.forEach((id) => this.anyClip(id));
       this.timeline.selectedClipIds.set([...new Set(ids)]);
       if (p['from'] === undefined && p['to'] === undefined) this.timeline.range.set(null);
       else {
@@ -234,9 +240,10 @@ export class AiCommandsService {
 
     // --- clips and tracks
     move_clip: async (p) => {
-      const { clip, track } = this.clip(String(p['clipId']));
+      const { clip, track } = this.anyClip(String(p['clipId']));
       const start = p['start'] !== undefined ? Number(p['start']) : clip.start;
       const target = p['newTrack'] ? null : p['trackId'] !== undefined ? this.track(String(p['trackId'])) : track;
+      if (target && isMidiTrack(target) !== isMidiClip(clip)) throw new Error('MIDI clips go on MIDI tracks only, audio clips on audio tracks only');
       this.montages.update((m) => {
         const moved = { ...clip, start };
         const tracks = m.tracks.map((t) => ({ ...t, clips: t.clips.filter((c) => c.id !== clip.id) }));
@@ -244,13 +251,15 @@ export class AiCommandsService {
           return { ...m, tracks: tracks.map((t) => (t.id === target.id ? { ...t, clips: [...t.clips, moved] } : t)) };
         }
         const name = copyName(track.name, m.tracks.map((t) => t.name));
-        return { ...m, tracks: [...tracks, { id: crypto.randomUUID(), name, clips: [moved] }] };
+        const kind = track.kind ? { kind: track.kind, instrument: track.instrument } : {};
+        return { ...m, tracks: [...tracks, { id: crypto.randomUUID(), name, ...kind, clips: [moved] }] };
       });
       return this.clipState(clip.id);
     },
     trim_clip: async (p) => {
-      const { clip } = this.clip(String(p['clipId']));
-      const sourceLength = this.timeline.sourceLength(clip);
+      const { clip } = this.anyClip(String(p['clipId']));
+      // MIDI clips: to the nearest bar line
+      const sourceLength = isMidiClip(clip) ? 0 : this.timeline.sourceLength(clip);
       if (p['start'] !== undefined) {
         this.montages.update((m) => trimClip(m, clip.id, 'start', Number(p['start']), this.length, sourceLength));
       }
@@ -269,7 +278,7 @@ export class AiCommandsService {
       return { created: created.map((c) => this.clipState(c.id)) };
     },
     delete_clip: async (p) => {
-      const { clip } = this.clip(String(p['clipId']));
+      const { clip } = this.anyClip(String(p['clipId']));
       this.montages.removeClip(clip.id);
       return { deleted: clip.id, duration: round(this.timeline.duration()) };
     },
@@ -409,8 +418,8 @@ export class AiCommandsService {
     },
     align_tempo: async (p) => {
       const options: AlignOptions = {
-        referenceId: this.clip(String(p['referenceClipId'])).clip.id,
-        targetIds: this.strings(p, 'targetClipIds').map((id) => this.clip(id).clip.id),
+        referenceId: this.anyClip(String(p['referenceClipId'])).clip.id,
+        targetIds: this.strings(p, 'targetClipIds').map((id) => this.anyClip(id).clip.id),
         target: (p['target'] as AlignOptions['target']) ?? 'reference',
         customBpm: p['bpm'] !== undefined ? Number(p['bpm']) : undefined,
         varispeed: p['mode'] === 'varispeed',
@@ -418,8 +427,8 @@ export class AiCommandsService {
       };
       await this.waitTempo();
       for (const id of [options.referenceId, ...options.targetIds]) {
-        const { clip } = this.clip(id);
-        if (!this.tempos.sourceTempo(clip.sourceId)) throw new Error(`Tempo of clip ${id} unknown: set it with set_tempo`);
+        const { clip } = this.anyClip(id);
+        if (!isMidiClip(clip) && !this.tempos.sourceTempo(clip.sourceId)) throw new Error(`Tempo of clip ${id} unknown: set it with set_tempo`);
       }
       this.montages.update((m) =>
         alignTempo(m, options, {
@@ -576,7 +585,7 @@ export class AiCommandsService {
 
     // --- lock of a clip (it only protects: allowed also on a locked montage)
     lock_clip: async (p) => {
-      const { clip } = this.clip(String(p['clipId']));
+      const { clip } = this.anyClip(String(p['clipId']));
       this.montages.update((m) => withClipLocked(m, clip.id, p['locked'] !== false), true);
       return this.clipState(clip.id);
     },
@@ -717,6 +726,7 @@ export class AiCommandsService {
       volumeDb: toDb(trackVolume(track)),
       pan: Math.round(trackPan(track) * 100),
       effects: (track.effects ?? []).map((e) => ({ type: e.type, ...(e.bypass ? { bypass: true } : {}), params: e.params })),
+      ...(isMidiTrack(track) ? { kind: 'midi', instrument: track.instrument } : {}),
       ...(track.input
         ? { input: { device: track.input.label, ...(track.input.channels ? { channels: track.input.channels.map((c) => c + 1) } : {}) } }
         : {}),
@@ -753,6 +763,8 @@ export class AiCommandsService {
   }
 
   private clipState(id: string) {
+    const found = this.anyClip(id);
+    if (isMidiClip(found.clip)) return this.midiClipState(found.clip, found.track);
     const { clip, track } = this.clip(id);
     const length = this.length(clip);
     const tempo = this.tempos.sourceTempo(clip.sourceId);
@@ -781,17 +793,45 @@ export class AiCommandsService {
   // -------------------------------------------------------------------------------------------
   // helpers
 
-  private allClips(): Clip[] {
+  /** A MIDI clip in get_state: place in seconds, tempo, meter and length in bars. */
+  private midiClipState(clip: MidiClip, track: Track) {
+    const length = this.length(clip);
+    return {
+      id: clip.id,
+      trackId: track.id,
+      kind: 'midi',
+      start: round(clip.start),
+      end: round(clip.start + length),
+      length: round(length),
+      bpm: clip.bpm,
+      beatsPerBar: clip.beatsPerBar,
+      bars: clip.bars,
+      notes: clip.notes.length,
+      ...(clip.swing ? { swing: clip.swing } : {}),
+      ...(clip.humanize ? { humanize: clip.humanize } : {}),
+      locked: !!clip.locked,
+    };
+  }
+
+  private allClips(): TrackClip[] {
     return this.montages.montage().tracks.flatMap((t) => t.clips);
   }
 
-  private clip(id: string): { clip: Clip; track: Track } {
+  /** A clip of any kind (audio or MIDI). */
+  private anyClip(id: string): { clip: TrackClip; track: Track } {
     for (const track of this.montages.montage().tracks) {
       const clip = track.clips.find((c) => c.id === id);
       if (clip) return { clip, track };
     }
     const ids = this.allClips().map((c) => c.id);
     throw new Error(`Clip ${id} not found. Clips: ${ids.join(', ') || 'none'} (see get_state)`);
+  }
+
+  /** An audio clip (the commands on the audio of a clip refuse the MIDI ones). */
+  private clip(id: string): { clip: Clip; track: Track } {
+    const { clip, track } = this.anyClip(id);
+    if (isMidiClip(clip)) throw new Error(`Clip ${id} is a MIDI clip: this command works on audio clips only`);
+    return { clip, track };
   }
 
   private track(id: string): Track {
@@ -830,6 +870,8 @@ export class AiCommandsService {
     while (!this.mixer.isComplete()) {
       const failed = Object.values(this.library.sources()).find((s) => s.status === 'error');
       if (failed && failed.status === 'error') throw new Error(`A source could not be decoded: ${failed.error}`);
+      const kit = Object.values(this.instruments.kits()).find((k) => k.status === 'error');
+      if (kit && kit.status === 'error') throw new Error(`An instrument kit could not be loaded: ${kit.error}`);
       if (Date.now() > until) throw new Error('Audio still being decoded or processed: retry in a moment');
       await sleep(200);
     }
