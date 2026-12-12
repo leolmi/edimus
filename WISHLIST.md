@@ -61,3 +61,11 @@ Salvare le proprie impostazioni per riusarle in altri montaggi o condividerle.
 - **Condivisione**: esportazione e importazione come piccoli file JSON (stesso formato delle schede in `EFFECTS`), così si scambiano tra utenti.
 - **Asset dell'app**: alcuni preset e set pronti (es. "Voce parlata", "Batteria compatta") distribuiti con l'app in `public/`, in sola lettura, distinti da quelli dell'utente.
 - Da valutare: dove si salvano quelli dell'utente (impostazioni tramite la porta `settings` o cartella dedicata), comandi MCP per elencarli e applicarli, `docs/effects.md` da aggiornare.
+
+## Generatore di tracce
+
+Generare tracce per strumento musicale o base generica
+
+- primo step: generare una traccia di batteria, capire in che modo far disegnare dall'uetente ritmo e elementi interpretazione e quant'altro;
+- secondo step: generare una traccia di basso;
+- terzo step: generare una tracce per altri strumenti;

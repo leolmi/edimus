@@ -1,5 +1,5 @@
 // Collects the licenses of everything edimus ships or runs (npm packages bundled in the
-// frontend, Neutralino runtime, ffmpeg and the libraries built into it) into:
+// frontend, Neutralino runtime, ffmpeg and the libraries built into it, instrument samples) into:
 // - public/licenses.json, shown by the "Licenses" dialog of the app;
 // - THIRD_PARTY_LICENSES.md, at the project root.
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -149,7 +149,27 @@ const notes = [
   },
 ];
 
-const entries = [...native, ...[...npm.values()].sort((a, b) => a.name.localeCompare(b.name)), ...notes, ...ffmpegLibraries];
+// sample sets of the virtual instruments (public/instruments/<type>/<kit>/kit.json)
+const instrumentsDir = join(root, 'public/instruments');
+const instruments = existsSync(instrumentsDir)
+  ? readdirSync(instrumentsDir).flatMap((type) =>
+      readdirSync(join(instrumentsDir, type))
+        .filter((kit) => existsSync(join(instrumentsDir, type, kit, 'kit.json')))
+        .map((kit) => {
+          const info = readJson(`public/instruments/${type}/${kit}/kit.json`);
+          return {
+            name: `${info.name} (samples)`,
+            version: /\d+(\.\d+)+/.exec(info.source ?? '')?.[0] ?? '',
+            license: info.license,
+            url: info.url,
+            usage: `Sounds of the ${type} instrument "${info.name}" (${info.source})`,
+            text: licenseText(join(instrumentsDir, type, kit)),
+          };
+        }),
+    )
+  : [];
+
+const entries = [...native, ...[...npm.values()].sort((a, b) => a.name.localeCompare(b.name)), ...notes, ...instruments, ...ffmpegLibraries];
 writeFileSync(join(root, 'public/licenses.json'), JSON.stringify(entries, null, 1));
 
 const md = [

@@ -13,6 +13,7 @@ e vanno lette prima di toccare l'area corrispondente:
 | [docs/data-model.md](docs/data-model.md) | montaggio, sorgenti, clip, tracce, inviluppo, tempo: campi, unità, invarianti, formato file |
 | [docs/timeline.md](docs/timeline.md) | vista multitraccia: disegno su canvas, gesti, scorciatoie, griglia delle battute e marcatura |
 | [docs/effects.md](docs/effects.md) | effetti di traccia: pannello, controlli, elenco degli effetti con parametri e preset (va aggiornato con `EFFECTS`) |
+| [docs/instruments.md](docs/instruments.md) | tracce MIDI e strumenti virtuali (in sviluppo): modello, kit di campioni, griglia e strumenti MCP |
 | [mcp/README.md](mcp/README.md) | server MCP che permette a un'AI di pilotare l'app aperta |
 | [WISHLIST.md](WISHLIST.md) | idee valutate e rimandate (non implementarle senza richiesta) |
 
@@ -72,7 +73,8 @@ src/platform/           implementazioni delle porte: neutralino/ (ffmpeg, dialog
                         web/ (File System Access API, Rubber Band e encoder wasm); platform.providers.ts sceglie la piattaforma della build,
                         sostituito da platform.providers.web.ts nella configurazione `web`
 mcp/                    server MCP (Node, stdio), guida per l'AI (guide.mjs), build dell'exe (build-exe.mjs)
-scripts/                licenses.mjs, package.mjs
+scripts/                licenses.mjs, package.mjs, build-drumkit.mjs (kit di batteria da Virtuosity Drums)
+public/instruments/     kit di campioni degli strumenti virtuali (kit.json + Ogg Opus)
 ```
 
 ## Regole del progetto

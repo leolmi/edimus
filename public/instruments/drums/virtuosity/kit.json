@@ -1,0 +1,945 @@
+{
+ "id": "virtuosity",
+ "name": "Virtuosity Drums",
+ "description": "Contemporary jazz kit played with sticks, with percussion",
+ "source": "Virtuosity Drums 0.925 by Versilian Studios / Karoryfer Samples (Sam Gossner)",
+ "url": "https://versilian-studios.com/?p=694",
+ "license": "CC0-1.0",
+ "mix": "kick, snare and overhead microphones; Ogg Opus 128 kbps",
+ "sampleRate": 48000,
+ "notes": {
+  "36": {
+   "name": "kick",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 31,
+     "db": -43.2,
+     "samples": [
+      "kick-1-1.ogg",
+      "kick-1-2.ogg",
+      "kick-1-3.ogg"
+     ]
+    },
+    {
+     "lo": 32,
+     "hi": 63,
+     "db": -31.9,
+     "samples": [
+      "kick-2-1.ogg",
+      "kick-2-2.ogg",
+      "kick-2-3.ogg"
+     ]
+    },
+    {
+     "lo": 64,
+     "hi": 95,
+     "db": -20.7,
+     "samples": [
+      "kick-3-1.ogg",
+      "kick-3-2.ogg",
+      "kick-3-3.ogg"
+     ]
+    },
+    {
+     "lo": 96,
+     "hi": 127,
+     "db": -14.9,
+     "samples": [
+      "kick-4-1.ogg",
+      "kick-4-2.ogg",
+      "kick-4-3.ogg"
+     ]
+    }
+   ]
+  },
+  "37": {
+   "name": "rim",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 7,
+     "db": -63.2,
+     "samples": [
+      "rim-1-1.ogg"
+     ]
+    },
+    {
+     "lo": 8,
+     "hi": 47,
+     "db": -46.5,
+     "samples": [
+      "rim-2-1.ogg",
+      "rim-2-2.ogg"
+     ]
+    },
+    {
+     "lo": 48,
+     "hi": 87,
+     "db": -33.8,
+     "samples": [
+      "rim-3-1.ogg",
+      "rim-3-2.ogg"
+     ]
+    },
+    {
+     "lo": 88,
+     "hi": 127,
+     "db": -29.8,
+     "samples": [
+      "rim-4-1.ogg",
+      "rim-4-2.ogg"
+     ]
+    }
+   ]
+  },
+  "38": {
+   "name": "snare",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 3,
+     "db": -52.5,
+     "samples": [
+      "snare-1-1.ogg"
+     ]
+    },
+    {
+     "lo": 4,
+     "hi": 24,
+     "db": -42,
+     "samples": [
+      "snare-2-1.ogg",
+      "snare-2-2.ogg"
+     ]
+    },
+    {
+     "lo": 25,
+     "hi": 45,
+     "db": -36.4,
+     "samples": [
+      "snare-3-1.ogg",
+      "snare-3-2.ogg"
+     ]
+    },
+    {
+     "lo": 46,
+     "hi": 66,
+     "db": -32.1,
+     "samples": [
+      "snare-4-1.ogg",
+      "snare-4-2.ogg"
+     ]
+    },
+    {
+     "lo": 67,
+     "hi": 84,
+     "db": -27.8,
+     "samples": [
+      "snare-5-1.ogg",
+      "snare-5-2.ogg"
+     ]
+    },
+    {
+     "lo": 85,
+     "hi": 105,
+     "db": -23.2,
+     "samples": [
+      "snare-6-1.ogg",
+      "snare-6-2.ogg"
+     ]
+    },
+    {
+     "lo": 106,
+     "hi": 127,
+     "db": -18.3,
+     "samples": [
+      "snare-7-1.ogg",
+      "snare-7-2.ogg"
+     ]
+    }
+   ]
+  },
+  "40": {
+   "name": "rimshot",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 10,
+     "db": -41.8,
+     "samples": [
+      "rimshot-1-1.ogg"
+     ]
+    },
+    {
+     "lo": 11,
+     "hi": 53,
+     "db": -28.1,
+     "samples": [
+      "rimshot-2-1.ogg",
+      "rimshot-2-2.ogg"
+     ]
+    },
+    {
+     "lo": 54,
+     "hi": 85,
+     "db": -23.7,
+     "samples": [
+      "rimshot-3-1.ogg",
+      "rimshot-3-2.ogg"
+     ]
+    },
+    {
+     "lo": 86,
+     "hi": 127,
+     "db": -19.1,
+     "samples": [
+      "rimshot-4-1.ogg",
+      "rimshot-4-2.ogg"
+     ]
+    }
+   ]
+  },
+  "42": {
+   "name": "hh",
+   "chokes": [
+    "hh"
+   ],
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 31,
+     "db": -61.3,
+     "samples": [
+      "hh-1-1.ogg",
+      "hh-1-2.ogg",
+      "hh-1-3.ogg"
+     ]
+    },
+    {
+     "lo": 32,
+     "hi": 63,
+     "db": -51.3,
+     "samples": [
+      "hh-2-1.ogg",
+      "hh-2-2.ogg",
+      "hh-2-3.ogg"
+     ]
+    },
+    {
+     "lo": 64,
+     "hi": 95,
+     "db": -45.9,
+     "samples": [
+      "hh-3-1.ogg",
+      "hh-3-2.ogg",
+      "hh-3-3.ogg"
+     ]
+    },
+    {
+     "lo": 96,
+     "hi": 127,
+     "db": -33.2,
+     "samples": [
+      "hh-4-1.ogg",
+      "hh-4-2.ogg",
+      "hh-4-3.ogg"
+     ]
+    }
+   ]
+  },
+  "43": {
+   "name": "tomlo",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 7,
+     "db": -52.3,
+     "samples": [
+      "tomlo-1-1.ogg"
+     ]
+    },
+    {
+     "lo": 8,
+     "hi": 39,
+     "db": -40.2,
+     "samples": [
+      "tomlo-2-1.ogg",
+      "tomlo-2-2.ogg"
+     ]
+    },
+    {
+     "lo": 40,
+     "hi": 71,
+     "db": -30.4,
+     "samples": [
+      "tomlo-3-1.ogg",
+      "tomlo-3-2.ogg"
+     ]
+    },
+    {
+     "lo": 72,
+     "hi": 95,
+     "db": -26.1,
+     "samples": [
+      "tomlo-4-1.ogg",
+      "tomlo-4-2.ogg"
+     ]
+    },
+    {
+     "lo": 96,
+     "hi": 127,
+     "db": -21.8,
+     "samples": [
+      "tomlo-5-1.ogg",
+      "tomlo-5-2.ogg"
+     ]
+    }
+   ]
+  },
+  "44": {
+   "name": "hhpedal",
+   "chokes": [
+    "hh"
+   ],
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 42,
+     "db": -52.8,
+     "samples": [
+      "hhpedal-1-1.ogg",
+      "hhpedal-1-2.ogg"
+     ]
+    },
+    {
+     "lo": 43,
+     "hi": 85,
+     "db": -44.9,
+     "samples": [
+      "hhpedal-2-1.ogg",
+      "hhpedal-2-2.ogg"
+     ]
+    },
+    {
+     "lo": 86,
+     "hi": 127,
+     "db": -40.2,
+     "samples": [
+      "hhpedal-3-1.ogg",
+      "hhpedal-3-2.ogg"
+     ]
+    }
+   ]
+  },
+  "46": {
+   "name": "hhopen",
+   "group": "hh",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 31,
+     "db": -53,
+     "samples": [
+      "hhopen-1-1.ogg",
+      "hhopen-1-2.ogg"
+     ]
+    },
+    {
+     "lo": 32,
+     "hi": 63,
+     "db": -45.7,
+     "samples": [
+      "hhopen-2-1.ogg",
+      "hhopen-2-2.ogg"
+     ]
+    },
+    {
+     "lo": 64,
+     "hi": 95,
+     "db": -40.6,
+     "samples": [
+      "hhopen-3-1.ogg",
+      "hhopen-3-2.ogg"
+     ]
+    },
+    {
+     "lo": 96,
+     "hi": 127,
+     "db": -25.2,
+     "samples": [
+      "hhopen-4-1.ogg",
+      "hhopen-4-2.ogg"
+     ]
+    }
+   ]
+  },
+  "48": {
+   "name": "tomhi",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 7,
+     "db": -44.4,
+     "samples": [
+      "tomhi-1-1.ogg"
+     ]
+    },
+    {
+     "lo": 8,
+     "hi": 39,
+     "db": -30.2,
+     "samples": [
+      "tomhi-2-1.ogg",
+      "tomhi-2-2.ogg"
+     ]
+    },
+    {
+     "lo": 40,
+     "hi": 71,
+     "db": -23.4,
+     "samples": [
+      "tomhi-3-1.ogg",
+      "tomhi-3-2.ogg"
+     ]
+    },
+    {
+     "lo": 72,
+     "hi": 95,
+     "db": -20.4,
+     "samples": [
+      "tomhi-4-1.ogg",
+      "tomhi-4-2.ogg"
+     ]
+    },
+    {
+     "lo": 96,
+     "hi": 127,
+     "db": -17.1,
+     "samples": [
+      "tomhi-5-1.ogg",
+      "tomhi-5-2.ogg"
+     ]
+    }
+   ]
+  },
+  "49": {
+   "name": "crash",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 42,
+     "db": -41.4,
+     "samples": [
+      "crash-1-1.ogg",
+      "crash-1-2.ogg"
+     ]
+    },
+    {
+     "lo": 43,
+     "hi": 85,
+     "db": -37.7,
+     "samples": [
+      "crash-2-1.ogg",
+      "crash-2-2.ogg"
+     ]
+    },
+    {
+     "lo": 86,
+     "hi": 127,
+     "db": -32.2,
+     "samples": [
+      "crash-3-1.ogg",
+      "crash-3-2.ogg"
+     ]
+    }
+   ]
+  },
+  "51": {
+   "name": "ride",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 42,
+     "db": -56.7,
+     "samples": [
+      "ride-1-1.ogg",
+      "ride-1-2.ogg",
+      "ride-1-3.ogg"
+     ]
+    },
+    {
+     "lo": 43,
+     "hi": 85,
+     "db": -44.5,
+     "samples": [
+      "ride-2-1.ogg",
+      "ride-2-2.ogg",
+      "ride-2-3.ogg"
+     ]
+    },
+    {
+     "lo": 86,
+     "hi": 127,
+     "db": -39.7,
+     "samples": [
+      "ride-3-1.ogg",
+      "ride-3-2.ogg",
+      "ride-3-3.ogg"
+     ]
+    }
+   ]
+  },
+  "53": {
+   "name": "bell",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 42,
+     "db": -54.3,
+     "samples": [
+      "bell-1-1.ogg",
+      "bell-1-2.ogg"
+     ]
+    },
+    {
+     "lo": 43,
+     "hi": 85,
+     "db": -42.7,
+     "samples": [
+      "bell-2-1.ogg",
+      "bell-2-2.ogg"
+     ]
+    },
+    {
+     "lo": 86,
+     "hi": 127,
+     "db": -35.8,
+     "samples": [
+      "bell-3-1.ogg",
+      "bell-3-2.ogg"
+     ]
+    }
+   ]
+  },
+  "54": {
+   "name": "tambourine",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 127,
+     "db": -34.5,
+     "samples": [
+      "tambourine-1-1.ogg",
+      "tambourine-1-2.ogg"
+     ]
+    }
+   ]
+  },
+  "55": {
+   "name": "splash",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 31,
+     "db": -28.7,
+     "samples": [
+      "splash-1-1.ogg"
+     ]
+    },
+    {
+     "lo": 32,
+     "hi": 95,
+     "db": -26.5,
+     "samples": [
+      "splash-2-1.ogg"
+     ]
+    },
+    {
+     "lo": 96,
+     "hi": 127,
+     "db": -29,
+     "samples": [
+      "splash-3-1.ogg"
+     ]
+    }
+   ]
+  },
+  "56": {
+   "name": "cowbell",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 42,
+     "db": -48.4,
+     "samples": [
+      "cowbell-1-1.ogg"
+     ]
+    },
+    {
+     "lo": 43,
+     "hi": 84,
+     "db": -34.2,
+     "samples": [
+      "cowbell-2-1.ogg"
+     ]
+    },
+    {
+     "lo": 85,
+     "hi": 127,
+     "db": -20.4,
+     "samples": [
+      "cowbell-3-1.ogg"
+     ]
+    }
+   ]
+  },
+  "57": {
+   "name": "sizzle",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 42,
+     "db": -42.5,
+     "samples": [
+      "sizzle-1-1.ogg",
+      "sizzle-1-2.ogg"
+     ]
+    },
+    {
+     "lo": 43,
+     "hi": 85,
+     "db": -39.2,
+     "samples": [
+      "sizzle-2-1.ogg",
+      "sizzle-2-2.ogg"
+     ]
+    },
+    {
+     "lo": 86,
+     "hi": 127,
+     "db": -32.8,
+     "samples": [
+      "sizzle-3-1.ogg",
+      "sizzle-3-2.ogg"
+     ]
+    }
+   ]
+  },
+  "59": {
+   "name": "flatride",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 42,
+     "db": -49.9,
+     "samples": [
+      "flatride-1-1.ogg",
+      "flatride-1-2.ogg"
+     ]
+    },
+    {
+     "lo": 43,
+     "hi": 85,
+     "db": -42.6,
+     "samples": [
+      "flatride-2-1.ogg",
+      "flatride-2-2.ogg"
+     ]
+    },
+    {
+     "lo": 86,
+     "hi": 127,
+     "db": -37.9,
+     "samples": [
+      "flatride-3-1.ogg",
+      "flatride-3-2.ogg"
+     ]
+    }
+   ]
+  },
+  "60": {
+   "name": "bongohi",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 42,
+     "db": -49.7,
+     "samples": [
+      "bongohi-1-1.ogg",
+      "bongohi-1-2.ogg"
+     ]
+    },
+    {
+     "lo": 43,
+     "hi": 84,
+     "db": -38.9,
+     "samples": [
+      "bongohi-2-1.ogg",
+      "bongohi-2-2.ogg"
+     ]
+    },
+    {
+     "lo": 85,
+     "hi": 127,
+     "db": -26.8,
+     "samples": [
+      "bongohi-3-1.ogg",
+      "bongohi-3-2.ogg"
+     ]
+    }
+   ]
+  },
+  "61": {
+   "name": "bongolo",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 42,
+     "db": -47.2,
+     "samples": [
+      "bongolo-1-1.ogg",
+      "bongolo-1-2.ogg"
+     ]
+    },
+    {
+     "lo": 43,
+     "hi": 84,
+     "db": -33.8,
+     "samples": [
+      "bongolo-2-1.ogg",
+      "bongolo-2-2.ogg"
+     ]
+    },
+    {
+     "lo": 85,
+     "hi": 127,
+     "db": -24.2,
+     "samples": [
+      "bongolo-3-1.ogg",
+      "bongolo-3-2.ogg"
+     ]
+    }
+   ]
+  },
+  "62": {
+   "name": "congamute",
+   "chokes": [
+    "conga"
+   ],
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 63,
+     "db": -44.1,
+     "samples": [
+      "congamute-1-1.ogg",
+      "congamute-1-2.ogg"
+     ]
+    },
+    {
+     "lo": 64,
+     "hi": 127,
+     "db": -38,
+     "samples": [
+      "congamute-2-1.ogg",
+      "congamute-2-2.ogg"
+     ]
+    }
+   ]
+  },
+  "63": {
+   "name": "conga",
+   "group": "conga",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 42,
+     "db": -33.1,
+     "samples": [
+      "conga-1-1.ogg",
+      "conga-1-2.ogg"
+     ]
+    },
+    {
+     "lo": 43,
+     "hi": 84,
+     "db": -22.9,
+     "samples": [
+      "conga-2-1.ogg",
+      "conga-2-2.ogg"
+     ]
+    },
+    {
+     "lo": 85,
+     "hi": 127,
+     "db": -19.6,
+     "samples": [
+      "conga-3-1.ogg",
+      "conga-3-2.ogg"
+     ]
+    }
+   ]
+  },
+  "64": {
+   "name": "tumba",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 31,
+     "db": -48.9,
+     "samples": [
+      "tumba-1-1.ogg",
+      "tumba-1-2.ogg"
+     ]
+    },
+    {
+     "lo": 32,
+     "hi": 95,
+     "db": -27.1,
+     "samples": [
+      "tumba-2-1.ogg",
+      "tumba-2-2.ogg"
+     ]
+    },
+    {
+     "lo": 96,
+     "hi": 127,
+     "db": -21.9,
+     "samples": [
+      "tumba-3-1.ogg",
+      "tumba-3-2.ogg"
+     ]
+    }
+   ]
+  },
+  "69": {
+   "name": "cabasa",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 63,
+     "db": -45.8,
+     "samples": [
+      "cabasa-1-1.ogg",
+      "cabasa-1-2.ogg"
+     ]
+    },
+    {
+     "lo": 64,
+     "hi": 127,
+     "db": -34.2,
+     "samples": [
+      "cabasa-2-1.ogg",
+      "cabasa-2-2.ogg"
+     ]
+    }
+   ]
+  },
+  "70": {
+   "name": "shakerup",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 127,
+     "db": -43.1,
+     "samples": [
+      "shakerup-1-1.ogg",
+      "shakerup-1-2.ogg"
+     ]
+    }
+   ]
+  },
+  "75": {
+   "name": "claves",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 42,
+     "db": -52.2,
+     "samples": [
+      "claves-1-1.ogg"
+     ]
+    },
+    {
+     "lo": 43,
+     "hi": 84,
+     "db": -40.1,
+     "samples": [
+      "claves-2-1.ogg"
+     ]
+    },
+    {
+     "lo": 85,
+     "hi": 127,
+     "db": -32.1,
+     "samples": [
+      "claves-3-1.ogg"
+     ]
+    }
+   ]
+  },
+  "80": {
+   "name": "trianglemute",
+   "chokes": [
+    "triangle"
+   ],
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 127,
+     "db": -48.9,
+     "samples": [
+      "trianglemute-1-1.ogg",
+      "trianglemute-1-2.ogg"
+     ]
+    }
+   ]
+  },
+  "81": {
+   "name": "triangle",
+   "group": "triangle",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 63,
+     "db": -51.8,
+     "samples": [
+      "triangle-1-1.ogg",
+      "triangle-1-2.ogg"
+     ]
+    },
+    {
+     "lo": 64,
+     "hi": 127,
+     "db": -37.2,
+     "samples": [
+      "triangle-2-1.ogg",
+      "triangle-2-2.ogg"
+     ]
+    }
+   ]
+  },
+  "82": {
+   "name": "shaker",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 127,
+     "db": -33.8,
+     "samples": [
+      "shaker-1-1.ogg",
+      "shaker-1-2.ogg"
+     ]
+    }
+   ]
+  }
+ },
+ "aliases": {
+  "35": 36,
+  "41": 43,
+  "45": 43,
+  "47": 48,
+  "50": 48
+ }
+}
