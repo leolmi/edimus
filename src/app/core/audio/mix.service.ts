@@ -18,6 +18,7 @@ import {
   isProcessed,
   trackPan,
   trackVolume,
+  beatUnit,
 } from '../montage/montage.model';
 import { MontageService } from '../montage/montage.service';
 import { TimelineService } from '../timeline/timeline.service';
@@ -321,7 +322,8 @@ export class MixService {
   /** Tempo the echoes of a track follow: the one heard in its first clip. */
   trackBpm(track: Track): number {
     const first = track.clips.reduce<TrackClip | undefined>((a, c) => (!a || c.start < a.start ? c : a), undefined);
-    if (first && isMidiClip(first)) return first.bpm;
+    // in x/8 the bpm of a clip counts eighths: the echoes want quarters
+    if (first && isMidiClip(first)) return (first.bpm * 4) / beatUnit(first);
     return (first && this.tempos.clipBpm(first)) || DEFAULT_BPM;
   }
 

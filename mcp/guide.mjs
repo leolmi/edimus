@@ -54,8 +54,11 @@ stereo mix, which is rendered by \`export\`.
   \`instrument\` (for now the drums: \`{type: "drums", kit}\`, kits from \`list_instruments\`).
   Volume, pan, effects, mute and solo work as for audio tracks; the export includes it.
 - **MIDI clip** (\`kind: "midi"\`, only on MIDI tracks) — \`start\` (timeline seconds, always a
-  downbeat), its own steady \`bpm\` and \`beatsPerBar\`, a whole number of \`bars\`, and notes placed
-  in **beats** (so a tempo change carries them along), \`swing\` and \`humanize\` (0..1). It moves,
+  downbeat), its own steady \`bpm\` and meter (\`beatsPerBar\`, \`beatUnit\` 4 or 8), a whole number
+  of \`bars\`, and notes placed in **beats** (so a tempo change carries them along). In x/8 meters
+  (\`beatUnit: 8\`: 6/8, 9/8, 12/8, …) the beat is the **eighth**: \`bpm\` counts eighths (6/8 at 60
+  dotted quarters = bpm 180), a beat of the grid is an eighth (resolution 16 = two steps per beat,
+  24 = three: no resolution 4 or 12), events count beats in eighths; \`swing\` and \`humanize\` (0..1). It moves,
   splits, trims and is deleted like an audio clip, but every cut falls on a bar line. No speed,
   pitch or envelope. Locked: start, tempo, meter and bars stay, the notes remain editable.
 
@@ -124,6 +127,9 @@ without leading and trailing silences; null while some audio is not ready.
 - Show the user what you mean: \`select\` {clipIds, from, to} highlights clips and a range in the window.
 - Beat-match: \`align_tempo\` {referenceClipId, targetClipIds, alignBars: true}; check with \`get_beats\`.
 - Keep a portion only: \`crop\` {from, to}.
+- Repeat a piece (a chorus, a drum clip): \`duplicate_clips\` {clipIds, count} puts the copies one after the
+  other right after the originals; \`start\` and \`trackId\` place them elsewhere (spacing and track rows kept).
+  The user does the same with Ctrl+C / Ctrl+V.
 - Silence before the mix: \`move_clip\` everything later (the export always starts at 0).
   Silence after it: \`export\` {trailingSilence: seconds}.
 - Grid drifting away from the music (tempo not steady): \`set_bar_map\` {clipId, action: "track"};

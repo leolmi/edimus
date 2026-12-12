@@ -12,7 +12,7 @@ import { anchorOf, barMeter, gridPoints, isVariable, meanBpm, pinBar } from '../
 import { type RhythmReport, type TrackOptions, UNCERTAIN_BAR } from '../audio/rhythm';
 import { EFFECTS, TrackEffect, sanitizeEffects, setTrackEffects } from '../effects/effects';
 import { applyCrossfade, findCrossfade } from '../montage/crossfade';
-import { cropToRange, deleteRange, setClipTiming, splitAt, trimClip, withClipLocked } from '../montage/edits';
+import { copyClips, cropToRange, deleteRange, pasteClips, setClipTiming, splitAt, trimClip, withClipLocked } from '../montage/edits';
 import { EnvelopePoint, clipGainAt, withFade } from '../montage/envelope';
 import {
   MONTAGE_EXTENSION,
@@ -20,6 +20,7 @@ import {
   Track,
   TrackInput,
   audibleTracks,
+  beatUnit,
   clipRate,
   copyName,
   fileName,
@@ -80,6 +81,7 @@ const LOCKED_COMMANDS = new Set([
   'undo',
   'redo',
   'move_clip',
+  'duplicate_clips',
   'trim_clip',
   'split',
   'delete_clip',
@@ -275,6 +277,33 @@ export class AiCommandsService {
       });
       return this.clipState(clip.id);
     },
+    duplicate_clips: async (p) => {
+      const ids = ((p['clipIds'] as unknown[] | undefined) ?? []).map(String);
+      if (!ids.length) throw new Error('clipIds is empty');
+      ids.forEach((id) => this.anyClip(id));
+      const montage = this.montages.montage();
+      const copied = copyClips(montage, new Set(ids), this.length)!;
+      const earliest = Math.min(...montage.tracks.flatMap((t) => t.clips.filter((c) => ids.includes(c.id)).map((c) => c.start)));
+      const count = Math.max(1, Math.min(100, Math.round(Number(p['count'] ?? 1))));
+      const first = p['start'] !== undefined ? Number(p['start']) : earliest + copied.length;
+      const trackId = p['trackId'] !== undefined ? this.track(String(p['trackId'])).id : copied.trackId;
+      const target = this.track(trackId);
+      if (copied.items.some((i) => i.row === 0 && isMidiClip(i.clip) !== isMidiTrack(target))) {
+        throw new Error('MIDI clips go on MIDI tracks only, audio clips on audio tracks only');
+      }
+      const created: string[] = [];
+      this.montages.update((m) => {
+        let next = m;
+        const row = m.tracks.findIndex((t) => t.id === trackId);
+        for (let i = 0; i < count; i++) {
+          const pasted = pasteClips(next, copied, first + i * copied.length, row);
+          next = pasted.montage;
+          created.push(...pasted.ids);
+        }
+        return next;
+      });
+      return { clips: created.map((id) => this.clipState(id)) };
+    },
     trim_clip: async (p) => {
       const { clip } = this.anyClip(String(p['clipId']));
       // MIDI clips: to the nearest bar line
@@ -390,6 +419,8 @@ export class AiCommandsService {
     },
     set_midi_clip: async (p) => {
       const given = (key: string) => (p[key] !== undefined ? Number(p[key]) : undefined);
+      const unit = given('beatUnit');
+      if (unit !== undefined && unit !== 4 && unit !== 8) throw new Error('beatUnit must be 4 (x/4 meters) or 8 (x/8 meters, the beat is an eighth)');
       if (p['clipId'] !== undefined) {
         const { clip } = this.midiClip(String(p['clipId']));
         // the notes keep their beats: fewer bars drop the notes left outside
@@ -398,6 +429,7 @@ export class AiCommandsService {
           start: given('start') ?? clip.start,
           bpm: given('bpm') ?? clip.bpm,
           beatsPerBar: given('beatsPerBar') ?? clip.beatsPerBar,
+          beatUnit: (unit ?? clip.beatUnit) as 8 | undefined,
           bars: given('bars') ?? clip.bars,
           swing: given('swing') ?? clip.swing,
           humanize: given('humanize') ?? clip.humanize,
@@ -416,6 +448,7 @@ export class AiCommandsService {
         start: given('start') ?? (last ? last.start + this.length(last) : 0),
         bpm: given('bpm') ?? last?.bpm ?? 120,
         beatsPerBar: given('beatsPerBar') ?? last?.beatsPerBar ?? 4,
+        beatUnit: (unit ?? last?.beatUnit) as 8 | undefined,
         bars: given('bars') ?? 4,
         notes: [],
         swing: given('swing'),
@@ -430,7 +463,7 @@ export class AiCommandsService {
       const to = Math.min(clip.bars, Math.round(Number(p['toBar'] ?? clip.bars)));
       if (to <= from) throw new Error(`Bars ${from + 1}-${to} are outside the clip (bars 1-${clip.bars})`);
       if (p['format'] === 'events') {
-        return { clipId: clip.id, bpm: clip.bpm, beatsPerBar: clip.beatsPerBar, bars: clip.bars, events: notesIn(clip, from, to).map((n) => toEvent(clip, kit, n)) };
+        return { clipId: clip.id, bpm: clip.bpm, beatsPerBar: clip.beatsPerBar, beatUnit: beatUnit(clip), bars: clip.bars, events: notesIn(clip, from, to).map((n) => toEvent(clip, kit, n)) };
       }
       return formatPattern(clip, kit, from, to, p['resolution'] !== undefined ? Number(p['resolution']) : undefined);
     },
@@ -441,7 +474,7 @@ export class AiCommandsService {
       const firstBar = Math.max(1, Math.round(Number(p['fromBar'] ?? 1))) - 1;
       let pattern: Pattern;
       if (typeof p['pattern'] === 'string') {
-        pattern = parsePattern(p['pattern'], kit, clip.beatsPerBar, Number(p['resolution'] ?? 16), firstBar);
+        pattern = parsePattern(p['pattern'], kit, clip.beatsPerBar, Number(p['resolution'] ?? 16), firstBar, beatUnit(clip));
       } else if (Array.isArray(p['events'])) {
         pattern = this.eventsPattern(clip, kit, p);
       } else {
@@ -937,6 +970,7 @@ export class AiCommandsService {
       length: round(length),
       bpm: clip.bpm,
       beatsPerBar: clip.beatsPerBar,
+      beatUnit: beatUnit(clip),
       bars: clip.bars,
       notes: clip.notes.length,
       ...(clip.swing ? { swing: clip.swing } : {}),

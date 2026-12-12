@@ -167,6 +167,8 @@ export class TimelineComponent {
         kind: 'tracks';
         /** On a clip: `locked` the clip itself, `stuck` some clip of the selection it is in (they do not move nor go). */
         clip: { clipId: string; track: Track; count: number; atPlayhead: boolean; locked: boolean; stuck: boolean } | null;
+        /** On a track: where Paste here puts the copied clips. */
+        at?: { time: number; trackId: string };
       }
     | null
   >(null);
@@ -609,7 +611,8 @@ export class TimelineComponent {
     if (this.timeline.envelopeMode() && lane.pointAt(x, y)) return;
     if (event.shiftKey && lane.barLineAt(x)) return;
     const hit = lane.clipAt(x);
-    if (!hit) return this.openMenu(event, { kind: 'tracks', clip: null });
+    const at = { time: Math.max(0, this.timeline.xToTime(x)), trackId: lane.track().id };
+    if (!hit) return this.openMenu(event, { kind: 'tracks', clip: null, at });
     if (!this.timeline.selectedClips().has(hit.clip.id)) this.timeline.selectClip(hit.clip.id);
     const position = this.playback.position();
     this.openMenu(event, {
@@ -622,6 +625,7 @@ export class TimelineComponent {
         locked: !!hit.clip.locked,
         stuck: this.montages.montage().tracks.some((t) => t.clips.some((c) => c.locked && this.timeline.selectedClips().has(c.id))),
       },
+      at,
     });
   }
 
@@ -876,7 +880,7 @@ export class TimelineComponent {
     const clips = track.clips.filter(isMidiClip).sort((a, b) => a.start - b.start);
     const before = clips.filter((c) => c.start <= time).at(-1) ?? clips[0];
     let start = Math.max(0, time);
-    let clip = newMidiClip(start, before?.bpm ?? 120, 4, before?.beatsPerBar);
+    let clip = newMidiClip(start, before?.bpm ?? 120, 4, before?.beatsPerBar, before?.beatUnit);
     if (before) {
       const bar = barLength(before);
       start = before.start + Math.round((time - before.start) / bar) * bar;

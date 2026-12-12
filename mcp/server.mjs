@@ -173,7 +173,7 @@ function call(method, params = {}, instance, timeout = CALL_TIMEOUT) {
 // MCP server
 
 const server = new McpServer(
-  { name: 'edimus', version: '1.14.0' },
+  { name: 'edimus', version: '1.15.0' },
   {
     instructions:
       'edimus is a non-destructive audio montage editor running on this PC. Read the resource ' +
@@ -395,6 +395,19 @@ appTool(
   },
 );
 appTool(
+  'duplicate_clips',
+  'Duplicate clips',
+  'Copies clips (audio or MIDI, also from several tracks) and pastes the copies as new clips, keeping their spacing and their rows of tracks: ' +
+    'the earliest copy starts at `start` (default: right after the end of the copied clips), its topmost row on trackId (default: the topmost track of the clips). ' +
+    'count > 1 repeats them one after the other (e.g. a bar of drums or a chorus). A clip whose row has no track of its kind goes on a new track. Returns the new clips.',
+  {
+    clipIds: z.array(z.string()).min(1),
+    start: z.number().min(0).optional().describe('Timeline start (s) of the earliest copy'),
+    trackId: z.string().optional(),
+    count: z.number().int().min(1).max(100).optional(),
+  },
+);
+appTool(
   'trim_clip',
   'Trim clip',
   'Moves the start and/or end edge of a clip (timeline seconds); the other edge stays. The audio cannot extend beyond its source.',
@@ -488,16 +501,17 @@ appTool(
   'Create or change a MIDI clip',
   'With trackId (a MIDI track) creates an empty MIDI clip: by default right after the last clip of the track, with its tempo and meter ' +
     '(else 120 BPM, 4/4), 4 bars. With clipId changes a MIDI clip: start (moves it), bpm (the notes follow, they are in beats), ' +
-    'beatsPerBar, bars (fewer bars drop the notes after the end), swing and humanize (0 = off). A clip locked by the user keeps start, tempo, meter and bars. ' +
+    'beatsPerBar and beatUnit (the meter: 6/8 is beatsPerBar 6, beatUnit 8; the notes keep their beats), bars (fewer bars drop the notes after the end), swing and humanize (0 = off). A clip locked by the user keeps start, tempo, meter and bars. ' +
     'Moving, splitting, deleting and locking work with move_clip, split, delete_clip, lock_clip as for audio clips (cuts always on bar lines).',
   {
     clipId: z.string().optional().describe('Clip to change'),
     trackId: z.string().optional().describe('MIDI track to create the clip on'),
     start: z.number().min(0).optional().describe('Timeline seconds: the first downbeat of the clip'),
     bpm: z.number().min(20).max(400).optional(),
-    beatsPerBar: z.number().int().min(1).max(16).optional().describe('Meter: beats (quarter notes) per bar, default 4'),
+    beatsPerBar: z.number().int().min(1).max(16).optional().describe('Meter: beats per bar, default 4'),
+    beatUnit: z.union([z.literal(4), z.literal(8)]).optional().describe('Note of the beat: 4 (x/4, default) or 8 (x/8: the beat is an eighth, bpm counts eighths, grid resolutions 8, 16, 24, 32, 48)'),
     bars: z.number().int().min(1).max(2000).optional(),
-    swing: z.number().min(0).max(1).optional().describe('Delays the 2nd and 4th sixteenth of each beat: 0 straight, 1 triplet position (eighth-note shuffle: write it with resolution 12)'),
+    swing: z.number().min(0).max(1).optional().describe('Delays the off-beat sixteenths (2nd and 4th of each quarter): 0 straight, 1 triplet position (eighth-note shuffle: write it with resolution 12)'),
     humanize: z.number().min(0).max(1).optional().describe('Small deterministic variations of timing (up to ±12 ms) and velocity (±12) at 1'),
   },
 );

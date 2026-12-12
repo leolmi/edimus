@@ -1,5 +1,5 @@
 import type { Tempo } from '../audio/tempo';
-import { Clip, MidiClip, MidiNote, Montage, TrackClip, beatLength, isMidiClip, midiClipLength } from './montage.model';
+import { Clip, MidiClip, MidiNote, Montage, TrackClip, beatLength, beatUnit, isMidiClip, midiClipLength } from './montage.model';
 
 /** Limits of the tempo of a MIDI clip (BPM). */
 export const MIN_MIDI_BPM = 20;
@@ -60,6 +60,7 @@ export function sanitizeMidiClip(raw: unknown): MidiClip | null {
     bars,
     notes: normalizeNotes(notes, bars * beatsPerBar),
   };
+  if (Number(c.beatUnit) === 8) clip.beatUnit = 8;
   if (typeof c.swing === 'number' && c.swing > 0) clip.swing = clamp(c.swing, 0, 1);
   if (typeof c.humanize === 'number' && c.humanize > 0) clip.humanize = clamp(c.humanize, 0, 1);
   if (c.locked) clip.locked = true;
@@ -134,15 +135,41 @@ export function splitMidiClip(clip: MidiClip, time: number): [MidiClip, MidiClip
 }
 
 /** An empty MIDI clip. */
-export const newMidiClip = (start: number, bpm: number, bars: number, beatsPerBar = 4): MidiClip => ({
+export const newMidiClip = (start: number, bpm: number, bars: number, beatsPerBar = 4, unit: 4 | 8 = 4): MidiClip => ({
   kind: 'midi',
   id: crypto.randomUUID(),
   start,
   bpm,
   beatsPerBar,
+  ...(unit === 8 ? { beatUnit: 8 as const } : {}),
   bars,
   notes: [],
 });
+
+/** Meters offered for a MIDI clip, as beats per bar and note of the beat. */
+export const MIDI_METERS: readonly { beatsPerBar: number; beatUnit: 4 | 8 }[] = [
+  { beatsPerBar: 2, beatUnit: 4 },
+  { beatsPerBar: 3, beatUnit: 4 },
+  { beatsPerBar: 4, beatUnit: 4 },
+  { beatsPerBar: 5, beatUnit: 4 },
+  { beatsPerBar: 6, beatUnit: 4 },
+  { beatsPerBar: 7, beatUnit: 4 },
+  { beatsPerBar: 3, beatUnit: 8 },
+  { beatsPerBar: 5, beatUnit: 8 },
+  { beatsPerBar: 6, beatUnit: 8 },
+  { beatsPerBar: 7, beatUnit: 8 },
+  { beatsPerBar: 9, beatUnit: 8 },
+  { beatsPerBar: 12, beatUnit: 8 },
+];
+
+/**
+ * Tempo, meter and length of a MIDI clip changed: the notes keep their beats (and so their time while the
+ * tempo stays), fewer bars drop the notes left outside.
+ */
+export function retimeMidiClip(clip: MidiClip, change: { bpm?: number; beatsPerBar?: number; beatUnit?: 4 | 8; bars?: number }): MidiClip {
+  // sanitizeMidiClip keeps beatUnit only when it is 8
+  return sanitizeMidiClip({ ...clip, ...change, beatUnit: (change.beatUnit ?? beatUnit(clip)) as 8 })!;
+}
 
 /** The montage with a MIDI clip replaced by `clip` (same id). */
 export function withMidiClip(montage: Montage, clip: MidiClip): Montage {
@@ -160,6 +187,47 @@ export function setHit(clip: MidiClip, beat: number, rowNotes: readonly number[]
   const kept = clip.notes.filter((n) => !(rowNotes.includes(n.note) && Math.abs(n.beat - beat) < 1e-6));
   const notes = vel === null ? kept : [...kept, { beat, note, vel: Math.round(clamp(vel, 1, 127)) }];
   return { ...clip, notes: normalizeNotes(notes, clipBeats(clip)) };
+}
+
+/** Key of a note of a clip: its beat and note number (at most one note per beat and note). */
+export const noteKey = (n: Pick<MidiNote, 'beat' | 'note'>) => `${Math.round(n.beat * 1e6)}:${n.note}`;
+
+/** The notes of a clip whose key is in `keys` changed by `change` (null: removed). */
+export function editNotes(clip: MidiClip, keys: ReadonlySet<string>, change: (note: MidiNote) => MidiNote | null): MidiClip {
+  const notes = clip.notes.flatMap((n) => {
+    if (!keys.has(noteKey(n))) return [n];
+    const next = change(n);
+    return next ? [{ ...next, vel: Math.round(clamp(next.vel, 1, 127)) }] : [];
+  });
+  return { ...clip, notes: normalizeNotes(notes, clipBeats(clip)) };
+}
+
+/**
+ * Notes copied for a later paste: beats in quarter notes from the first one, so they paste with the same rhythm
+ * into a clip with another note of the beat (6/8).
+ */
+export type CopiedNotes = readonly MidiNote[];
+
+/** The notes of a clip whose key is in `keys`, copied (empty when none). */
+export function copyNotes(clip: MidiClip, keys: ReadonlySet<string>): CopiedNotes {
+  const picked = clip.notes.filter((n) => keys.has(noteKey(n)));
+  if (!picked.length) return [];
+  const first = Math.min(...picked.map((n) => n.beat));
+  const toQuarters = 4 / beatUnit(clip);
+  return picked.map((n) => ({ ...n, beat: (n.beat - first) * toQuarters }));
+}
+
+/**
+ * Copied notes pasted with the first one on `beat`: they take the place of the equal notes there, the ones past
+ * the end of the clip are left out. Returns the clip and the keys of the notes pasted.
+ */
+export function pasteNotes(clip: MidiClip, copied: CopiedNotes, beat: number): { clip: MidiClip; keys: Set<string> } {
+  const fromQuarters = beatUnit(clip) / 4;
+  // rounded as the keys, so that the pasted notes find the cells of the grid
+  const pasted = copied.map((n) => ({ ...n, beat: Math.round((beat + n.beat * fromQuarters) * 1e6) / 1e6 }));
+  const next = { ...clip, notes: normalizeNotes([...clip.notes, ...pasted], clipBeats(clip)) };
+  const keys = new Set(next.notes.map(noteKey));
+  return { clip: next, keys: new Set(pasted.map(noteKey).filter((k) => keys.has(k))) };
 }
 
 /** A hit of a MIDI clip as played: timeline time and velocity after swing and humanize. */
@@ -192,12 +260,14 @@ const HUMANIZE_VEL = 12;
 
 /**
  * Hits of a MIDI clip starting in `[from, until)` (timeline seconds), with swing and humanize applied.
- * Swing delays the off-beat sixteenths up to the triplet position (1/12 of a beat at 1); humanize moves
+ * Swing delays the off-beat sixteenths up to the triplet position (1/6 of an eighth at 1); humanize moves
  * every hit a little in time and velocity, seeded by the clip id and the note, so every playback and
  * the export sound the same.
  */
 export function midiHits(clip: MidiClip, from = -Infinity, until = Infinity): MidiHit[] {
   const beat = beatLength(clip);
+  // a sixteenth in beats, and the swing delay of its off-beat (up to the triplet position at 1)
+  const sixteenth = beatUnit(clip) / 16;
   const end = clip.start + midiClipLength(clip);
   const swing = clip.swing ?? 0;
   const humanize = clip.humanize ?? 0;
@@ -209,8 +279,9 @@ export function midiHits(clip: MidiClip, from = -Infinity, until = Infinity): Mi
     counts.set(n.note, index + 1);
     let position = n.beat;
     if (swing > 0) {
-      const inEighth = position - Math.floor(position * 2 + 1e-9) / 2;
-      if (Math.abs(inEighth - 0.25) < 1e-6) position += swing / 12;
+      const pair = 2 * sixteenth;
+      const inEighth = position - Math.floor(position / pair + 1e-9) * pair;
+      if (Math.abs(inEighth - sixteenth) < 1e-6) position += (swing * pair) / 6;
     }
     let time = clip.start + position * beat;
     let vel = n.vel;

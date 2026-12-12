@@ -7,7 +7,7 @@ import { TempoService } from '../../core/audio/tempo.service';
 import { EditService } from '../../core/edit.service';
 import { formatDuration } from '../../core/format';
 import { TranslatePipe } from '../../core/i18n/translate.pipe';
-import { clipRate, isMidiClip } from '../../core/montage/montage.model';
+import { clipRate, isMidiClip, meterLabel } from '../../core/montage/montage.model';
 import { MontageService } from '../../core/montage/montage.service';
 import { TimelineService } from '../../core/timeline/timeline.service';
 
@@ -29,7 +29,10 @@ import { TimelineService } from '../../core/timeline/timeline.service';
     } @else if (midiSelection(); as midi) {
       <span class="name">{{ midi.track.name }}</span>
       <span class="length">{{ length() }}</span>
-      <span class="value">{{ 'midi.clipLabel' | t: midi.label }}</span>
+      <button mat-stroked-button [disabled]="edits.locked() || midi.clip.locked" (click)="edits.editMidiClip(midi.clip.id)" [matTooltip]="'midiClip.edit' | t">
+        <mat-icon>music_note</mat-icon>
+        {{ 'midi.clipLabel' | t: midi.label }}
+      </button>
     } @else if (selection(); as sel) {
       <span class="name">{{ sel.track.name }}</span>
       <span class="length">{{ length() }}</span>
@@ -129,7 +132,7 @@ export class ClipBarComponent {
     for (const track of this.montages.montage().tracks) {
       const clip = track.clips.find((c) => c.id === id);
       if (clip && isMidiClip(clip)) {
-        return { track, clip, label: { bpm: Math.round(clip.bpm * 10) / 10, meter: `${clip.beatsPerBar}/4`, bars: clip.bars } };
+        return { track, clip, label: { bpm: Math.round(clip.bpm * 10) / 10, meter: meterLabel(clip), bars: clip.bars } };
       }
     }
     return null;

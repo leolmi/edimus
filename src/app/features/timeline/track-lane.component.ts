@@ -19,6 +19,7 @@ import {
   toSource,
   toTimeline,
   trackVolume,
+  meterLabel,
 } from '../../core/montage/montage.model';
 import { asGridClip, midiTempo } from '../../core/montage/midi';
 import { ProcessedAudioService } from '../../core/audio/processed-audio.service';
@@ -205,7 +206,7 @@ export class TrackLaneComponent {
         if (span.x1 <= 0 || span.x0 >= width) return [];
         const left = Math.max(span.x0, -NAME_ROOM);
         const right = Math.min(span.x1, width + NAME_ROOM);
-        const text = this.i18n.t('midi.clipLabel', { bpm: Math.round(clip.bpm * 10) / 10, meter: `${clip.beatsPerBar}/4`, bars: clip.bars });
+        const text = this.i18n.t('midi.clipLabel', { bpm: Math.round(clip.bpm * 10) / 10, meter: meterLabel(clip), bars: clip.bars });
         return [{ id: clip.id, left, width: right - left, text, summary: text }];
       }
       if (!this.library.ready(clip.sourceId)) return [];

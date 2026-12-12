@@ -3,6 +3,8 @@ import { MatDialog } from '@angular/material/dialog';
 import { firstValueFrom } from 'rxjs';
 import { ClipTiming, ClipTimingData, ClipTimingDialogComponent } from '../features/timeline/clip-timing-dialog.component';
 import { MarkerDialogComponent, MarkerDialogData } from '../features/timeline/marker-dialog.component';
+import { MidiClipDialogComponent, MidiClipDialogData, MidiClipTiming } from '../features/timeline/midi-clip-dialog.component';
+import { retimeMidiClip, withMidiClip } from './montage/midi';
 import { TempoDialogComponent, TempoDialogData, TempoDialogResult } from '../features/timeline/tempo-dialog.component';
 import { TrackFile, TrackFilesData, TrackFilesDialogComponent } from '../features/timeline/track-files-dialog.component';
 import { AudioLibraryService } from './audio/audio-library.service';
@@ -16,11 +18,12 @@ import { AlignClip, AlignDialogData, AlignTempoDialogComponent } from '../featur
 import { AlignContext, AlignOptions, alignTempo } from './montage/tempo-align';
 import { PlaybackService } from './audio/playback.service';
 import { applyCrossfade, findCrossfade } from './montage/crossfade';
-import { cropToRange, deleteRange, moveClips, setClipTiming, splitAt, withClipLocked } from './montage/edits';
+import { CopiedClips, copyClips, cropToRange, deleteRange, moveClips, pasteClips, removeClips, setClipTiming, splitAt, withClipLocked } from './montage/edits';
+import type { CopiedNotes } from './montage/midi';
 import { addMarker, removeMarker, renameMarker, sortedMarkers, withMarkers } from './montage/markers';
 import { formatDuration } from './format';
 import { EffectPreset, EffectType, EffectValue, addEffect, applyPreset, moveEffect, newEffect, removeEffect, setEffectBypass, setEffectParams } from './effects/effects';
-import { Clip, Montage, TrackClip, TrackInput, audioClips, clipRate, isMidiClip, toSource, toTimeline } from './montage/montage.model';
+import { Clip, Montage, TrackClip, TrackInput, audioClips, beatUnit, clipRate, isMidiClip, toSource, toTimeline } from './montage/montage.model';
 import { nextAnchorShift } from './timeline/edge-snap';
 import { MontageService } from './montage/montage.service';
 import { TimelineService, TrackPanelTab } from './timeline/timeline.service';
@@ -238,6 +241,49 @@ export class EditService {
     this.montages.update((m) => ids.reduce((acc, id) => withClipLocked(acc, id, locked), m), true);
   }
 
+  /** Clips copied or cut, for Paste (inside this window). */
+  readonly copiedClips = signal<CopiedClips | null>(null);
+  /** Notes copied or cut in the note editor, for its Paste (also into another clip). */
+  readonly copiedNotes = signal<CopiedNotes>([]);
+
+  /** Copies the selected clips. */
+  copy(): void {
+    const copied = copyClips(this.montages.montage(), this.timeline.selectedClips(), this.length);
+    if (copied) this.copiedClips.set(copied);
+  }
+
+  /** Copies the selected clips and removes them (their tracks stay); not the locked ones. */
+  cut(): void {
+    const ids = this.timeline.selectedClips();
+    if (this.locked() || !ids.size || this.montages.refusesLocked({ clips: ids })) return;
+    this.copy();
+    this.montages.edit((m) => removeClips(m, ids));
+  }
+
+  /**
+   * Pastes the copied clips at `at` (default: the playhead), their topmost row on `trackId` (default: the topmost
+   * track of the selected clips, else the track they came from); the pasted clips get selected and the playhead goes
+   * to their end, so that pasting again puts the next copy after them.
+   */
+  paste(at = this.playback.position(), trackId?: string): void {
+    const copied = this.copiedClips();
+    if (this.locked() || !copied) return;
+    const montage = this.montages.montage();
+    const selected = this.timeline.selectedClips();
+    const index = trackId
+      ? montage.tracks.findIndex((t) => t.id === trackId)
+      : montage.tracks.findIndex((t) => t.clips.some((c) => selected.has(c.id)));
+    const from = montage.tracks.findIndex((t) => t.id === copied.trackId);
+    // the track gone: on new tracks after the last one
+    const row = index >= 0 ? index : from >= 0 ? from : montage.tracks.length;
+    const result = pasteClips(montage, copied, at, row);
+    this.montages.update(() => result.montage);
+    if (this.montages.montage() !== result.montage) return;
+    this.timeline.range.set(null);
+    this.timeline.selectedClipIds.set(result.ids);
+    this.playback.seek(Math.max(0, at) + copied.length);
+  }
+
   /** Selects every clip of the montage. */
   selectAll(): void {
     this.timeline.selectedClipIds.set(this.montages.montage().tracks.flatMap((t) => t.clips.map((c) => c.id)));
@@ -250,6 +296,22 @@ export class EditService {
     const sourceLength = this.timeline.sourceLength(clip);
     const mode = varispeed ?? !!clip.varispeed;
     this.montages.update((m) => setClipTiming(m, clipId, rate, pitch, sourceLength, mode));
+  }
+
+  /** Tempo, meter and bars of a MIDI clip, from its dialog: the notes keep their beats; one undo step. */
+  async editMidiClip(clipId: string): Promise<void> {
+    if (this.locked()) return;
+    const track = this.montages.montage().tracks.find((t) => t.clips.some((c) => c.id === clipId));
+    const clip = track?.clips.find((c) => c.id === clipId);
+    if (!track || !clip || !isMidiClip(clip)) return;
+    const data: MidiClipDialogData = { name: track.name, bpm: clip.bpm, beatsPerBar: clip.beatsPerBar, beatUnit: beatUnit(clip), bars: clip.bars };
+    const ref = this.dialogs.open<MidiClipDialogComponent, MidiClipDialogData, MidiClipTiming>(MidiClipDialogComponent, { data, autoFocus: 'dialog' });
+    const result = await firstValueFrom(ref.afterClosed());
+    if (!result || (['bpm', 'beatsPerBar', 'beatUnit', 'bars'] as const).every((k) => result[k] === data[k])) return;
+    this.montages.update((m) => {
+      const current = m.tracks.flatMap((t) => t.clips).find((c) => c.id === clipId);
+      return current && isMidiClip(current) ? withMidiClip(m, retimeMidiClip(current, result)) : m;
+    });
   }
 
   /** Speed and pitch dialog of a clip, applying the values chosen. */

@@ -1,6 +1,6 @@
 import type { Tempo } from '../audio/tempo';
 import { midiPortion, splitMidiClip, trimMidiClip } from './midi';
-import { Clip, Montage, TrackClip, clipRate, isMidiClip } from './montage.model';
+import { AudioSource, Clip, Montage, Track, TrackClip, clipRate, copyName, isMidiClip, isMidiTrack } from './montage.model';
 
 /** Length of a clip on the timeline (resolves `duration: 0` with the source length). */
 export type ClipLength = (clip: TrackClip) => number;
@@ -174,7 +174,7 @@ export function keepsLockedClips(current: Montage, next: Montage): boolean {
     if (now.track !== track || c.start !== clip.start) return false;
     if (isMidiClip(c) || isMidiClip(clip)) {
       // the notes may change (like the envelope of an audio clip), not the place and timing
-      if (!isMidiClip(c) || !isMidiClip(clip) || c.bpm !== clip.bpm || c.bars !== clip.bars || c.beatsPerBar !== clip.beatsPerBar) return false;
+      if (!isMidiClip(c) || !isMidiClip(clip) || c.bpm !== clip.bpm || c.bars !== clip.bars || c.beatsPerBar !== clip.beatsPerBar || c.beatUnit !== clip.beatUnit) return false;
       continue;
     }
     if (
@@ -189,6 +189,73 @@ export function keepsLockedClips(current: Montage, next: Montage): boolean {
       return false;
   }
   return true;
+}
+
+/**
+ * Clips copied for a later paste: each one with its start from the earliest one, its row from the topmost track
+ * copied and what makes a track for it; the sources travel along, so a cut (which may drop them) can be pasted.
+ */
+export interface CopiedClips {
+  items: { clip: TrackClip; row: number; track: Pick<Track, 'name' | 'kind' | 'instrument'> }[];
+  sources: AudioSource[];
+  /** From the earliest start to the latest end (s). */
+  length: number;
+  /** Topmost track the clips came from. */
+  trackId: string;
+}
+
+/** The clips `clipIds` copied (null when none is in the montage); the copies are not locked. */
+export function copyClips(montage: Montage, clipIds: ReadonlySet<string>, length: ClipLength): CopiedClips | null {
+  const picked = montage.tracks.flatMap((track, index) => track.clips.filter((c) => clipIds.has(c.id)).map((clip) => ({ clip, index, track })));
+  if (!picked.length) return null;
+  const top = Math.min(...picked.map((p) => p.index));
+  const start = Math.min(...picked.map((p) => p.clip.start));
+  const end = Math.max(...picked.map((p) => p.clip.start + length(p.clip)));
+  const used = new Set(picked.map((p) => (isMidiClip(p.clip) ? '' : p.clip.sourceId)));
+  return {
+    items: picked.map(({ clip, index, track }) => ({
+      clip: { ...clip, start: clip.start - start, locked: undefined },
+      row: index - top,
+      track: { name: track.name, kind: track.kind, instrument: track.instrument },
+    })),
+    sources: montage.sources.filter((s) => used.has(s.id)),
+    length: end - start,
+    trackId: montage.tracks[top].id,
+  };
+}
+
+/**
+ * Copied clips pasted from `at` (timeline) with their topmost row on the track `row`, as new clips. A clip whose
+ * track is missing or of the other kind (audio, MIDI) goes on a new track like the one it came from.
+ */
+export function pasteClips(montage: Montage, copied: CopiedClips, at: number, row: number): { montage: Montage; ids: string[] } {
+  const tracks = [...montage.tracks];
+  const ids: string[] = [];
+  // copied row -> new track made for it
+  const made = new Map<number, number>();
+  for (const item of copied.items) {
+    let index = row + item.row;
+    const target = montage.tracks[index];
+    if (!target || made.has(item.row) || isMidiTrack(target) !== isMidiClip(item.clip)) {
+      index = made.get(item.row) ?? tracks.length;
+      if (index === tracks.length) {
+        const kind = item.track.kind === 'midi' ? { kind: 'midi' as const, instrument: item.track.instrument } : {};
+        tracks.push({ id: crypto.randomUUID(), name: copyName(item.track.name, tracks.map((t) => t.name)), ...kind, clips: [] });
+        made.set(item.row, index);
+      }
+    }
+    const clip = { ...item.clip, id: crypto.randomUUID(), start: Math.max(0, at + item.clip.start) };
+    ids.push(clip.id);
+    tracks[index] = { ...tracks[index], clips: [...tracks[index].clips, clip] };
+  }
+  const known = new Set(montage.sources.map((s) => s.id));
+  const sources = [...montage.sources, ...copied.sources.filter((s) => !known.has(s.id))];
+  return { montage: { ...montage, sources, tracks }, ids };
+}
+
+/** Removes clips, keeping their tracks also when emptied (a cut, to paste them elsewhere). */
+export function removeClips(montage: Montage, clipIds: ReadonlySet<string>): Montage {
+  return mapClips(montage, (clip) => (clipIds.has(clip.id) ? [] : [clip]));
 }
 
 /** Locks a clip against edits, or unlocks it. */

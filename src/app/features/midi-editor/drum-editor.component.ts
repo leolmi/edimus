@@ -11,19 +11,21 @@ import {
   viewChild,
 } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
+import { MatDividerModule } from '@angular/material/divider';
 import { MatIconModule } from '@angular/material/icon';
-import { MatMenuModule } from '@angular/material/menu';
+import { MatMenuModule, MatMenuTrigger } from '@angular/material/menu';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { PlaybackService } from '../../core/audio/playback.service';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { TranslationKey } from '../../core/i18n/it';
 import { TranslatePipe } from '../../core/i18n/translate.pipe';
-import { autoResolution, rowName, rowOrder } from '../../core/instruments/drum-grid';
+import { autoResolution, gridResolutions, rowName, rowOrder } from '../../core/instruments/drum-grid';
 import { InstrumentService } from '../../core/instruments/instrument.service';
 import { DrumKit, kitPiece } from '../../core/instruments/kit';
-import { clipBeats, setHit, withMidiClip } from '../../core/montage/midi';
-import { MidiClip, MidiNote, Montage, Track, beatLength, isMidiClip, isMidiTrack } from '../../core/montage/montage.model';
+import { clipBeats, copyNotes, editNotes, noteKey, pasteNotes, setHit, withMidiClip } from '../../core/montage/midi';
+import { MidiClip, MidiNote, Montage, Track, beatLength, beatUnit, isMidiClip, isMidiTrack, meterLabel } from '../../core/montage/montage.model';
+import { EditService } from '../../core/edit.service';
 import { MontageService } from '../../core/montage/montage.service';
 import { TimelineService } from '../../core/timeline/timeline.service';
 import { ThemeColorsService } from '../../core/theme-colors.service';
@@ -43,7 +45,7 @@ const HEIGHT = 260;
 const MIN_HEIGHT = 140;
 const MAX_HEIGHT = 700;
 /** Resolutions offered (steps per whole note). */
-const RESOLUTIONS = [4, 8, 12, 16, 24, 32] as const;
+const RESOLUTIONS: readonly number[] = [4, 8, 12, 16, 24, 32];
 /** Pieces always shown, also without hits: kick, snare, closed hi-hat. */
 const BASE_ROWS = [36, 38, 42];
 /** Velocity of a hit put with a click, with Shift (accent) and with Alt (ghost note), as the grid of the AI. */
@@ -66,9 +68,37 @@ interface Row {
   label: string;
 }
 
+/** Dynamics offered by the context menu of a cell, as the grid of the AI. */
+const DYNAMICS: readonly { vel: number; key: TranslationKey }[] = [
+  { vel: VEL_GHOST, key: 'midiEditor.ghost' },
+  { vel: VEL_NORMAL, key: 'midiEditor.normal' },
+  { vel: VEL_ACCENT, key: 'midiEditor.accent' },
+];
+
+/**
+ * Cell the context menu was opened on: its row and beat, its description and the velocity of its hit; on a
+ * selected hit (`group`) the menu acts on the whole selection, `vel` is the one shared by all (else -1).
+ */
+interface MenuCell {
+  row: Row;
+  beat: number;
+  text: string;
+  vel: number | null;
+  group: boolean;
+}
+
+/** Rectangle of the selection being drawn, in content pixels (scroll included). */
+interface Marquee {
+  x0: number;
+  y0: number;
+  x1: number;
+  y1: number;
+}
+
 type Gesture =
   | { kind: 'paint'; from: Montage; row: Row; vel: number; steps: Set<number> }
-  | { kind: 'hit'; from: Montage; row: Row; beat: number; hit: MidiNote; y: number; moved: boolean };
+  | { kind: 'hit'; from: Montage; row: Row; beat: number; hit: MidiNote; y: number; moved: boolean; group: boolean }
+  | { kind: 'select'; x: number; y: number; base: ReadonlySet<string> };
 
 /**
  * Note editor of a drum clip, under the tracks: one row per piece, one cell per step of the grid. A click puts
@@ -76,7 +106,7 @@ type Gesture =
  */
 @Component({
   selector: 'app-drum-editor',
-  imports: [MatButtonModule, MatIconModule, MatMenuModule, MatProgressSpinnerModule, MatTooltipModule, TranslatePipe],
+  imports: [MatButtonModule, MatDividerModule, MatIconModule, MatMenuModule, MatProgressSpinnerModule, MatTooltipModule, TranslatePipe],
   template: `
     <div
       class="resize"
@@ -92,7 +122,9 @@ type Gesture =
       <header class="head">
         <mat-icon class="kind">edit_note</mat-icon>
         <span class="title" [title]="t.track.name">{{ t.track.name }}</span>
-        <span class="details">{{ 'midi.clipLabel' | t: { bpm: bpmLabel(t.clip), meter: t.clip.beatsPerBar + '/4', bars: t.clip.bars } }}</span>
+        <button mat-button class="tempo" [disabled]="montages.locked() || t.clip.locked" (click)="edits.editMidiClip(t.clip.id)" [matTooltip]="'midiClip.edit' | t">
+          {{ 'midi.clipLabel' | t: { bpm: bpmLabel(t.clip), meter: meter(t.clip), bars: t.clip.bars } }}
+        </button>
         @if (montages.locked()) {
           <span class="details locked"><mat-icon>lock</mat-icon>{{ 'midiEditor.locked' | t }}</span>
         }
@@ -102,7 +134,7 @@ type Gesture =
           <mat-icon iconPositionEnd>arrow_drop_down</mat-icon>
         </button>
         <mat-menu #resolutionMenu="matMenu">
-          @for (r of resolutions; track r) {
+          @for (r of resolutions(); track r) {
             <button mat-menu-item (click)="chosenResolution.set(r)">
               <mat-icon>{{ r === resolution() ? 'check' : '' }}</mat-icon>{{ resolutionKey(r) | t }}
             </button>
@@ -125,7 +157,7 @@ type Gesture =
         </button>
       </header>
       @if (kit(); as kit) {
-        <div #scroller class="scroller" (scroll)="onScroll()" (wheel)="onWheel($event)">
+        <div #scroller class="scroller" tabindex="0" (scroll)="onScroll()" (wheel)="onWheel($event)" (keydown)="onKey($event)">
           <canvas
             #canvas
             (pointerdown)="onDown($event)"
@@ -133,10 +165,52 @@ type Gesture =
             (pointerup)="onUp($event)"
             (pointercancel)="onUp($event)"
             (pointerleave)="hover.set(null)"
-            (contextmenu)="$event.preventDefault()"
+            (contextmenu)="onContextMenu($event)"
           ></canvas>
           <div class="extent" [style.width.px]="contentWidth()" [style.height.px]="extentHeight()"></div>
         </div>
+        <div #menuAnchor class="menu-anchor" [matMenuTriggerFor]="cellMenu" #menuTrigger="matMenuTrigger"></div>
+        <mat-menu #cellMenu="matMenu">
+          @if (menuCell(); as cell) {
+            <div class="menu-title">{{ cell.text }}</div>
+            @if (cell.group) {
+              <button mat-menu-item (click)="selection.set(empty)">
+                <mat-icon>deselect</mat-icon>{{ 'midiEditor.deselect' | t }}
+              </button>
+            }
+            @for (d of dynamics; track d.vel) {
+              <button mat-menu-item (click)="setCell(cell, d.vel)">
+                <mat-icon>{{ cell.vel === d.vel ? 'check' : '' }}</mat-icon>{{ d.key | t }}
+              </button>
+            }
+            @if (cell.vel !== null) {
+              <button mat-menu-item (click)="setCell(cell, null)">
+                <mat-icon>delete</mat-icon>{{ 'midiEditor.removeHit' | t }}
+              </button>
+            }
+            @if (!cell.group) {
+              <button mat-menu-item (click)="listen(cell)">
+                <mat-icon>volume_up</mat-icon>{{ 'midiEditor.listen' | t }}
+              </button>
+            }
+            @if (cell.vel !== null || edits.copiedNotes().length) {
+              <mat-divider />
+            }
+            @if (cell.vel !== null) {
+              <button mat-menu-item (click)="copyCell(cell, false)">
+                <mat-icon>content_copy</mat-icon>{{ 'midiEditor.copy' | t }}
+              </button>
+              <button mat-menu-item (click)="copyCell(cell, true)">
+                <mat-icon>content_cut</mat-icon>{{ 'midiEditor.cut' | t }}
+              </button>
+            }
+            @if (edits.copiedNotes().length) {
+              <button mat-menu-item (click)="paste(cell.beat)">
+                <mat-icon>content_paste</mat-icon>{{ 'midiEditor.paste' | t: { n: edits.copiedNotes().length } }}
+              </button>
+            }
+          }
+        </mat-menu>
       } @else {
         <div class="loading">
           @if (kitState()?.status === 'error') {
@@ -214,7 +288,8 @@ type Gesture =
       text-overflow: ellipsis;
       font-variant-numeric: tabular-nums;
     }
-    .resolution {
+    .resolution,
+    .tempo {
       flex: none;
     }
     .small {
@@ -230,12 +305,25 @@ type Gesture =
       flex: 1 1 auto;
       min-height: 0;
       overflow: auto;
+      outline: none;
     }
     canvas {
       position: sticky;
       left: 0;
       top: 0;
       display: block;
+    }
+    .menu-anchor {
+      position: fixed;
+      width: 0;
+      height: 0;
+      pointer-events: none;
+    }
+    .menu-title {
+      padding: 4px 16px 8px;
+      font: var(--mat-sys-label-medium);
+      color: var(--mat-sys-on-surface-variant);
+      white-space: nowrap;
     }
     .loading {
       display: flex;
@@ -252,6 +340,7 @@ type Gesture =
 })
 export class DrumEditorComponent {
   protected readonly montages = inject(MontageService);
+  protected readonly edits = inject(EditService);
   private readonly timeline = inject(TimelineService);
   private readonly instruments = inject(InstrumentService);
   private readonly playback = inject(PlaybackService);
@@ -260,8 +349,15 @@ export class DrumEditorComponent {
 
   private readonly scroller = viewChild<ElementRef<HTMLElement>>('scroller');
   private readonly canvas = viewChild<ElementRef<HTMLCanvasElement>>('canvas');
+  private readonly menuAnchor = viewChild<ElementRef<HTMLElement>>('menuAnchor');
+  private readonly menuTrigger = viewChild<MatMenuTrigger>('menuTrigger');
 
-  protected readonly resolutions = RESOLUTIONS;
+  protected readonly dynamics = DYNAMICS;
+  protected readonly menuCell = signal<MenuCell | null>(null);
+  protected readonly empty: ReadonlySet<string> = new Set();
+  /** Keys (`noteKey`) of the selected hits; the ones no longer in the clip do not count. */
+  protected readonly selection = signal<ReadonlySet<string>>(this.empty);
+  private readonly marquee = signal<Marquee | null>(null);
   protected readonly defaultHeight = HEIGHT;
   protected readonly height = signal(HEIGHT);
   /** Resolution chosen from the menu; null: the one that holds the notes of the clip. */
@@ -301,8 +397,14 @@ export class DrumEditorComponent {
     return state?.status === 'error' ? state.error : '';
   });
 
-  protected readonly resolution = computed(() => this.chosenResolution() ?? autoResolution(this.target()?.clip.notes ?? []));
-  private readonly perBeat = computed(() => this.resolution() / 4);
+  /** Note of the beat of the clip: in x/8 the eighth, and the grids with whole steps per eighth. */
+  private readonly unit = computed(() => beatUnit(this.target()?.clip ?? {}));
+  protected readonly resolutions = computed(() => RESOLUTIONS.filter((r) => gridResolutions(this.unit()).includes(r)));
+  protected readonly resolution = computed(() => {
+    const chosen = this.chosenResolution();
+    return chosen && this.resolutions().includes(chosen) ? chosen : autoResolution(this.target()?.clip.notes ?? [], this.unit());
+  });
+  private readonly perBeat = computed(() => this.resolution() / this.unit());
   private readonly stepWidth = computed(() => this.beatWidth() / this.perBeat());
 
   /** Row of a note: its piece in the kit (aliases on the row of the piece), or the note itself. */
@@ -334,18 +436,29 @@ export class DrumEditorComponent {
   /** Height of the block after the canvas that makes the scroll area as tall as the rows. */
   protected readonly extentHeight = computed(() => Math.max(0, this.contentHeight() - this.viewport().height));
 
-  /** What is under the pointer: bar, beat, piece and velocity. */
+  /** Keys of the selected hits still in the clip. */
+  private readonly selected = computed<ReadonlySet<string>>(() => {
+    const selection = this.selection();
+    const notes = this.target()?.clip.notes ?? [];
+    return selection.size ? new Set(notes.map(noteKey).filter((k) => selection.has(k))) : this.empty;
+  });
+
+  /** What is under the pointer: bar, beat, piece and velocity; else the hits selected. */
   protected readonly status = computed(() => {
     const hover = this.hover();
     const clip = this.target()?.clip;
     const row = hover && this.rows()[hover.row];
-    if (!hover || !clip || !row) return '';
-    const beat = hover.step / this.perBeat();
+    const count = this.selected().size;
+    if (!hover || !clip || !row) return count ? this.i18n.t('midiEditor.selected', { n: count }) : '';
+    return this.cellText(clip, row, hover.step / this.perBeat());
+  });
+
+  private cellText(clip: MidiClip, row: Row, beat: number): string {
     const bar = Math.floor(beat / clip.beatsPerBar + 1e-9);
     const params = { bar: bar + 1, beat: Math.round((beat - bar * clip.beatsPerBar + 1) * 1000) / 1000, piece: row.label };
     const hit = this.hitAt(clip, row, beat);
     return hit ? this.i18n.t('midiEditor.cellVel', { ...params, vel: hit.vel }) : this.i18n.t('midiEditor.cell', params);
-  });
+  }
 
   constructor() {
     // the size of the scroll area: the canvas covers what is visible of it
@@ -376,6 +489,7 @@ export class DrumEditorComponent {
       shown = id;
       untracked(() => {
         this.keptRows.set(new Set());
+        this.selection.set(this.empty);
         this.chosenResolution.set(null);
         this.scroller()?.nativeElement.scrollTo(0, 0);
       });
@@ -385,6 +499,10 @@ export class DrumEditorComponent {
 
   protected close(): void {
     this.timeline.midiEditorClipId.set(null);
+  }
+
+  protected meter(clip: MidiClip): string {
+    return meterLabel(clip);
   }
 
   protected bpmLabel(clip: MidiClip): string {
@@ -451,12 +569,15 @@ export class DrumEditorComponent {
     const hover = this.hover();
     const scroll = this.scroll();
     const position = this.playback.position();
+    const selected = this.selected();
+    const marquee = this.marquee();
     this.beatWidth();
     this.resolution();
     if (!canvas || !target || !size.width || !size.height) return;
     const { clip } = target;
     const ctx = prepareCanvas(canvas, size);
     const beats = clipBeats(clip);
+    const compound = beatUnit(clip) === 8 && clip.beatsPerBar % 3 === 0 && clip.beatsPerBar > 3;
     const perBeat = this.perBeat();
     const stepWidth = this.stepWidth();
     const beatWidth = this.beatWidth();
@@ -497,8 +618,10 @@ export class DrumEditorComponent {
       const isBar = Math.abs(beat / clip.beatsPerBar - Math.round(beat / clip.beatsPerBar)) < 1e-9;
       const isBeat = step % perBeat === 0;
       if (!isBeat && stepWidth < 6) continue;
+      // compound meters (6/8, 9/8, 12/8): the eighths inside a group of three are lighter than its start
+      const inGroup = isBeat && compound && Math.round(beat) % 3 !== 0;
       ctx.strokeStyle = isBar ? colors.axis : colors.grid;
-      ctx.globalAlpha = isBar || isBeat ? 1 : 0.45;
+      ctx.globalAlpha = isBar || (isBeat && !inGroup) ? 1 : inGroup ? 0.7 : 0.45;
       ctx.beginPath();
       ctx.moveTo(x, HEADER_HEIGHT);
       ctx.lineTo(x, rowsBottom);
@@ -510,7 +633,6 @@ export class DrumEditorComponent {
     const kit = this.kit();
     const rowIndex = new Map<number, number>();
     rows.forEach((r, i) => r.notes.forEach((n) => rowIndex.set(n, i)));
-    ctx.fillStyle = colors.waveform;
     for (const n of clip.notes) {
       if (n.beat < firstBeat - 1 || n.beat > lastBeat) continue;
       const i = rowIndex.get(kit ? this.rowNote(kit, n.note) : n.note);
@@ -521,10 +643,24 @@ export class DrumEditorComponent {
       const h = Math.max(4, Math.round(full * (0.3 + (0.7 * n.vel) / 127)));
       const y = this.rowY(i) + 3 + full - h;
       ctx.globalAlpha = 0.45 + (0.55 * n.vel) / 127;
+      ctx.fillStyle = selected.has(noteKey(n)) ? colors.envelope : colors.waveform;
       if (onGrid) ctx.fillRect(this.beatX(n.beat) + 1.5, y, Math.max(2, stepWidth - 3), h);
       else ctx.fillRect(this.beatX(n.beat) - 1, y, 3, h);
     }
     ctx.globalAlpha = 1;
+    // the rectangle of the selection being drawn
+    if (marquee) {
+      const x = Math.min(marquee.x0, marquee.x1) - scroll.x;
+      const y = Math.min(marquee.y0, marquee.y1) - scroll.y;
+      const w = Math.abs(marquee.x1 - marquee.x0);
+      const h = Math.abs(marquee.y1 - marquee.y0);
+      ctx.fillStyle = colors.envelope;
+      ctx.globalAlpha = 0.12;
+      ctx.fillRect(x, y, w, h);
+      ctx.globalAlpha = 1;
+      ctx.strokeStyle = colors.envelope;
+      ctx.strokeRect(Math.round(x) + 0.5, Math.round(y) + 0.5, Math.round(w), Math.round(h));
+    }
     // the playhead, when inside the clip
     const at = (position - clip.start) / beatLength(clip);
     if (at >= 0 && at <= beats) {
@@ -611,11 +747,20 @@ export class DrumEditorComponent {
     const kit = target?.track.instrument?.kit;
     if (event.button !== 0 || !target || !kit) return;
     this.flushWheel();
+    // the keys of the editor (Delete, Escape, Ctrl+A) work while it has the focus
+    this.scroller()?.nativeElement.focus({ preventScroll: true });
     const { x, y } = this.point(event);
     const { clip } = target;
     // on the bar numbers: the playhead there
     if (y < HEADER_HEIGHT) {
       if (x >= LABEL_WIDTH) this.playback.seek(clip.start + Math.max(0, Math.min(clipBeats(clip), (x + this.scroll().x - LABEL_WIDTH) / this.beatWidth())) * beatLength(clip));
+      return;
+    }
+    // Ctrl+drag on the grid: a rectangle of selection (with Shift added to the one there is)
+    if ((event.ctrlKey || event.metaKey) && x >= LABEL_WIDTH) {
+      (event.target as HTMLElement).setPointerCapture(event.pointerId);
+      const at = { x: x + this.scroll().x, y: y + this.scroll().y };
+      this.gesture = { kind: 'select', x: at.x, y: at.y, base: event.shiftKey ? this.selected() : this.empty };
       return;
     }
     const row = this.rows()[this.rowAt(y)];
@@ -632,8 +777,11 @@ export class DrumEditorComponent {
     (event.target as HTMLElement).setPointerCapture(event.pointerId);
     const from = this.montages.montage();
     const hit = this.hitAt(clip, row, beat);
+    // a click away from the selection drops it
+    const group = !!hit && this.selected().has(noteKey(hit)) && this.selected().size > 1;
+    if (!group) this.selection.set(this.empty);
     if (hit) {
-      this.gesture = { kind: 'hit', from, row, beat, hit, y: event.clientY, moved: false };
+      this.gesture = { kind: 'hit', from, row, beat, hit, y: event.clientY, moved: false, group };
       return;
     }
     const vel = event.shiftKey ? VEL_ACCENT : event.altKey ? VEL_GHOST : VEL_NORMAL;
@@ -655,6 +803,13 @@ export class DrumEditorComponent {
       else if (current?.row !== row || current.step !== step) this.hover.set({ row, step });
       return;
     }
+    if (gesture.kind === 'select') {
+      const marquee = { x0: gesture.x, y0: gesture.y, x1: x + this.scroll().x, y1: y + this.scroll().y };
+      if (!this.marquee() && Math.hypot(marquee.x1 - marquee.x0, marquee.y1 - marquee.y0) < DRAG_THRESHOLD) return;
+      this.marquee.set(marquee);
+      this.selection.set(new Set([...gesture.base, ...this.hitsIn(clip, marquee)]));
+      return;
+    }
     if (gesture.kind === 'paint') {
       // dragging along: the cells passed on the same row get a hit too
       const step = this.stepAt(x);
@@ -666,12 +821,17 @@ export class DrumEditorComponent {
       this.hover.set({ row: this.rows().indexOf(gesture.row), step });
       return;
     }
-    // a hit dragged up or down: its velocity
+    // a hit dragged up or down: its velocity (on a selected hit, of every selected one)
     const dy = gesture.y - event.clientY;
     if (!gesture.moved && Math.abs(dy) < DRAG_THRESHOLD) return;
     gesture.moved = true;
     const base = this.clipIn(gesture.from, clip.id);
-    if (base) this.montages.preview(withMidiClip(gesture.from, setHit(base, gesture.beat, gesture.row.notes, gesture.hit.note, gesture.hit.vel + Math.round(dy / 2))));
+    if (!base) return;
+    const delta = Math.round(dy / 2);
+    const next = gesture.group
+      ? editNotes(base, this.selected(), (n) => ({ ...n, vel: n.vel + delta }))
+      : setHit(base, gesture.beat, gesture.row.notes, gesture.hit.note, gesture.hit.vel + delta);
+    this.montages.preview(withMidiClip(gesture.from, next));
   }
 
   protected onUp(event: PointerEvent): void {
@@ -679,6 +839,12 @@ export class DrumEditorComponent {
     this.gesture = undefined;
     if (!gesture) return;
     (event.target as HTMLElement).releasePointerCapture?.(event.pointerId);
+    if (gesture.kind === 'select') {
+      // Ctrl+click without dragging: the hit under the pointer in or out of the selection
+      if (!this.marquee() && event.type === 'pointerup') this.toggleAt(event);
+      this.marquee.set(null);
+      return;
+    }
     if (gesture.kind === 'hit' && !gesture.moved && event.type === 'pointerup') {
       // a click on a hit: it goes away (its row stays)
       const base = this.clipIn(gesture.from, this.target()?.clip.id ?? '');
@@ -688,7 +854,113 @@ export class DrumEditorComponent {
     this.montages.commit(gesture.from);
   }
 
-  /** Wheel: on a hit its velocity, with Ctrl the zoom, else the scroll of the area. */
+  /** Keys of the hits whose cell meets a rectangle (content pixels). */
+  private hitsIn(clip: MidiClip, m: Marquee): string[] {
+    const left = Math.min(m.x0, m.x1);
+    const right = Math.max(m.x0, m.x1);
+    const top = Math.min(m.y0, m.y1);
+    const bottom = Math.max(m.y0, m.y1);
+    const kit = this.kit();
+    const rowIndex = new Map<number, number>();
+    this.rows().forEach((r, i) => r.notes.forEach((n) => rowIndex.set(n, i)));
+    const width = Math.max(3, this.stepWidth());
+    return clip.notes
+      .filter((n) => {
+        const i = rowIndex.get(kit ? this.rowNote(kit, n.note) : n.note);
+        if (i === undefined) return false;
+        const x = LABEL_WIDTH + n.beat * this.beatWidth();
+        const y = HEADER_HEIGHT + i * ROW_HEIGHT;
+        return x < right && x + width > left && y < bottom && y + ROW_HEIGHT > top;
+      })
+      .map(noteKey);
+  }
+
+  /** The hit under the pointer added to the selection or taken out of it. */
+  private toggleAt(event: MouseEvent): void {
+    const clip = this.target()?.clip;
+    const { x, y } = this.point(event);
+    const row = this.rows()[this.rowAt(y)];
+    const hit = clip && row ? this.hitAt(clip, row, this.stepAt(x) / this.perBeat()) : undefined;
+    if (!hit) return this.selection.set(this.empty);
+    const key = noteKey(hit);
+    const next = new Set(this.selected());
+    if (next.has(key)) next.delete(key);
+    else next.add(key);
+    this.selection.set(next);
+  }
+
+  /**
+   * Keys of the editor while it has the focus: Delete removes the selected hits, Escape drops them, Ctrl+A selects all,
+   * Ctrl+C / Ctrl+X copy / cut them, Ctrl+V pastes.
+   */
+  protected onKey(event: KeyboardEvent): void {
+    const clip = this.target()?.clip;
+    if (!clip) return;
+    const selected = this.selected();
+    const ctrl = event.ctrlKey || event.metaKey;
+    if (ctrl && event.code === 'KeyA') {
+      this.selection.set(new Set(clip.notes.map(noteKey)));
+    } else if (ctrl && (event.code === 'KeyC' || event.code === 'KeyX') && selected.size) {
+      this.edits.copiedNotes.set(copyNotes(clip, selected));
+      if (event.code === 'KeyX' && !this.montages.locked()) this.removeSelected();
+    } else if (ctrl && event.code === 'KeyV' && this.edits.copiedNotes().length) {
+      this.paste(this.pasteBeat(clip));
+    } else if ((event.code === 'Delete' || event.code === 'Backspace') && selected.size) {
+      if (!this.montages.locked()) this.removeSelected();
+    } else if (event.code === 'Escape' && selected.size) {
+      this.selection.set(this.empty);
+    } else {
+      return;
+    }
+    // handled here: not a shortcut of the app (which would delete clips or move the playhead)
+    event.preventDefault();
+    event.stopPropagation();
+  }
+
+  /** Where Ctrl+V pastes: the cell under the pointer, else the step of the playhead inside the clip, else the start. */
+  private pasteBeat(clip: MidiClip): number {
+    const hover = this.hover();
+    if (hover) return hover.step / this.perBeat();
+    const at = (this.playback.position() - clip.start) / beatLength(clip);
+    return at >= 0 && at < clipBeats(clip) ? Math.floor(at * this.perBeat() + 1e-6) / this.perBeat() : 0;
+  }
+
+  /** The copied hits pasted from `beat`, one undo step; they become the selection. */
+  protected paste(beat: number): void {
+    const clip = this.target()?.clip;
+    const copied = this.edits.copiedNotes();
+    if (!clip || !copied.length || this.montages.locked()) return;
+    const pasted = pasteNotes(clip, copied, beat);
+    this.montages.update((m) => withMidiClip(m, pasted.clip));
+    this.selection.set(pasted.keys);
+  }
+
+  /** From the menu: copies (or cuts) the hit of the cell, or the whole selection on a selected hit. */
+  protected copyCell(cell: MenuCell, cut: boolean): void {
+    const clip = this.target()?.clip;
+    if (!clip) return;
+    if (!cell.group) {
+      const hit = this.hitAt(clip, cell.row, cell.beat);
+      if (!hit) return;
+      this.selection.set(new Set([noteKey(hit)]));
+    }
+    this.edits.copiedNotes.set(copyNotes(clip, this.selected()));
+    if (cut) this.removeSelected();
+  }
+
+  /** The selected hits removed (their rows stay), one undo step. */
+  private removeSelected(): void {
+    const clip = this.target()?.clip;
+    const kit = this.kit();
+    const selected = this.selected();
+    if (!clip || !selected.size) return;
+    const rows = clip.notes.filter((n) => selected.has(noteKey(n))).map((n) => (kit ? this.rowNote(kit, n.note) : n.note));
+    this.keptRows.update((kept) => new Set([...kept, ...rows]));
+    this.montages.update((m) => withMidiClip(m, editNotes(clip, selected, () => null)));
+    this.selection.set(this.empty);
+  }
+
+  /** Wheel: on a hit its velocity (on a selected hit, of every selected one), with Ctrl the zoom, else the scroll of the area. */
   protected onWheel(event: WheelEvent): void {
     if (event.ctrlKey) {
       event.preventDefault();
@@ -713,9 +985,62 @@ export class DrumEditorComponent {
     event.preventDefault();
     if (this.wheel) clearTimeout(this.wheel.timer);
     const from = this.wheel?.from ?? this.montages.montage();
-    const vel = Math.max(1, Math.min(127, hit.vel + (event.deltaY < 0 ? WHEEL_VEL : -WHEEL_VEL)));
-    this.montages.preview(withMidiClip(this.montages.montage(), setHit(target.clip, beat, row.notes, hit.note, vel)));
+    const delta = event.deltaY < 0 ? WHEEL_VEL : -WHEEL_VEL;
+    const selected = this.selected();
+    const next =
+      selected.has(noteKey(hit)) && selected.size > 1
+        ? editNotes(target.clip, selected, (n) => ({ ...n, vel: n.vel + delta }))
+        : setHit(target.clip, beat, row.notes, hit.note, Math.max(1, Math.min(127, hit.vel + delta)));
+    this.montages.preview(withMidiClip(this.montages.montage(), next));
     this.wheel = { from, timer: setTimeout(() => this.flushWheel(), WHEEL_COMMIT) };
+  }
+
+  /**
+   * Right click on a cell: its menu (dynamics, remove, listen), room for more options on the single hit; on a
+   * selected hit the menu acts on the whole selection.
+   */
+  protected onContextMenu(event: MouseEvent): void {
+    event.preventDefault();
+    const target = this.target();
+    if (!target || this.gesture || this.montages.locked()) return;
+    this.flushWheel();
+    const { x, y } = this.point(event);
+    const row = this.rows()[this.rowAt(y)];
+    const step = this.stepAt(x);
+    const beat = step / this.perBeat();
+    if (!row || x < LABEL_WIDTH || y < HEADER_HEIGHT || step < 0 || beat >= clipBeats(target.clip) - 1e-9) return;
+    const hit = this.hitAt(target.clip, row, beat);
+    const selected = this.selected();
+    if (hit && selected.has(noteKey(hit)) && selected.size > 1) {
+      const vels = new Set(target.clip.notes.filter((n) => selected.has(noteKey(n))).map((n) => n.vel));
+      const vel = vels.size === 1 ? [...vels][0] : -1;
+      this.menuCell.set({ row, beat, text: this.i18n.t('midiEditor.selected', { n: selected.size }), vel, group: true });
+    } else {
+      this.menuCell.set({ row, beat, text: this.cellText(target.clip, row, beat), vel: hit?.vel ?? null, group: false });
+    }
+    const anchor = this.menuAnchor()!.nativeElement;
+    anchor.style.left = `${event.clientX}px`;
+    anchor.style.top = `${event.clientY}px`;
+    this.menuTrigger()!.openMenu();
+  }
+
+  /** From the menu: the hit of the cell (or every selected hit) with this velocity (null: removed). */
+  protected setCell(cell: MenuCell, vel: number | null): void {
+    const clip = this.target()?.clip;
+    if (!clip || this.montages.locked()) return;
+    if (cell.group) {
+      if (vel === null) return this.removeSelected();
+      this.montages.update((m) => withMidiClip(m, editNotes(clip, this.selected(), (n) => ({ ...n, vel }))));
+      return;
+    }
+    const note = this.hitAt(clip, cell.row, cell.beat)?.note ?? cell.row.note;
+    this.montages.update((m) => withMidiClip(m, setHit(clip, cell.beat, cell.row.notes, note, vel)));
+    if (vel === null) this.keptRows.update((rows) => new Set(rows).add(cell.row.note));
+  }
+
+  protected listen(cell: MenuCell): void {
+    const kit = this.target()?.track.instrument?.kit;
+    if (kit) this.playback.audition(kit, this.hitAt(this.target()!.clip, cell.row, cell.beat)?.note ?? cell.row.note, cell.vel ?? VEL_NORMAL);
   }
 
   /** The velocity changes of the wheel as one undo step. */

@@ -86,6 +86,7 @@ export interface Instrument {
 /**
  * Notes played by the instrument of a MIDI track, with a constant tempo of their own: the grid
  * starts at `start`, which is always a downbeat. Length on the timeline: bars × beatsPerBar × 60 / bpm.
+ * Beats are of the note of the meter (`beatUnit`): in 6/8 a beat is an eighth and `bpm` counts eighths.
  */
 export interface MidiClip {
   kind: 'midi';
@@ -95,6 +96,8 @@ export interface MidiClip {
   bpm: number;
   /** Meter (beats per bar). */
   beatsPerBar: number;
+  /** Note of the beat (denominator of the meter): 8 for the x/8 meters; absent: 4. */
+  beatUnit?: 8;
   /** Length in bars (whole). */
   bars: number;
   /** Sorted by beat, at most one per beat and note; only those inside the clip are kept. */
@@ -115,6 +118,12 @@ export const isAudioClip = (clip: TrackClip): clip is Clip => (clip as MidiClip)
 
 /** Audio clips of a track (none on a MIDI track). */
 export const audioClips = (track: Track): Clip[] => track.clips.filter(isAudioClip);
+
+/** Denominator of the meter of a MIDI clip. */
+export const beatUnit = (clip: { beatUnit?: 4 | 8 }): 4 | 8 => clip.beatUnit ?? 4;
+
+/** Meter of a MIDI clip as written, like `6/8`. */
+export const meterLabel = (clip: { beatsPerBar: number; beatUnit?: 4 | 8 }) => `${clip.beatsPerBar}/${beatUnit(clip)}`;
 
 /** Seconds of a beat of a MIDI clip. */
 export const beatLength = (clip: MidiClip) => 60 / clip.bpm;

@@ -64,7 +64,7 @@ TrackEffect { id: string /* unico nella traccia */; type: 'eq' | 'compressor' | 
 
 ## Clip MIDI
 
-Note di uno strumento, in battiti, con un tempo costante della clip (`bpm`, `beatsPerBar`, `bars`
+Note di uno strumento, in battiti, con un tempo costante della clip (`bpm`, `beatsPerBar`, `beatUnit?` 8 per i metri in ottavi, `bars`
 intere, `notes`, `swing?`, `humanize?`, `locked?`; `kind: 'midi'`). Campi, operazioni (sempre a
 battute intere) e riproduzione in [instruments.md](instruments.md).
 

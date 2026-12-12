@@ -1,4 +1,4 @@
-import { MidiClip, MidiNote } from '../montage/montage.model';
+import { MidiClip, MidiNote, beatUnit, meterLabel } from '../montage/montage.model';
 import { MAX_MIDI_BARS, normalizeNotes } from '../montage/midi';
 import { DrumKit } from './kit';
 
@@ -7,13 +7,13 @@ import { DrumKit } from './kit';
  * one row per piece, one character per step, a space between beats and `|` between bars.
  */
 
-/** Steps per whole note allowed: resolution / 4 steps per beat. */
+/** Steps per whole note allowed: resolution / 4 steps per beat (resolution / 8 in the x/8 meters). */
 export const GRID_RESOLUTIONS = [4, 8, 12, 16, 24, 32, 48];
 /**
  * Tried in this order when no resolution is asked: the first one holding every note (finer grids are
- * hard to read, the notes off these are listed apart).
+ * hard to read, the notes off these are listed apart). In x/8 the eighth is the beat: no triplets of it.
  */
-const AUTO_RESOLUTIONS = [16, 12, 24];
+const AUTO_RESOLUTIONS = { 4: [16, 12, 24], 8: [16, 24] } as const;
 
 /** Velocity of each symbol of the grid. */
 export const GRID_SYMBOLS: Record<string, number> = { x: 96, X: 120, '>': 64, g: 40 };
@@ -46,19 +46,25 @@ export function rowNote(kit: DrumKit, name: string): number {
   throw new Error(`Unknown instrument "${name}"; the kit ${kit.id} has: ${names.join(', ')} (or a MIDI note as n<number>)`);
 }
 
-const stepsPerBeat = (resolution: number) => resolution / 4;
+/** Steps of a beat, whose note is `unit` (4 a quarter, 8 an eighth). */
+const stepsPerBeat = (resolution: number, unit: 4 | 8 = 4) => resolution / unit;
 
-function checkResolution(resolution: number): void {
-  if (!GRID_RESOLUTIONS.includes(resolution)) throw new Error(`resolution must be one of ${GRID_RESOLUTIONS.join(', ')}`);
+/** Resolutions with a whole number of steps per beat. */
+export const gridResolutions = (unit: 4 | 8 = 4) => GRID_RESOLUTIONS.filter((r) => Number.isInteger(stepsPerBeat(r, unit)));
+
+function checkResolution(resolution: number, unit: 4 | 8 = 4): void {
+  const allowed = gridResolutions(unit);
+  if (!allowed.includes(resolution)) throw new Error(`resolution must be one of ${allowed.join(', ')}${unit === 8 ? ' in a x/8 meter' : ''}`);
 }
 
-const fits = (beat: number, resolution: number) => {
-  const step = beat * stepsPerBeat(resolution);
+const fits = (beat: number, resolution: number, unit: 4 | 8) => {
+  const step = beat * stepsPerBeat(resolution, unit);
   return Math.abs(step - Math.round(step)) < 1e-6;
 };
 
 /** The first resolution of `AUTO_RESOLUTIONS` holding every note (16 when none does). */
-export const autoResolution = (notes: readonly MidiNote[]) => AUTO_RESOLUTIONS.find((r) => notes.every((n) => fits(n.beat, r))) ?? 16;
+export const autoResolution = (notes: readonly MidiNote[], unit: 4 | 8 = 4) =>
+  AUTO_RESOLUTIONS[unit].find((r) => notes.every((n) => fits(n.beat, r, unit))) ?? 16;
 
 const round = (value: number) => Math.round(value * 1000) / 1000;
 
@@ -101,9 +107,10 @@ export const notesIn =(clip: MidiClip, from: number, to: number) =>
  */
 export function formatPattern(clip: MidiClip, kit: DrumKit, from: number, to: number, resolution?: number, barsPerLine = 4): string {
   const notes = notesIn(clip, from, to);
-  resolution ??= autoResolution(notes);
-  checkResolution(resolution);
-  const perBeat = stepsPerBeat(resolution);
+  const unit = beatUnit(clip);
+  resolution ??= autoResolution(notes, unit);
+  checkResolution(resolution, unit);
+  const perBeat = stepsPerBeat(resolution, unit);
   const perBar = clip.beatsPerBar * perBeat;
   const first = from * clip.beatsPerBar;
 
@@ -127,7 +134,7 @@ export function formatPattern(clip: MidiClip, kit: DrumKit, from: number, to: nu
   const sorted = [...rows.keys()].sort((a, b) => rowOrder(a) - rowOrder(b));
   const width = Math.max(4, ...sorted.map((n) => rowName(kit, n).length)) + 2;
 
-  const details = [`${clip.bpm} BPM`, `${clip.beatsPerBar}/4`, to - from > 1 ? `bars ${from + 1}-${to}` : `bar ${to}`,`resolution ${resolution}`];
+  const details = [`${clip.bpm} BPM`, meterLabel(clip), to - from > 1 ? `bars ${from + 1}-${to}` : `bar ${to}`,`resolution ${resolution}`];
   if (clip.swing) details.push(`swing ${clip.swing}`);
   if (clip.humanize) details.push(`humanize ${clip.humanize}`);
   const lines = [`# clip ${clip.id} · ${details.join(' · ')}`];
@@ -177,9 +184,9 @@ export interface Pattern {
  * skipped. Each row covers its own bars: `.` there means no note of that piece (the hh row covers the
  * open hi-hat too).
  */
-export function parsePattern(text: string, kit: DrumKit, beatsPerBar: number, resolution: number, firstBar = 0): Pattern {
-  checkResolution(resolution);
-  const perBeat = stepsPerBeat(resolution);
+export function parsePattern(text: string, kit: DrumKit, beatsPerBar: number, resolution: number, firstBar = 0, unit: 4 | 8 = 4): Pattern {
+  checkResolution(resolution, unit);
+  const perBeat = stepsPerBeat(resolution, unit);
   const perBar = beatsPerBar * perBeat;
   const notes: MidiNote[] = [];
   const covers: Cover[] = [];

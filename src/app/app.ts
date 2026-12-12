@@ -167,7 +167,7 @@ export class App {
   }
 
   /**
-   * Help (F1), document (Ctrl+N/O/S/Shift+S/Z/Y, Ctrl+A select all clips, Ctrl+L lock), transport (Space, Home, End, Backspace back to the previous marker; R records on the track in recording mode) and edit
+   * Help (F1), document (Ctrl+N/O/S/Shift+S/Z/Y, Ctrl+A select all clips, Ctrl+C/X/V copy, cut and paste clips, Ctrl+L lock), transport (Space, Home, End, Backspace back to the previous marker; R records on the track in recording mode) and edit
    * (S split, E envelope, B beat grid, arrows move the selected clips, Delete, Escape) shortcuts.
    */
   protected onKeydown(event: KeyboardEvent): void {
@@ -272,6 +272,13 @@ export class App {
         return () => this.montages.redo();
       case 'KeyA':
         return () => this.edits.selectAll();
+      // only with something to copy or paste: else the keys keep their usual meaning (text of the help)
+      case 'KeyC':
+        return this.timeline.selectedClipIds().length ? () => this.edits.copy() : undefined;
+      case 'KeyX':
+        return this.timeline.selectedClipIds().length ? () => this.edits.cut() : undefined;
+      case 'KeyV':
+        return this.edits.copiedClips() ? () => this.edits.paste() : undefined;
       case 'KeyL':
         return () => this.montages.isEmpty() || this.toggleLock();
       default:

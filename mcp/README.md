@@ -61,7 +61,7 @@ Con più finestre aperte l'AI le vede con `list_instances` e sceglie con `select
 | Stato | `get_state` |
 | Progetto | `new_montage`, `open`, `import_link`, `save`, `export` |
 | Trasporto e storia | `play`, `stop`, `seek`, `select`, `undo`, `redo` |
-| Clip e tracce | `move_clip`, `trim_clip`, `split`, `delete_clip`, `delete_range`, `crop`, `set_track`, `delete_track` |
+| Clip e tracce | `move_clip`, `duplicate_clips`, `trim_clip`, `split`, `delete_clip`, `delete_range`, `crop`, `set_track`, `delete_track` |
 | Effetti | `list_effects`, `set_effects` |
 | Tracce MIDI (batteria) | `list_instruments`, `add_midi_track`, `set_midi_clip`, `get_pattern`, `set_pattern`, `show_note_editor` (griglia testuale o eventi; l'ultimo apre la clip nell'editor delle note, vedi [docs/instruments.md](../docs/instruments.md)) |
 | Ingressi | `list_inputs` (dispositivi per l’ingresso di `set_track`) |

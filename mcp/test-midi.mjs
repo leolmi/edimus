@@ -82,6 +82,15 @@ const midiTrack = state.tracks?.find((t) => t.id === trackId);
 check('clip grew to 6 bars', JSON.stringify(midiTrack ?? {}).includes('"bars":6'));
 await callTool('set_midi_clip', { clipId, bars: 4 });
 
+// 6/8: the beat is an eighth, bpm counts eighths, two steps per beat at resolution 16
+const six = await callTool('set_midi_clip', { trackId, bpm: 180, beatsPerBar: 6, beatUnit: 8, bars: 2 });
+const sixId = six.clipId ?? six.clip?.id ?? six.id;
+check('6/8 clip: 2 bars of 6 eighths at 180 last 4 s', Math.abs((six.length ?? six.clip?.length ?? 0) - 4) < 1e-3);
+const sixGrid = await callTool('set_pattern', { clipId: sixId, pattern: ['kick:  x. .. .. x. .. ..', 'snare: .. .. .. .. .. ..', 'hh:    x. x. x. x. x. x.'].join('\n'), repeat: 2 });
+check('6/8 grid read back as 6/8', String(sixGrid).includes('6/8'));
+await callTool('get_pattern', { clipId: sixId, resolution: 12 }, true);
+await callTool('set_midi_clip', { clipId: sixId, beatUnit: 5 }, true);
+
 // errors
 await callTool('set_pattern', { clipId, pattern: 'cowbellz: x...' }, true);
 await callTool('set_midi_clip', { clipId: 'nope', bars: 2 }, true);
@@ -89,6 +98,14 @@ await callTool('set_midi_clip', { clipId: 'nope', bars: 2 }, true);
 // cut on a bar line and undo
 await callTool('split', { time: 2 * (60 / 100) * 4 + 0.3, clipIds: [clipId] });
 await callTool('undo');
+
+// copies one after the other, right after the original (4 bars at 100 = 9.6 s)
+const before = (await callTool('get_state')).tracks.find((t) => t.id === trackId).clips.find((c) => c.id === clipId);
+const dup = await callTool('duplicate_clips', { clipIds: [clipId], count: 2 });
+const starts = (dup.clips ?? []).map((c) => c.start);
+check('duplicate_clips: two copies after the original', starts.length === 2 && Math.abs(starts[0] - before.end) < 1e-3 && Math.abs(starts[1] - before.end - 9.6) < 1e-3);
+await callTool('undo');
+await callTool('duplicate_clips', { clipIds: ['nope'] }, true);
 
 // the note editor open on the clip, in the snapshot
 await callTool('show_note_editor', { clipId });

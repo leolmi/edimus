@@ -138,8 +138,28 @@ di margine per lato), altrimenti all'intero montaggio.
 | E | modalità inviluppo |
 | B | griglia delle battute |
 | Ctrl+A | seleziona tutte le clip |
+| Ctrl+C / Ctrl+X / Ctrl+V | copia / taglia le clip selezionate / incolla (vedi *Copia e incolla*); solo con clip selezionate o copiate, altrimenti il tasto resta al sistema |
 | Ctrl+L | blocca / sblocca il montaggio (sotto) |
 | Esc | toglie la selezione |
+
+## Copia e incolla
+
+Appunti interni alla finestra (`EditService.copiedClips`, non gli appunti di sistema). Operazioni
+pure in `edits.ts`:
+
+- `copyClips`: le clip selezionate con inizio relativo alla prima, riga relativa alla traccia più
+  in alto, nome/tipo/strumento della traccia d'origine e le sorgenti usate (così un taglio, che
+  può far sparire una sorgente, si incolla lo stesso); le copie non sono bloccate.
+- **Taglia** (`cut`): copia e toglie le clip con `removeClips`, che lascia le tracce anche vuote.
+  Non sulle clip bloccate.
+- `pasteClips`: nuove clip (id nuovi) da `at`, la riga più alta sulla traccia indicata; una clip
+  la cui riga non ha una traccia del suo tipo (audio/MIDI) va su una traccia nuova come quella
+  d'origine (`copyName`). Le sorgenti mancanti tornano nel montaggio. Un passo di annulla.
+- **Incolla** (`EditService.paste`): Ctrl+V incolla al playhead, sulla traccia più alta delle clip
+  selezionate o, senza selezione, su quella d'origine; dal menu delle tracce *Incolla qui* nel
+  punto e sulla traccia del clic destro, *Incolla alla testina* come Ctrl+V. Le clip incollate
+  restano selezionate e il playhead va alla loro fine: un altro Ctrl+V le ripete in sequenza.
+- MCP: `duplicate_clips` (clip, inizio, traccia, ripetizioni) usa le stesse funzioni.
 
 ## Menu contestuali
 
@@ -149,12 +169,13 @@ il contenuto scelto da `TimelineComponent.menu`:
 - **righello** (`onRulerContextMenu`): nuovo marker nel punto; sul marker più vicino entro 6 px
   anche avvia da qui (play dal marker), rinomina, elimina;
 - **tracce** (`onLaneContextMenu`, `onSlotsContextMenu`: ovunque nell'area delle tracce, anche
-  sulle clip e sulle strisce vuote): vai al marker (sottomenu con i marker in ordine di tempo:
+  sulle clip e sulle strisce vuote): con clip copiate *Incolla qui* (solo su una traccia) e
+  *Incolla alla testina*; vai al marker (sottomenu con i marker in ordine di tempo:
   playhead sul marker e vista centrata), elimina tutti i marker (con conferma); spenti senza marker;
 - **clip** (sulle clip, prima del menu delle tracce): tempo e battute, velocità e intonazione,
   allinea il tempo, modalità inviluppo, dividi al cursore (attivo solo se il playhead è dentro la
   clip), effetti della traccia, dettagli della traccia, file della clip (il popup dei file con
-  il solo file della clip), elimina le clip selezionate (toglie prima
+  il solo file della clip), copia e taglia le clip selezionate, elimina le clip selezionate (toglie prima
   l'intervallo, che Canc eliminerebbe al loro posto).
 
 Durante la marcatura degli 1 il clic destro apre solo il menu della battuta (vedi "Segna gli 1").

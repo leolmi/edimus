@@ -258,8 +258,13 @@
         <button mat-menu-item (click)="addTrack()" [matTooltip]="'track.add' | t" matTooltipPosition="right">
           <mat-icon>audio_file</mat-icon>{{ 'track.addAudio' | t }}
         </button>
-        <button mat-menu-item (click)="addDrumTrack()">
+        <button mat-menu-item [matMenuTriggerFor]="instrumentMenu">
           <mat-icon>music_note</mat-icon>{{ 'track.addMidi' | t }}
+        </button>
+      </mat-menu>
+      <mat-menu #instrumentMenu="matMenu">
+        <button mat-menu-item (click)="addDrumTrack()">
+          <mat-icon>album</mat-icon>{{ 'midi.drums' | t }}
         </button>
       </mat-menu>
     </div>
@@ -385,6 +390,9 @@
         <button mat-menu-item (click)="timeline.midiEditorClipId.set(clip.clipId)">
           <mat-icon>edit_note</mat-icon>{{ 'midiEditor.open' | t }}
         </button>
+        <button mat-menu-item [disabled]="locked || clip.locked" (click)="edits.editMidiClip(clip.clipId)">
+          <mat-icon>music_note</mat-icon>{{ 'midiClip.edit' | t }}
+        </button>
       } @else {
         <button mat-menu-item [disabled]="locked" (click)="edits.editTempo(clip.clipId)">
           <mat-icon>music_note</mat-icon>{{ 'clipMenu.tempo' | t }}
@@ -423,12 +431,29 @@
         <mat-icon>{{ clip.locked ? 'lock_open' : 'lock' }}</mat-icon
         >{{ (clip.locked ? (clip.count > 1 ? 'clipLock.unlockMany' : 'clipLock.unlock') : clip.count > 1 ? 'clipLock.lockMany' : 'clipLock.lock') | t: { n: clip.count } }}
       </button>
+      <button mat-menu-item (click)="edits.copy()">
+        <mat-icon>content_copy</mat-icon>{{ (clip.count > 1 ? 'clipMenu.copyMany' : 'clipMenu.copy') | t: { n: clip.count } }}
+      </button>
+      <button mat-menu-item [disabled]="locked || clip.stuck" (click)="edits.cut()">
+        <mat-icon>content_cut</mat-icon>{{ (clip.count > 1 ? 'clipMenu.cutMany' : 'clipMenu.cut') | t: { n: clip.count } }}
+      </button>
       <button mat-menu-item [disabled]="locked || clip.stuck" (click)="deleteSelectedClips()">
         <mat-icon>delete</mat-icon>{{ (clip.count > 1 ? 'clipMenu.deleteMany' : 'clipMenu.delete') | t: { n: clip.count } }}
       </button>
       <mat-divider />
     }
     <!-- the menu of the tracks: anywhere in the tracks area -->
+    @if (edits.copiedClips()) {
+      @if (area.at; as at) {
+        <button mat-menu-item [disabled]="edits.locked()" (click)="edits.paste(at.time, at.trackId)">
+          <mat-icon>content_paste</mat-icon>{{ 'clipMenu.pasteHere' | t }}
+        </button>
+      }
+      <button mat-menu-item [disabled]="edits.locked()" (click)="edits.paste()">
+        <mat-icon>content_paste_go</mat-icon>{{ 'clipMenu.pastePlayhead' | t }}
+      </button>
+      <mat-divider />
+    }
     <button mat-menu-item [disabled]="!edits.markers().length" [matMenuTriggerFor]="markersMenu">
       <mat-icon>location_on</mat-icon>{{ 'marker.goTo' | t }}
     </button>

@@ -39,7 +39,8 @@ MidiClip {
   id: string;
   start: number;          // s timeline, come le clip audio
   bpm: number;            // tempo della clip (20..400)
-  beatsPerBar: number;    // metro (default 4)
+  beatsPerBar: number;    // metro: battiti per battuta (default 4)
+  beatUnit?: 8;           // nota del battito: 8 nei metri in ottavi (6/8, 9/8, 12/8...); assente = 4
   bars: number;           // lunghezza in battute, intera (≥ 1)
   notes: MidiNote[];
   swing?: number;         // 0..1, ritarda le semicrome pari (0 = dritto)
@@ -57,6 +58,15 @@ MidiNote {
 
 - Lunghezza sulla timeline di una clip MIDI: `bars · beatsPerBar · 60 / bpm` (`midiClipLength`,
   `TimelineService.clipLength`).
+- **Metri in ottavi** (`beatUnit: 8`): il battito è la croma, quindi `bpm` conta le crome (6/8 a
+  60 semiminime puntate = 180) e `beat` delle note è in crome. Lunghezze, griglia delle battute,
+  allineamento e aggancio restano gli stessi; cambiano l'etichetta (`meterLabel`: `6/8`), le
+  risoluzioni della griglia (solo quelle con passi interi per croma: 8, 16, 24, 32, 48), lo swing
+  (sempre sulle semicrome in levare) e il tempo degli effetti a tempo (`trackBpm` lo riporta in
+  quarti). Nei metri composti (6/8, 9/8, 12/8) l'editor schiarisce le crome interne ai gruppi di tre.
+- Tempo, metro e battute di una clip si cambiano con *Tempo e metro…* (menu della clip o
+  intestazione dell'editor; `EditService.editMidiClip`, `retimeMidiClip` in `midi.ts`) o con
+  `set_midi_clip`: le note restano sui loro battiti, con meno battute quelle fuori si perdono.
 - Una clip MIDI si sposta, si divide e si accorcia come una clip audio, ma sempre **a battute
   intere**: divisione, trascinamento dei bordi, crop e delete range tagliano sulla linea di
   battuta più vicina (così `start` resta un 1). Le note vanno con la loro battuta; quelle che
@@ -145,8 +155,8 @@ node scripts/build-drumkit.mjs <cartella Virtuosity_Drums> [--room 0.3] [--bitra
   usa sempre lo stesso campione, anche partendo a metà).
 - Choke: quando suona un pezzo con `chokes`, le voci ancora in corso del gruppo sfumano
   (`setTargetAtTime`, costante 20 ms).
-- Swing (`midiHits`): le semicrome in levare (0,25 e 0,75 di ogni ottavo) si spostano fino a
-  1/12 di battito a swing 1 (terzina). Humanize: fino a ±12 ms e ±12 di velocity a humanize 1,
+- Swing (`midiHits`): le semicrome in levare (la seconda di ogni croma) si spostano fino a
+  1/6 di croma a swing 1 (terzina), anche nei metri in ottavi. Humanize: fino a ±12 ms e ±12 di velocity a humanize 1,
   con un generatore pseudocasuale il cui seme è l'id della clip, quindi due ascolti suonano
   identici e l'export coincide con quello che si è sentito.
 - I colpi battuti poco prima del punto di partenza (entro la durata del campione più lungo)
@@ -211,21 +221,21 @@ hh:     x>x> x>x> x>x> x>x> | x>x> x>x> x>x> x>o.
 |---|---|
 | `list_instruments` | kit disponibili, con pezzi (nome breve, nota, note alias, gruppi di choke), simboli e risoluzioni della griglia (il `kit.json` senza decodificare i campioni: `InstrumentService.info`) |
 | `add_midi_track` | nuova traccia MIDI vuota con kit (default `virtuosity`, nome "Batteria"/"Drums" nella lingua dell'app) |
-| `set_midi_clip` | con `trackId` crea una clip vuota (di default dopo l'ultima della traccia, con il suo tempo e metro, altrimenti 120 BPM 4/4; 4 battute); con `clipId` cambia inizio, tempo, metro, battute, swing, humanize (le note restano nei loro battiti) |
+| `set_midi_clip` | con `trackId` crea una clip vuota (di default dopo l'ultima della traccia, con il suo tempo e metro, altrimenti 120 BPM 4/4; 4 battute); con `clipId` cambia inizio, tempo, metro (`beatsPerBar`, `beatUnit` 4 o 8), battute, swing, humanize (le note restano nei loro battiti) |
 | `get_pattern` | schema di una clip in griglia (tutte le battute o `fromBar`..`toBar`; risoluzione a scelta) o in eventi |
 | `set_pattern` | scrive uno schema in griglia o in eventi (vedi *Scrittura*); `replace`, `overwrite` o `merge`, `repeat` |
 | `show_note_editor` | apre una clip nell'editor delle note (senza `clipId` lo chiude) e la mostra sulla timeline; non modifica nulla, permesso anche a montaggio bloccato |
 | `get_state` | come oggi, con tipo della traccia, strumento e clip MIDI (inizio e fine in secondi e battute) |
 | `play` | già esiste; l'AI fa ascoltare un passaggio all'utente, che giudica e corregge |
 
-Le operazioni su clip (`move_clip`, `split`, `delete_clip`, `lock_clip`, `set_track`, effetti)
+Le operazioni su clip (`move_clip`, `duplicate_clips`, `split`, `delete_clip`, `lock_clip`, `set_track`, effetti)
 valgono anche per le clip MIDI. La guida `mcp/guide.mjs` spiega la griglia e come tradurre
 richieste musicali (sincopi, ghost note, fill, swing) in modifiche.
 
 ## Interfaccia
 
-- **Nuova traccia**: il `+` sotto le tracce apre il menu *Traccia audio* / *Batteria (traccia
-  MIDI)*. La batteria nasce con una clip vuota di 4 battute a 120 BPM in 0, aperta nell'editor.
+- **Nuova traccia**: il `+` sotto le tracce apre il menu *Traccia audio* / *Traccia MIDI*, che
+  ha il sottomenu degli strumenti (per ora *Batteria*). La batteria nasce con una clip vuota di 4 battute a 120 BPM in 0, aperta nell'editor.
 - **Nuova clip**: doppio clic in un punto vuoto di una traccia MIDI. La clip (4 battute, meno se
   la successiva è più vicina) prende tempo e metro della clip che la precede (o della prima) e
   parte sulla sua griglia delle battute, mai sopra di essa; senza clip, 120 BPM 4/4 dove si è
@@ -248,6 +258,24 @@ richieste musicali (sincopi, ghost note, fill, swing) in modifiche.
     per px) o rotella (±6) su un colpo = velocity. Ogni gesto è un solo passo di annulla
     (`preview` + `commit`; la rotella si chiude dopo 0,6 s di pausa). Operazione pura:
     `setHit` in `midi.ts`.
+  - Clic destro su una cella: menu del colpo con la sua posizione, la dinamica (ghost 40,
+    normale 96, accento 120, segnata quella attuale), *Togli il colpo* e *Ascolta*; ogni scelta è
+    un passo di annulla. È il posto per le future opzioni sul singolo colpo.
+  - Selezione: Ctrl+trascina disegna un rettangolo e seleziona i colpi che tocca (con Maiusc li
+    aggiunge alla selezione), Ctrl+clic mette o toglie un colpo, Ctrl+A li seleziona tutti; i
+    selezionati hanno il colore terziario del tema. Sui colpi selezionati rotella e trascinamento
+    verticale cambiano la velocity di tutti, il clic destro apre il menu della selezione (dinamica
+    per tutti, *Togli il colpo*, *Deseleziona*). Canc/Backspace elimina la selezione, Esc la toglie:
+    i tasti valgono quando l'editor ha il fuoco (lo prende al clic) e non arrivano alle scorciatoie
+    dell'app. Un clic normale fuori dalla selezione la toglie. La selezione è un insieme di chiavi
+    `noteKey` (battito e nota); le operazioni su più colpi passano da `editNotes` in `midi.ts`.
+  - Copia e incolla: Ctrl+C / Ctrl+X (o *Copia* / *Taglia* nel menu della cella o della selezione)
+    copiano i colpi selezionati in `EditService.copiedNotes` (`copyNotes`: battiti in semiminime
+    dal primo colpo, così passano anche tra clip in x/4 e x/8). Ctrl+V incolla con il primo colpo
+    sulla cella sotto il puntatore, altrimenti sul passo del playhead se è nella clip, altrimenti
+    all'inizio; *Incolla qui* dal menu della cella. `pasteNotes` sostituisce le note uguali sullo
+    stesso battito e lascia fuori quelle oltre la fine; i colpi incollati diventano la selezione.
+    Un passo di annulla; gli appunti valgono anche per un'altra clip.
   - Clic sul nome di un pezzo = lo si ascolta (`PlaybackService.audition`: il campione da
     solo, senza effetti, al volume d'ascolto); un colpo messo si sente anche a riproduzione ferma.
     Clic sui numeri delle battute = cursore lì. Ctrl+rotella = zoom orizzontale. Il cursore di

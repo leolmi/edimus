@@ -224,8 +224,8 @@ const IT: HelpContent = {
             'Ogni clip MIDI ha un suo tempo (BPM), un metro e una lunghezza in battute, scritti in basso; i segni nella clip sono le note, più in alto i pezzi più acuti (cassa in basso, piatti e percussioni in alto), più marcati i colpi più forti.',
             'Una clip MIDI si sposta come una clip audio, ma solo tra tracce MIDI; divisione, trim, crop ed eliminazione di un intervallo tagliano sempre sulla battuta più vicina. Volume, pan, effetti, muto e solo valgono come per le altre tracce, e l’export la include.',
             'Allinea il tempo accetta anche le clip MIDI: come riferimento le clip audio raggiungono il loro tempo, come destinazione cambia solo il BPM della clip (le note seguono) e, con le battute allineate, l’inizio va sull’1 più vicino.',
-            'Una traccia di batteria si aggiunge con il pulsante + sotto le tracce (Batteria): nasce con una clip vuota di 4 battute. Un doppio clic in un punto vuoto della traccia crea un’altra clip, sulla griglia delle battute di quella prima e con il suo tempo.',
-            'Editor delle note: doppio clic su una clip MIDI (o Modifica le note… nel suo menu) la apre sotto le tracce, una riga per pezzo e una cella per suddivisione. Clic su una cella vuota: un colpo (con Maiusc un accento, con Alt una ghost note; trascinando se ne mettono altri sulla stessa riga); clic su un colpo: lo toglie; trascinando in verticale o con la rotella su un colpo se ne cambia la velocity (l’altezza del blocco). Clic sul nome di un pezzo per ascoltarlo, sui numeri delle battute per spostarci il cursore; Ctrl+rotella cambia lo zoom, il menu Griglia la suddivisione (terzine comprese), il pulsante accanto mostra tutti i pezzi del kit.',
+            'Una traccia di batteria si aggiunge con il pulsante + sotto le tracce (Traccia MIDI > Batteria): nasce con una clip vuota di 4 battute. Un doppio clic in un punto vuoto della traccia crea un’altra clip, sulla griglia delle battute di quella prima e con il suo tempo.',
+            'Editor delle note: doppio clic su una clip MIDI (o Modifica le note… nel suo menu) la apre sotto le tracce, una riga per pezzo e una cella per suddivisione. Clic su una cella vuota: un colpo (con Maiusc un accento, con Alt una ghost note; trascinando se ne mettono altri sulla stessa riga); clic su un colpo: lo toglie; trascinando in verticale o con la rotella su un colpo se ne cambia la velocity (l’altezza del blocco); il clic destro su una cella apre il suo menu: dinamica (ghost, normale, accento), togli il colpo, ascolta. Per lavorare su più colpi insieme: Ctrl+trascina disegna un’area di selezione (con Maiusc aggiunge), Ctrl+clic seleziona un colpo, Ctrl+A tutti; sui colpi selezionati rotella, trascinamento e clic destro valgono per tutti, Canc li elimina ed Esc toglie la selezione. Ctrl+C e Ctrl+X copiano e tagliano i colpi selezionati (anche dal clic destro), Ctrl+V li incolla dalla cella sotto il puntatore (o dal cursore), anche in un’altra clip; “Incolla qui” del clic destro li incolla da quella cella; i colpi incollati restano selezionati. Clic sul nome di un pezzo per ascoltarlo, sui numeri delle battute per spostarci il cursore; Ctrl+rotella cambia lo zoom, il menu Griglia la suddivisione (terzine comprese), il pulsante accanto mostra tutti i pezzi del kit. Tempo e metro… (nel menu della clip o con un clic su tempo e metro in alto nell’editor) cambia BPM, metro e numero di battute: ci sono anche i metri in ottavi (6/8, 9/8, 12/8…), dove il battito è la croma e i BPM contano le crome.',
           ],
         },
         {
@@ -250,7 +250,7 @@ const IT: HelpContent = {
           keys: ['Ctrl+clic', 'Ctrl+A'],
           text: [
             'Ctrl+clic aggiunge una clip alla selezione o la toglie; Ctrl+A seleziona tutte le clip, Esc nessuna. Trascinando una delle clip selezionate si spostano tutte insieme, mantenendo le distanze (cambiano traccia insieme finché restano tutte su tracce esistenti); un clic senza trascinare lascia selezionata solo quella clip.',
-            'Le operazioni agiscono sulle clip selezionate: Canc le elimina, S le divide al cursore, la dissolvenza incrociata lavora tra quelle.',
+            'Le operazioni agiscono sulle clip selezionate: Canc le elimina, S le divide al cursore, la dissolvenza incrociata lavora tra quelle, Ctrl+C / Ctrl+X le copiano / tagliano e Ctrl+V incolla le copie dal cursore (vedi Come fare).',
           ],
         },
         {
@@ -450,7 +450,16 @@ const IT: HelpContent = {
         'Isola il pezzo dividendo la clip con S all’inizio e alla fine.',
         'Seleziona il pezzo con un clic e trascinalo dove serve, anche su un’altra traccia o sotto l’ultima per crearne una nuova.',
       ],
-      note: 'Il copia e incolla (duplicare un pezzo) non c’è ancora: per riusare un tratto, aggiungi di nuovo lo stesso file e accorcialo dai bordi.',
+      note: 'In alternativa: Ctrl+X taglia il pezzo selezionato, poi porta il cursore dove deve andare, clicca una clip della traccia di destinazione (o usa “Incolla qui” dal clic destro sulla traccia) e premi Ctrl+V.',
+    },
+    {
+      title: 'Copiare e incollare clip (ripetere un pezzo)',
+      steps: [
+        'Seleziona le clip (anche su più tracce) e premi Ctrl+C, o Ctrl+X per tagliarle.',
+        'Porta il cursore dove devono andare e premi Ctrl+V: le copie partono dal cursore, sulla traccia della clip selezionata (altrimenti su quella da cui vengono), con le stesse distanze.',
+        'Il cursore va alla fine delle copie: premendo ancora Ctrl+V le ripeti una dopo l’altra.',
+      ],
+      note: 'Dal clic destro su una traccia, “Incolla qui” mette le copie in quel punto di quella traccia. Le clip MIDI vanno solo su tracce MIDI e quelle audio su tracce audio: se manca una traccia adatta, ne viene creata una. Nell’editor della batteria Ctrl+C, Ctrl+X e Ctrl+V lavorano sui colpi selezionati.',
     },
     {
       title: 'Tenere solo una parte del brano',
@@ -601,7 +610,7 @@ const IT: HelpContent = {
     {
       title: 'Scrivere una batteria a mano',
       steps: [
-        'Premi + sotto le tracce e scegli Batteria: si apre l’editor delle note su una clip di 4 battute.',
+        'Premi + sotto le tracce e scegli Traccia MIDI > Batteria: si apre l’editor delle note su una clip di 4 battute.',
         'Clicca le celle per mettere i colpi (Maiusc: accento, Alt: ghost note) e ascolta con Play; clicca un colpo per toglierlo, trascinalo in su o in giù per cambiarne la forza.',
         'Allunga la clip trascinandone il bordo destro sulla timeline (a battute intere) e regola il tempo con Allinea il tempo.',
       ],
@@ -797,8 +806,8 @@ const EN: HelpContent = {
             'Each MIDI clip has its own tempo (BPM), meter and length in bars, written at the bottom; the marks in the clip are the notes, higher pieces higher (kick at the bottom, cymbals and percussion on top), louder hits stronger.',
             'A MIDI clip moves like an audio clip, but only between MIDI tracks; split, trim, crop and delete of a range always cut on the nearest bar line. Volume, pan, effects, mute and solo work as for the other tracks, and the export includes it.',
             'Align tempo also takes MIDI clips: as the reference, the audio clips reach their tempo; as a target, only the BPM of the clip changes (the notes follow) and, with the bars aligned, its start goes to the nearest downbeat.',
-            'A drum track is added with the + button under the tracks (Drums): it starts with an empty clip of 4 bars. A double click on an empty spot of the track creates another clip, on the bar grid of the clip before it and with its tempo.',
-            'Note editor: a double click on a MIDI clip (or Edit notes… in its menu) opens it under the tracks, one row per piece and one cell per step. Click an empty cell: a hit (with Shift an accent, with Alt a ghost note; dragging puts more on the same row); click a hit: it goes away; dragging up or down or the wheel on a hit changes its velocity (the height of the block). Click the name of a piece to hear it, the bar numbers to move the playhead there; Ctrl+wheel zooms, the Grid menu sets the subdivision (triplets included), the button beside it shows all the pieces of the kit.',
+            'A drum track is added with the + button under the tracks (MIDI track > Drums): it starts with an empty clip of 4 bars. A double click on an empty spot of the track creates another clip, on the bar grid of the clip before it and with its tempo.',
+            'Note editor: a double click on a MIDI clip (or Edit notes… in its menu) opens it under the tracks, one row per piece and one cell per step. Click an empty cell: a hit (with Shift an accent, with Alt a ghost note; dragging puts more on the same row); click a hit: it goes away; dragging up or down or the wheel on a hit changes its velocity (the height of the block); a right click on a cell opens its menu: dynamics (ghost, normal, accent), remove the hit, listen. To work on many hits at once: Ctrl+drag draws a selection area (with Shift it adds), Ctrl+click selects a hit, Ctrl+A all of them; on the selected hits wheel, drag and right click act on all, Delete removes them and Esc drops the selection. Ctrl+C and Ctrl+X copy and cut the selected hits (also from the right click), Ctrl+V pastes them from the cell under the pointer (or from the playhead), also into another clip; “Paste here” in the right click menu pastes them from that cell; the pasted hits stay selected. Click the name of a piece to hear it, the bar numbers to move the playhead there; Ctrl+wheel zooms, the Grid menu sets the subdivision (triplets included), the button beside it shows all the pieces of the kit. Tempo and meter… (in the menu of the clip or clicking tempo and meter at the top of the editor) changes BPM, meter and number of bars: eighth-note meters are there too (6/8, 9/8, 12/8…), where the beat is the eighth and BPM count eighths.',
           ],
         },
         {
@@ -823,7 +832,7 @@ const EN: HelpContent = {
           keys: ['Ctrl+click', 'Ctrl+A'],
           text: [
             'Ctrl+click adds a clip to the selection or removes it; Ctrl+A selects all the clips, Esc none. Dragging one of the selected clips moves them all together, keeping their spacing (they change track together while all of them stay on existing tracks); a click without dragging leaves only that clip selected.',
-            'The operations act on the selected clips: Delete removes them, S splits them at the playhead, the crossfade works between them.',
+            'The operations act on the selected clips: Delete removes them, S splits them at the playhead, the crossfade works between them, Ctrl+C / Ctrl+X copy / cut them and Ctrl+V pastes the copies from the playhead (see How to).',
           ],
         },
         {
@@ -1018,7 +1027,16 @@ const EN: HelpContent = {
     {
       title: 'Move (cut and paste) a piece of a track',
       steps: ['Isolate the piece by splitting the clip with S at its start and end.', 'Select the piece with a click and drag it where you need it, also to another track or below the last one to create a new track.'],
-      note: 'Copy and paste (duplicating a piece) is not available yet: to reuse a stretch, add the same file again and trim it from its edges.',
+      note: 'Or: Ctrl+X cuts the selected piece, then bring the playhead where it must go, click a clip of the destination track (or use “Paste here” from the right click on the track) and press Ctrl+V.',
+    },
+    {
+      title: 'Copy and paste clips (repeat a piece)',
+      steps: [
+        'Select the clips (also on several tracks) and press Ctrl+C, or Ctrl+X to cut them.',
+        'Bring the playhead where they must go and press Ctrl+V: the copies start at the playhead, on the track of the selected clip (else on the one they come from), with the same spacing.',
+        'The playhead goes to the end of the copies: pressing Ctrl+V again repeats them one after the other.',
+      ],
+      note: 'From the right click on a track, “Paste here” puts the copies at that point of that track. MIDI clips go only on MIDI tracks and audio clips on audio tracks: when there is no fitting track, a new one is created. In the drum editor Ctrl+C, Ctrl+X and Ctrl+V work on the selected hits.',
     },
     {
       title: 'Keep only part of the song',
@@ -1169,7 +1187,7 @@ const EN: HelpContent = {
     {
       title: 'Write drums by hand',
       steps: [
-        'Press + under the tracks and choose Drums: the note editor opens on a clip of 4 bars.',
+        'Press + under the tracks and choose MIDI track > Drums: the note editor opens on a clip of 4 bars.',
         'Click the cells to put the hits (Shift: accent, Alt: ghost note) and listen with Play; click a hit to remove it, drag it up or down to change its strength.',
         'Make the clip longer by dragging its right edge on the timeline (whole bars) and set its tempo with Align tempo.',
       ],
