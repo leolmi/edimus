@@ -49,7 +49,7 @@ import {
   rowNote,
   toEvent,
 } from '../instruments/drum-grid';
-import { sanitizeMidiClip } from '../montage/midi';
+import { sanitizeMidiClip, withMidiClip } from '../montage/midi';
 import { I18nService } from '../i18n/i18n.service';
 import { MontageService } from '../montage/montage.service';
 import { EditService } from '../edit.service';
@@ -457,6 +457,18 @@ export class AiCommandsService {
       const grown = written.bars > clip.bars ? ` (grown from ${clip.bars})` : '';
       const summary = `# clip ${clip.id}: ${written.bars} bars${grown}, ${state.start}-${state.end} s, ${written.notes.length} notes`;
       return to > from ? `${summary}\n${formatPattern(written, kit, from, to)}` : summary;
+    },
+    // only shows: allowed also on a locked montage
+    show_note_editor: async (p) => {
+      if (p['clipId'] === undefined || p['clipId'] === null) {
+        this.timeline.midiEditorClipId.set(null);
+        return { open: null };
+      }
+      const { clip } = this.midiClip(String(p['clipId']));
+      this.timeline.selectClip(clip.id);
+      this.timeline.midiEditorClipId.set(clip.id);
+      this.timeline.showSpan(clip.start, clip.start + this.length(clip));
+      return { open: clip.id };
     },
 
     // --- volume
@@ -969,10 +981,7 @@ export class AiCommandsService {
 
   /** Replaces a MIDI clip (same id) as one undo step. */
   private replaceMidiClip(next: MidiClip): void {
-    this.montages.update((m) => ({
-      ...m,
-      tracks: m.tracks.map((t) => (t.clips.some((c) => c.id === next.id) ? { ...t, clips: t.clips.map((c) => (c.id === next.id ? next : c)) } : t)),
-    }));
+    this.montages.update((m) => withMidiClip(m, next));
   }
 
   /**
@@ -1129,9 +1138,13 @@ export class AiCommandsService {
     const width = header + ruler.width / ratio;
     const rulerHeight = ruler.height / ratio;
     const heights = rows.map((r) => r.offsetHeight);
+    // the note editor, when open, below the tracks
+    const editor = document.querySelector<HTMLCanvasElement>('app-drum-editor canvas');
+    const editorWidth = editor ? editor.width / ratio : 0;
+    const editorHeight = editor ? editor.height / ratio : 0;
     const canvas = document.createElement('canvas');
-    canvas.width = Math.round(width);
-    canvas.height = Math.round(rulerHeight + heights.reduce((a, b) => a + b, 0));
+    canvas.width = Math.round(Math.max(width, editorWidth));
+    canvas.height = Math.round(rulerHeight + heights.reduce((a, b) => a + b, 0) + editorHeight);
     const ctx = canvas.getContext('2d')!;
     const style = getComputedStyle(document.body);
     ctx.fillStyle = style.backgroundColor || '#fff';
@@ -1153,10 +1166,11 @@ export class AiCommandsService {
       ctx.stroke();
       y += heights[i];
     });
+    if (editor) ctx.drawImage(editor, 0, y, editorWidth, editorHeight);
     const playhead = this.timeline.timeToX(this.playback.position());
     if (playhead >= 0 && playhead <= width - header) {
       ctx.fillStyle = 'red';
-      ctx.fillRect(header + playhead, 0, 1, canvas.height);
+      ctx.fillRect(header + playhead, 0, 1, y);
     }
     const visible = `${round(this.timeline.scroll())}–${round(this.timeline.xToTime(this.timeline.viewWidth()))} s`;
     return { image: canvas.toDataURL('image/png').split(',')[1], text: `Visible time: ${visible}; playhead ${round(this.playback.position())} s` };

@@ -25,7 +25,13 @@ const HH_OPEN = 46;
 export const GRID_LEGEND = '. or - nothing · x hit (vel 96) · X accent (120) · > soft (64) · g ghost note (40) · o / O open hi-hat on the hh row';
 
 /** Order of the rows (drum notation from the bottom up); the other pieces follow by note number. */
-const ROW_ORDER = [36, 35, 38, 40, 37, 41, 43, 45, 47, 48, 50, 42, 44, 51, 53, 59, 49, 57, 55, 52];
+const ROW_ORDER = [36, 35, 38, 40, 37, 41, 43, 45, 47, 48, 50, 42, 44, 46, 51, 53, 59, 49, 57, 55, 52];
+
+/** Place of a note among the rows (smaller first). */
+export function rowOrder(note: number): number {
+  const i = ROW_ORDER.indexOf(note);
+  return i < 0 ? ROW_ORDER.length + note : i;
+}
 
 /** Name of the row of a note in a kit (`n<number>` for the notes without a name). */
 export const rowName = (kit: DrumKit, note: number) => kit.notes[note]?.name ?? `n${note}`;
@@ -50,6 +56,9 @@ const fits = (beat: number, resolution: number) => {
   const step = beat * stepsPerBeat(resolution);
   return Math.abs(step - Math.round(step)) < 1e-6;
 };
+
+/** The first resolution of `AUTO_RESOLUTIONS` holding every note (16 when none does). */
+export const autoResolution = (notes: readonly MidiNote[]) => AUTO_RESOLUTIONS.find((r) => notes.every((n) => fits(n.beat, r))) ?? 16;
 
 const round = (value: number) => Math.round(value * 1000) / 1000;
 
@@ -92,7 +101,7 @@ export const notesIn =(clip: MidiClip, from: number, to: number) =>
  */
 export function formatPattern(clip: MidiClip, kit: DrumKit, from: number, to: number, resolution?: number, barsPerLine = 4): string {
   const notes = notesIn(clip, from, to);
-  if (resolution === undefined) resolution = AUTO_RESOLUTIONS.find((r) => notes.every((n) => fits(n.beat, r))) ?? 16;
+  resolution ??= autoResolution(notes);
   checkResolution(resolution);
   const perBeat = stepsPerBeat(resolution);
   const perBar = clip.beatsPerBar * perBeat;
@@ -115,11 +124,7 @@ export function formatPattern(clip: MidiClip, kit: DrumKit, from: number, to: nu
   // an empty clip shows the usual rows to fill
   if (!rows.size) for (const note of [36, 38, HH]) if (kit.notes[note]) rows.set(note, Array<string>((to - from) * perBar).fill('.'));
 
-  const order = (note: number) => {
-    const i = ROW_ORDER.indexOf(note);
-    return i < 0 ? ROW_ORDER.length + note : i;
-  };
-  const sorted = [...rows.keys()].sort((a, b) => order(a) - order(b));
+  const sorted = [...rows.keys()].sort((a, b) => rowOrder(a) - rowOrder(b));
   const width = Math.max(4, ...sorted.map((n) => rowName(kit, n).length)) + 2;
 
   const details = [`${clip.bpm} BPM`, `${clip.beatsPerBar}/4`, to - from > 1 ? `bars ${from + 1}-${to}` : `bar ${to}`,`resolution ${resolution}`];

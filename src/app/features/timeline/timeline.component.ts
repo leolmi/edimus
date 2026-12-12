@@ -47,11 +47,14 @@ import {
   fileName,
   isMidiClip,
   isMidiTrack,
+  midiClipLength,
   toSource,
   trackPan,
   trackVolume,
 } from '../../core/montage/montage.model';
 import { MontageService } from '../../core/montage/montage.service';
+import { barLength, newMidiClip } from '../../core/montage/midi';
+import { DEFAULT_DRUM_KIT } from '../../core/instruments/kit';
 import { TrackInputService } from '../../core/audio/track-input';
 import { MIN_TRACK_HEIGHT, SettingsService } from '../../core/settings.service';
 import { snapToBeats } from '../../core/timeline/beat-snap';
@@ -768,6 +771,14 @@ export class TimelineComponent {
 
   /** Double click on a clip: speed and pitch dialog; on an envelope bend handle: straight segment. */
   protected onLaneDoubleClick(event: MouseEvent, lane: TrackLaneComponent): void {
+    // MIDI track: a clip opens in the note editor (read only while locked), an empty spot gets a new clip
+    if (isMidiTrack(lane.track()) && !this.timeline.envelopeMode()) {
+      const x = event.clientX - this.lanes().nativeElement.getBoundingClientRect().left;
+      const hit = lane.clipAt(x);
+      if (hit) this.timeline.midiEditorClipId.set(hit.clip.id);
+      else if (!this.montages.locked()) this.addMidiClip(lane.track(), this.timeline.xToTime(x));
+      return;
+    }
     if (this.montages.locked()) return;
     if (this.timeline.envelopeMode()) {
       const y = event.clientY - (event.currentTarget as HTMLElement).getBoundingClientRect().top;
@@ -848,6 +859,40 @@ export class TimelineComponent {
     let n = 1;
     while (names.has(this.i18n.t('track.newName', { n }))) n++;
     this.montages.addTrack(this.i18n.t('track.newName', { n }));
+  }
+
+  /** Adds a drum track with an empty clip of 4 bars at the start, open in the note editor. */
+  protected addDrumTrack(): void {
+    const clip = newMidiClip(0, 120, 4);
+    this.montages.addMidiTrack(this.i18n.t('midi.drums'), { type: 'drums', kit: DEFAULT_DRUM_KIT }, [clip]);
+    this.timeline.midiEditorClipId.set(clip.id);
+  }
+
+  /**
+   * Adds an empty clip of 4 bars to a MIDI track where it was double-clicked: on the bar grid of the clip of
+   * the track before it, with its tempo and meter (else 120 BPM, 4/4), and shortened not to run into the next one.
+   */
+  private addMidiClip(track: Track, time: number): void {
+    const clips = track.clips.filter(isMidiClip).sort((a, b) => a.start - b.start);
+    const before = clips.filter((c) => c.start <= time).at(-1) ?? clips[0];
+    let start = Math.max(0, time);
+    let clip = newMidiClip(start, before?.bpm ?? 120, 4, before?.beatsPerBar);
+    if (before) {
+      const bar = barLength(before);
+      start = before.start + Math.round((time - before.start) / bar) * bar;
+      // not over the clip it was clicked after
+      start = Math.max(start, time >= before.start ? before.start + midiClipLength(before) : 0, 0);
+      clip = { ...clip, start };
+    }
+    const next = clips.find((c) => c.start > start + 1e-6);
+    if (next) {
+      const bars = Math.floor((next.start - start) / barLength(clip) + 1e-6);
+      if (bars < 1) return;
+      clip = { ...clip, bars: Math.min(clip.bars, bars) };
+    }
+    this.montages.updateTrack(track.id, (t) => ({ ...t, clips: [...t.clips, clip] }));
+    this.timeline.selectClip(clip.id);
+    this.timeline.midiEditorClipId.set(clip.id);
   }
 
   /** What the track in recording mode is doing, with the length of the take while recording. */

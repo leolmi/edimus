@@ -13,7 +13,7 @@ e vanno lette prima di toccare l'area corrispondente:
 | [docs/data-model.md](docs/data-model.md) | montaggio, sorgenti, clip, tracce, inviluppo, tempo: campi, unità, invarianti, formato file |
 | [docs/timeline.md](docs/timeline.md) | vista multitraccia: disegno su canvas, gesti, scorciatoie, griglia delle battute e marcatura |
 | [docs/effects.md](docs/effects.md) | effetti di traccia: pannello, controlli, elenco degli effetti con parametri e preset (va aggiornato con `EFFECTS`) |
-| [docs/instruments.md](docs/instruments.md) | tracce MIDI e strumenti virtuali (in sviluppo: fatti modello, kit, riproduzione e strumenti MCP; manca l'interfaccia per comporre): modello, kit di campioni, griglia e strumenti MCP |
+| [docs/instruments.md](docs/instruments.md) | tracce MIDI e strumenti virtuali (fatti modello, kit, riproduzione, strumenti MCP ed editor delle note; mancano import/export `.mid` e altri strumenti): modello, kit di campioni, griglia, strumenti MCP, interfaccia |
 | [mcp/README.md](mcp/README.md) | server MCP che permette a un'AI di pilotare l'app aperta |
 | [WISHLIST.md](WISHLIST.md) | idee valutate e rimandate (non implementarle senza richiesta) |
 
@@ -39,6 +39,7 @@ e vanno lette prima di toccare l'area corrispondente:
 | `npm run mcp:build` | `mcp/dist/edimus-mcp.exe`: server MCP come eseguibile autonomo (Node SEA) |
 | `npm run licenses` | rigenera `public/licenses.json` e `THIRD_PARTY_LICENSES.md` |
 | `npm run mcp:test` | collaudo del server MCP (con l'app aperta) |
+| `npm run mcp:test:midi` | collaudo degli strumenti MIDI (traccia, clip, pattern di batteria, export) con l'app aperta |
 
 ffmpeg non è nel repository: va messo in `tools/ffmpeg/bin/` (vedi README). yt-dlp (import da
 link) lo scarica l'app su richiesta in `tools/yt-dlp/` (dai sorgenti) o nella sua cartella.
@@ -68,7 +69,7 @@ src/app/
     ai/                 bridge WebSocket verso mcp/server.mjs ed esecuzione dei comandi
     i18n/               it.ts / en.ts + pipe `t`
     settings, theme-colors, instance, drop-target, ...
-  features/             componenti UI: timeline (lane, ruler, clip-bar, dialoghi, pannello "Segna gli 1"), track-panel (pannello laterale della traccia: schede Info ed Effetti), effects (scheda degli effetti), export, rename, settings,
+  features/             componenti UI: timeline (lane, ruler, clip-bar, dialoghi, pannello "Segna gli 1"), track-panel (pannello laterale della traccia: schede Info ed Effetti), effects (scheda degli effetti), midi-editor (editor delle note della batteria, sotto le tracce), export, rename, settings,
                         help (Aiuto: guida, come fare, assistente AI, info e licenze)
   shared/               componenti riusabili (scale-slider; controls/: manopola, fader, interruttore, selettore, indicatore)
 src/platform/           implementazioni delle porte: neutralino/ (ffmpeg, dialoghi, drop, reveal);

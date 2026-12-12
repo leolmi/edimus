@@ -59,6 +59,8 @@ export class TimelineService {
   readonly beatGrid = signal(false);
   /** When on, pointer gestures on the lanes edit the volume envelopes. */
   readonly envelopeMode = signal(false);
+  /** MIDI clip open in the note editor (panel under the tracks), null when closed. */
+  readonly midiEditorClipId = signal<string | null>(null);
   /** Selected time range (seconds), across all the tracks. */
   readonly range = signal<{ start: number; end: number } | null>(null);
 

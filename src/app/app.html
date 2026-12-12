@@ -223,6 +223,9 @@
       <app-track-panel />
     }
   </div>
+  @if (timeline.midiEditorClipId()) {
+    <app-drum-editor />
+  }
   @if (!montages.isEmpty()) {
     <!-- always present (fixed height): selecting a clip does not move the tracks -->
     <app-clip-bar />

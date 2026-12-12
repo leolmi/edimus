@@ -63,7 +63,7 @@
                 (keydown.enter)="edits.showPanel(track.id, 'info')"
               >
                 <mat-icon [style.color]="source?.status === 'error' ? null : colorOf(track)">{{
-                  source?.status === 'error' ? 'error' : 'audio_file'
+                  source?.status === 'error' ? 'error' : track.kind === 'midi' ? 'music_note' : 'audio_file'
                 }}</mat-icon>
                 <!-- the whole name in a tooltip, only when it is cut (checked as the pointer enters, before the tooltip opens) -->
                 <span
@@ -97,7 +97,7 @@
             <!-- the details of the files are on the clips (tooltip of their name) and in the track details -->
             @if (!track.clips.length) {
               <span class="info">{{
-                (recorder.available ? 'track.empty' : 'track.emptyNoRecord') | t
+                (track.kind === 'midi' ? 'track.emptyMidi' : recorder.available ? 'track.empty' : 'track.emptyNoRecord') | t
               }}</span>
             } @else if (source?.status === 'probing') {
               <span class="info">{{ 'source.probing' | t }}</span>
@@ -251,9 +251,17 @@
   <!-- empty strips: dropping audio files here adds them as new tracks -->
   <div class="slots" data-drop-track="new">
     <div class="slots-header">
-      <button mat-icon-button class="add-track" [disabled]="edits.locked()" (click)="addTrack()" [matTooltip]="'track.add' | t">
+      <button mat-icon-button class="add-track" [disabled]="edits.locked()" [matMenuTriggerFor]="addTrackMenu" [matTooltip]="'track.addMenu' | t">
         <mat-icon>add</mat-icon>
       </button>
+      <mat-menu #addTrackMenu="matMenu">
+        <button mat-menu-item (click)="addTrack()" [matTooltip]="'track.add' | t" matTooltipPosition="right">
+          <mat-icon>audio_file</mat-icon>{{ 'track.addAudio' | t }}
+        </button>
+        <button mat-menu-item (click)="addDrumTrack()">
+          <mat-icon>music_note</mat-icon>{{ 'track.addMidi' | t }}
+        </button>
+      </mat-menu>
     </div>
     <div
       class="slots-lane"
@@ -373,7 +381,11 @@
       }
       <!-- a MIDI clip has no source: no tempo of a file, speed, envelope nor file -->
       @let midi = clip.track.kind === 'midi';
-      @if (!midi) {
+      @if (midi) {
+        <button mat-menu-item (click)="timeline.midiEditorClipId.set(clip.clipId)">
+          <mat-icon>edit_note</mat-icon>{{ 'midiEditor.open' | t }}
+        </button>
+      } @else {
         <button mat-menu-item [disabled]="locked" (click)="edits.editTempo(clip.clipId)">
           <mat-icon>music_note</mat-icon>{{ 'clipMenu.tempo' | t }}
         </button>

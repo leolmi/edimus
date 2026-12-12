@@ -546,6 +546,14 @@ appTool(
     repeat: z.number().int().min(1).max(500).optional(),
   },
 );
+appTool(
+  'show_note_editor',
+  'Show note editor',
+  'Opens a MIDI clip in the note editor under the tracks (one row per piece, the hits on a grid), so the user sees and edits by hand ' +
+    'what was written; the timeline shows the clip. Without clipId closes the editor. Only shows: nothing changes in the montage.',
+  { clipId: z.string().optional().describe('MIDI clip to show; omit to close the editor') },
+  { readOnlyHint: true },
+);
 
 // --- volume ----------------------------------------------------------------------------------
 const pointSchema = z.object({

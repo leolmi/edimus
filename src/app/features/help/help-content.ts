@@ -220,10 +220,12 @@ const IT: HelpContent = {
         {
           title: 'Tracce MIDI (batteria)',
           text: [
-            'Una traccia MIDI non contiene audio ma le note suonate da uno strumento virtuale, per ora la batteria (kit Virtuosity Drums). Le note si salvano nel montaggio e l’app le suona: nessun file audio, tutto resta modificabile. Si compongono a parole con l’assistente AI.',
+            'Una traccia MIDI non contiene audio ma le note suonate da uno strumento virtuale, per ora la batteria (kit Virtuosity Drums). Le note si salvano nel montaggio e l’app le suona: nessun file audio, tutto resta modificabile. Si compongono a parole con l’assistente AI o a mano nell’editor delle note.',
             'Ogni clip MIDI ha un suo tempo (BPM), un metro e una lunghezza in battute, scritti in basso; i segni nella clip sono le note, più in alto i pezzi più acuti (cassa in basso, piatti e percussioni in alto), più marcati i colpi più forti.',
             'Una clip MIDI si sposta come una clip audio, ma solo tra tracce MIDI; divisione, trim, crop ed eliminazione di un intervallo tagliano sempre sulla battuta più vicina. Volume, pan, effetti, muto e solo valgono come per le altre tracce, e l’export la include.',
             'Allinea il tempo accetta anche le clip MIDI: come riferimento le clip audio raggiungono il loro tempo, come destinazione cambia solo il BPM della clip (le note seguono) e, con le battute allineate, l’inizio va sull’1 più vicino.',
+            'Una traccia di batteria si aggiunge con il pulsante + sotto le tracce (Batteria): nasce con una clip vuota di 4 battute. Un doppio clic in un punto vuoto della traccia crea un’altra clip, sulla griglia delle battute di quella prima e con il suo tempo.',
+            'Editor delle note: doppio clic su una clip MIDI (o Modifica le note… nel suo menu) la apre sotto le tracce, una riga per pezzo e una cella per suddivisione. Clic su una cella vuota: un colpo (con Maiusc un accento, con Alt una ghost note; trascinando se ne mettono altri sulla stessa riga); clic su un colpo: lo toglie; trascinando in verticale o con la rotella su un colpo se ne cambia la velocity (l’altezza del blocco). Clic sul nome di un pezzo per ascoltarlo, sui numeri delle battute per spostarci il cursore; Ctrl+rotella cambia lo zoom, il menu Griglia la suddivisione (terzine comprese), il pulsante accanto mostra tutti i pezzi del kit.',
           ],
         },
         {
@@ -596,6 +598,14 @@ const IT: HelpContent = {
       ],
       note: 'L’assistente crea una traccia MIDI e scrive le note in una griglia testuale: tutto resta modificabile e annullabile come le altre modifiche.',
     },
+    {
+      title: 'Scrivere una batteria a mano',
+      steps: [
+        'Premi + sotto le tracce e scegli Batteria: si apre l’editor delle note su una clip di 4 battute.',
+        'Clicca le celle per mettere i colpi (Maiusc: accento, Alt: ghost note) e ascolta con Play; clicca un colpo per toglierlo, trascinalo in su o in giù per cambiarne la forza.',
+        'Allunga la clip trascinandone il bordo destro sulla timeline (a battute intere) e regola il tempo con Allinea il tempo.',
+      ],
+    },
   ],
 };
 
@@ -783,10 +793,12 @@ const EN: HelpContent = {
         {
           title: 'MIDI tracks (drums)',
           text: [
-            'A MIDI track holds no audio but the notes played by a virtual instrument, for now the drums (Virtuosity Drums kit). The notes are saved in the montage and the app plays them: no audio file, everything stays editable. They are composed in words with the AI assistant.',
+            'A MIDI track holds no audio but the notes played by a virtual instrument, for now the drums (Virtuosity Drums kit). The notes are saved in the montage and the app plays them: no audio file, everything stays editable. They are composed in words with the AI assistant or by hand in the note editor.',
             'Each MIDI clip has its own tempo (BPM), meter and length in bars, written at the bottom; the marks in the clip are the notes, higher pieces higher (kick at the bottom, cymbals and percussion on top), louder hits stronger.',
             'A MIDI clip moves like an audio clip, but only between MIDI tracks; split, trim, crop and delete of a range always cut on the nearest bar line. Volume, pan, effects, mute and solo work as for the other tracks, and the export includes it.',
             'Align tempo also takes MIDI clips: as the reference, the audio clips reach their tempo; as a target, only the BPM of the clip changes (the notes follow) and, with the bars aligned, its start goes to the nearest downbeat.',
+            'A drum track is added with the + button under the tracks (Drums): it starts with an empty clip of 4 bars. A double click on an empty spot of the track creates another clip, on the bar grid of the clip before it and with its tempo.',
+            'Note editor: a double click on a MIDI clip (or Edit notes… in its menu) opens it under the tracks, one row per piece and one cell per step. Click an empty cell: a hit (with Shift an accent, with Alt a ghost note; dragging puts more on the same row); click a hit: it goes away; dragging up or down or the wheel on a hit changes its velocity (the height of the block). Click the name of a piece to hear it, the bar numbers to move the playhead there; Ctrl+wheel zooms, the Grid menu sets the subdivision (triplets included), the button beside it shows all the pieces of the kit.',
           ],
         },
         {
@@ -1153,6 +1165,14 @@ const EN: HelpContent = {
         'Listen and ask for changes in words: “a more syncopated kick in bar 3”, “open hi-hat before the chorus”, “a bit of swing”.',
       ],
       note: 'The assistant creates a MIDI track and writes the notes in a text grid: everything stays editable and undoable like the other edits.',
+    },
+    {
+      title: 'Write drums by hand',
+      steps: [
+        'Press + under the tracks and choose Drums: the note editor opens on a clip of 4 bars.',
+        'Click the cells to put the hits (Shift: accent, Alt: ghost note) and listen with Play; click a hit to remove it, drag it up or down to change its strength.',
+        'Make the clip longer by dragging its right edge on the timeline (whole bars) and set its tempo with Align tempo.',
+      ],
     },
   ],
 };

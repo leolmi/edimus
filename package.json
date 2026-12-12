@@ -13,6 +13,7 @@
     "package": "npm run build && npm run mcp:build && node scripts/package.mjs",
     "mcp:install": "npm --prefix mcp install",
     "mcp:test": "node mcp/test-client.mjs",
+    "mcp:test:midi": "node mcp/test-midi.mjs",
     "mcp:build": "npm --prefix mcp run build",
     "release": "node scripts/release.mjs"
   },

@@ -24,6 +24,7 @@ import { UpdateService } from './core/update.service';
 import { ClipBarComponent } from './features/timeline/clip-bar.component';
 import { TrackPanelComponent } from './features/track-panel/track-panel.component';
 import { BarMarkingPanelComponent } from './features/timeline/bar-marking-panel.component';
+import { DrumEditorComponent } from './features/midi-editor/drum-editor.component';
 import { HelpDialogComponent, HelpTab } from './features/help/help-dialog.component';
 import { SettingsDialogComponent } from './features/settings/settings-dialog.component';
 import { TimelineComponent } from './features/timeline/timeline.component';
@@ -51,6 +52,7 @@ const LISTENING_KEYS = new Set(['Space', 'Home', 'End', 'Backspace', 'KeyB', 'Es
     ClipBarComponent,
     TrackPanelComponent,
     BarMarkingPanelComponent,
+    DrumEditorComponent,
   ],
   templateUrl: './app.html',
   styleUrl: './app.scss',

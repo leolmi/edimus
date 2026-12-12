@@ -4,8 +4,8 @@ Obiettivo: generare tracce suonate da strumenti virtuali, a partire dalla batter
 soprattutto a parole tramite un'AI collegata con MCP. Basso e altri strumenti verranno dopo,
 sullo stesso modello.
 
-Stato: fasi 2 e 3 fatte (modello, kit, riproduzione ed export, clip sulla timeline, strumenti
-MCP e guida); da fare l'interfaccia per comporre (fase 4).
+Stato: fasi 2–4 fatte (modello, kit, riproduzione ed export, clip sulla timeline, strumenti
+MCP e guida, traccia di batteria dal "+" ed editor delle note); da fare la fase 5.
 
 ## Principi
 
@@ -214,6 +214,7 @@ hh:     x>x> x>x> x>x> x>x> | x>x> x>x> x>x> x>o.
 | `set_midi_clip` | con `trackId` crea una clip vuota (di default dopo l'ultima della traccia, con il suo tempo e metro, altrimenti 120 BPM 4/4; 4 battute); con `clipId` cambia inizio, tempo, metro, battute, swing, humanize (le note restano nei loro battiti) |
 | `get_pattern` | schema di una clip in griglia (tutte le battute o `fromBar`..`toBar`; risoluzione a scelta) o in eventi |
 | `set_pattern` | scrive uno schema in griglia o in eventi (vedi *Scrittura*); `replace`, `overwrite` o `merge`, `repeat` |
+| `show_note_editor` | apre una clip nell'editor delle note (senza `clipId` lo chiude) e la mostra sulla timeline; non modifica nulla, permesso anche a montaggio bloccato |
 | `get_state` | come oggi, con tipo della traccia, strumento e clip MIDI (inizio e fine in secondi e battute) |
 | `play` | già esiste; l'AI fa ascoltare un passaggio all'utente, che giudica e corregge |
 
@@ -221,12 +222,40 @@ Le operazioni su clip (`move_clip`, `split`, `delete_clip`, `lock_clip`, `set_tr
 valgono anche per le clip MIDI. La guida `mcp/guide.mjs` spiega la griglia e come tradurre
 richieste musicali (sincopi, ghost note, fill, swing) in modifiche.
 
-## Interfaccia (dopo l'MCP)
+## Interfaccia
 
-1. **Traccia MIDI sulla timeline**: clip con i colpi disegnati come piccoli segni per strumento;
-   `+` sotto le tracce con il menu Audio / MIDI.
-2. **Editor a griglia**: righe per strumento, celle per suddivisione, clic per mettere o togliere
-   un colpo, rotella o trascinamento per la velocity.
+- **Nuova traccia**: il `+` sotto le tracce apre il menu *Traccia audio* / *Batteria (traccia
+  MIDI)*. La batteria nasce con una clip vuota di 4 battute a 120 BPM in 0, aperta nell'editor.
+- **Nuova clip**: doppio clic in un punto vuoto di una traccia MIDI. La clip (4 battute, meno se
+  la successiva è più vicina) prende tempo e metro della clip che la precede (o della prima) e
+  parte sulla sua griglia delle battute, mai sopra di essa; senza clip, 120 BPM 4/4 dove si è
+  cliccato.
+- **Editor delle note** (`features/midi-editor/drum-editor.component.ts`): pannello sotto le
+  tracce, aperto con doppio clic su una clip MIDI, con *Modifica le note…* nel suo menu o da
+  `show_note_editor`; segue la clip (`TimelineService.midiEditorClipId`) e si chiude quando
+  sparisce. Un solo canvas sticky dentro un'area a scorrimento: nomi dei pezzi a sinistra,
+  numeri delle battute in alto, una cella per passo.
+  - Righe: cassa, rullante e charleston sempre, poi i pezzi usati (gli alias sulla riga del loro
+    pezzo), dal basso nell'ordine della notazione (`rowOrder`); un pulsante mostra tutti i pezzi
+    del kit. Una riga svuotata resta finché l'editor mostra la stessa clip. Nomi tradotti
+    (`drum.<nome>` in i18n, altrimenti il nome breve).
+  - Griglia: semiminime, crome, terzine di crome, semicrome, terzine di semicrome, biscrome;
+    di default la prima tra 16, 12 e 24 che contiene tutte le note (`autoResolution`). Le note
+    fuori griglia sono un segno sottile nella loro posizione esatta.
+  - Colpi: blocchi alti e marcati secondo la velocity. Clic su una cella vuota = colpo a 96
+    (Maiusc 120, Alt 40, come i simboli della griglia testuale), trascinando se ne aggiungono
+    altri sulla stessa riga; clic su un colpo = lo toglie; trascinamento verticale (½ di velocity
+    per px) o rotella (±6) su un colpo = velocity. Ogni gesto è un solo passo di annulla
+    (`preview` + `commit`; la rotella si chiude dopo 0,6 s di pausa). Operazione pura:
+    `setHit` in `midi.ts`.
+  - Clic sul nome di un pezzo = lo si ascolta (`PlaybackService.audition`: il campione da
+    solo, senza effetti, al volume d'ascolto); un colpo messo si sente anche a riproduzione ferma.
+    Clic sui numeri delle battute = cursore lì. Ctrl+rotella = zoom orizzontale. Il cursore di
+    riproduzione attraversa la griglia. Il bordo superiore cambia l'altezza (doppio clic: torna
+    a quella di default).
+  - Montaggio bloccato: solo lettura (ascolto e cursore funzionano). Clip bloccata: le note si
+    modificano, come per l'MCP.
+- `snapshot` dell'MCP include l'editor, se aperto, sotto le tracce.
 
 ## Fasi
 
@@ -235,7 +264,7 @@ richieste musicali (sincopi, ghost note, fill, swing) in modifiche.
    come blocchi (con un segno per nota: più in alto le note più alte, più marcati i colpi più
    forti; griglia delle battute della clip). ✔
 3. Strumenti MCP e guida: da qui si compone a parole. ✔
-4. Disegno dei colpi e editor a griglia.
+4. Traccia di batteria dal "+", clip con doppio clic ed editor delle note. ✔
 5. Import/export `.mid`, basso e altri strumenti (`Instrument.type` nuovi, note con `len`).
 
 ## Tempo e allineamento

@@ -1,0 +1,106 @@
+// End-to-end check of the MIDI tools against a running edimus: `node test-midi.mjs [--instance id]`.
+// Composes a short drum part in words, reads it back and plays it.
+import { Client } from '@modelcontextprotocol/sdk/client/index.js';
+import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const here = dirname(fileURLToPath(import.meta.url));
+// output in the temp folder: samples/ is not in the repository
+const samples = join(tmpdir(), 'edimus-test').replaceAll('\\', '/');
+mkdirSync(samples, { recursive: true });
+const client = new Client({ name: 'edimus-test-midi', version: '0.1.0' });
+await client.connect(new StdioClientTransport({ command: process.execPath, args: [join(here, 'server.mjs')], stderr: 'inherit' }));
+
+let failures = 0;
+const callTool = async (name, args = {}, expectError = false) => {
+  const result = await client.callTool({ name, arguments: args });
+  const text = result.content.filter((c) => c.type === 'text').map((c) => c.text).join('\n');
+  const bad = !!result.isError !== expectError;
+  if (bad) failures++;
+  console.log(`\n### ${name}${result.isError ? ' (ERROR)' : ''}${bad ? ' <-- UNEXPECTED' : ''}\n${text.length > 2000 ? text.slice(0, 2000) + ' â€¦' : text}`);
+  try {
+    return JSON.parse(text);
+  } catch {
+    return text;
+  }
+};
+const check = (label, ok) => {
+  if (!ok) failures++;
+  console.log(`${ok ? 'ok  ' : 'FAIL'} ${label}`);
+};
+
+let instances;
+for (let i = 0; i < 20; i++) {
+  instances = JSON.parse((await client.callTool({ name: 'list_instances', arguments: {} })).content[0].text);
+  if (instances.instances.length) break;
+  await new Promise((r) => setTimeout(r, 1000));
+}
+console.log('instances:', JSON.stringify(instances));
+if (process.argv.includes('--instance')) await callTool('select_instance', { instance: process.argv[process.argv.indexOf('--instance') + 1] });
+
+await callTool('new_montage', { discard: true });
+await callTool('list_instruments');
+const track = await callTool('add_midi_track', {});
+const trackId = track.trackId ?? track.track?.id ?? track.id;
+check('add_midi_track returns the track id', typeof trackId === 'string');
+
+const clip = await callTool('set_midi_clip', { trackId, bpm: 100, bars: 4 });
+const clipId = clip.clipId ?? clip.clip?.id ?? clip.id;
+check('set_midi_clip returns the clip id', typeof clipId === 'string');
+
+// basic rock beat, repeated over 4 bars
+const beat = await callTool('set_pattern', {
+  clipId,
+  pattern: ['kick:  x... .... x.x. ....', 'snare: .... x... .... x..g', 'hh:    x.x. x.x. x.x. x.xO'].join('\n'),
+  repeat: 4,
+});
+check('set_pattern returns the grid read back', JSON.stringify(beat).includes('kick'));
+
+// crash on the first downbeat, fill in the last bar by events
+await callTool('set_pattern', { clipId, events: [{ bar: 1, beat: 1, note: 'crash', vel: 120 }], mode: 'merge' });
+await callTool('set_pattern', {
+  clipId,
+  events: [3, 3.25, 3.5, 3.75, 4, 4.25, 4.5].map((b, i) => ({ bar: 4, beat: b, note: i < 4 ? 'snare' : 'tomhi', vel: 70 + i * 8 })),
+  fromBar: 4,
+  toBar: 4,
+});
+const grid = await callTool('get_pattern', { clipId });
+check('crash in bar 1', String(grid.grid ?? grid).includes('crash'));
+await callTool('get_pattern', { clipId, fromBar: 4, format: 'events' });
+
+// swing and triplets
+await callTool('set_midi_clip', { clipId, swing: 0.5, humanize: 0.3 });
+await callTool('get_pattern', { clipId, fromBar: 1, toBar: 1, resolution: 12 });
+
+// grow by repeat past the end, then shrink
+await callTool('set_pattern', { clipId, pattern: 'kick: x... x... x... x...', fromBar: 5, repeat: 2 });
+let state = await callTool('get_state');
+const midiTrack = state.tracks?.find((t) => t.id === trackId);
+check('clip grew to 6 bars', JSON.stringify(midiTrack ?? {}).includes('"bars":6'));
+await callTool('set_midi_clip', { clipId, bars: 4 });
+
+// errors
+await callTool('set_pattern', { clipId, pattern: 'cowbellz: x...' }, true);
+await callTool('set_midi_clip', { clipId: 'nope', bars: 2 }, true);
+
+// cut on a bar line and undo
+await callTool('split', { time: 2 * (60 / 100) * 4 + 0.3, clipIds: [clipId] });
+await callTool('undo');
+
+// the note editor open on the clip, in the snapshot
+await callTool('show_note_editor', { clipId });
+await new Promise((r) => setTimeout(r, 500));
+const snap = await client.callTool({ name: 'snapshot', arguments: {} });
+const image = snap.content.find((c) => c.type === 'image');
+check('snapshot with the editor', !!image);
+if (image) writeFileSync(join(samples, 'mcp-midi-snapshot.png'), Buffer.from(image.data, 'base64'));
+await callTool('save', { path: `${samples}/mcp-midi-test.edimus`, overwrite: true });
+await callTool('export', { path: `${samples}/mcp-midi-test.mp3`, format: 'mp3', overwrite: true });
+await callTool('play', { from: 0, to: 4 });
+
+console.log(`\n${failures ? `${failures} FAILURE(S)` : 'all checks passed'}`);
+await client.close();
+process.exit(failures ? 1 : 0);

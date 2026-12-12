@@ -1,5 +1,5 @@
 import type { Tempo } from '../audio/tempo';
-import { Clip, MidiClip, MidiNote, TrackClip, beatLength, isMidiClip, midiClipLength } from './montage.model';
+import { Clip, MidiClip, MidiNote, Montage, TrackClip, beatLength, isMidiClip, midiClipLength } from './montage.model';
 
 /** Limits of the tempo of a MIDI clip (BPM). */
 export const MIN_MIDI_BPM = 20;
@@ -131,6 +131,35 @@ export function splitMidiClip(clip: MidiClip, time: number): [MidiClip, MidiClip
   const at = nearestBar(clip, time);
   if (at <= 0 || at >= clip.bars) return null;
   return [bars(clip, 0, at)!, bars(clip, at, clip.bars)!];
+}
+
+/** An empty MIDI clip. */
+export const newMidiClip = (start: number, bpm: number, bars: number, beatsPerBar = 4): MidiClip => ({
+  kind: 'midi',
+  id: crypto.randomUUID(),
+  start,
+  bpm,
+  beatsPerBar,
+  bars,
+  notes: [],
+});
+
+/** The montage with a MIDI clip replaced by `clip` (same id). */
+export function withMidiClip(montage: Montage, clip: MidiClip): Montage {
+  return {
+    ...montage,
+    tracks: montage.tracks.map((t) => (t.clips.some((c) => c.id === clip.id) ? { ...t, clips: t.clips.map((c) => (c.id === clip.id ? clip : c)) } : t)),
+  };
+}
+
+/**
+ * Sets the hit of a row of a drum editor on a beat: the notes of the row (`rowNotes`: the piece and
+ * the notes playing it) on that beat go away, then `note` goes there with `vel` (null: none).
+ */
+export function setHit(clip: MidiClip, beat: number, rowNotes: readonly number[], note: number, vel: number | null): MidiClip {
+  const kept = clip.notes.filter((n) => !(rowNotes.includes(n.note) && Math.abs(n.beat - beat) < 1e-6));
+  const notes = vel === null ? kept : [...kept, { beat, note, vel: Math.round(clamp(vel, 1, 127)) }];
+  return { ...clip, notes: normalizeNotes(notes, clipBeats(clip)) };
 }
 
 /** A hit of a MIDI clip as played: timeline time and velocity after swing and humanize. */
