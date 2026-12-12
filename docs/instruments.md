@@ -4,8 +4,8 @@ Obiettivo: generare tracce suonate da strumenti virtuali, a partire dalla batter
 soprattutto a parole tramite un'AI collegata con MCP. Basso e altri strumenti verranno dopo,
 sullo stesso modello.
 
-Stato: fase 2 fatta (modello, kit, riproduzione ed export, clip sulla timeline); da fare gli
-strumenti MCP (fase 3) e l'interfaccia per comporre (fase 4).
+Stato: fasi 2 e 3 fatte (modello, kit, riproduzione ed export, clip sulla timeline, strumenti
+MCP e guida); da fare l'interfaccia per comporre (fase 4).
 
 ## Principi
 
@@ -162,31 +162,58 @@ node scripts/build-drumkit.mjs <cartella Virtuosity_Drums> [--room 0.3] [--bitra
 ## Notazione a griglia (MCP)
 
 L'AI legge e scrive gli schemi in una griglia testuale: una riga per strumento, un carattere per
-suddivisione, gruppi separati da spazi per movimento.
+suddivisione, gruppi separati da spazi per movimento (codice in `core/instruments/drum-grid.ts`:
+`formatPattern`, `parsePattern`, `repeatPattern`, `applyPattern`).
 
 ```
-clip c1 · 96 BPM · 4/4 · battute 1-2 · risoluzione 16
+# clip 3f2a… · 96 BPM · 4/4 · bars 1-2 · resolution 16
 kick:   x... ..x. x... .x.. | x... ..x. x.x. ....
 snare:  .... X..g .g.. X... | .... X..g .g.. X.gg
 hh:     x>x> x>x> x>x> x>x> | x>x> x>x> x>x> x>o.
+# . or - nothing · x hit (vel 96) · X accent (120) · > soft (64) · g ghost note (40) · o / O open hi-hat on the hh row
 ```
 
-- Simboli: `.` niente, `x` colpo normale (vel 96), `X` accento (vel 120), `>` colpo leggero
-  (vel 64), `g` ghost note (vel 40), `o` sulla riga `hh` = charleston aperto.
-- `|` separa le battute; le battute sono numerate da 1, come le dice un musicista.
-- Risoluzione 16 di default; 12 e 24 per le terzine. Un colpo fuori griglia viene segnalato e
-  mostrato con la sua posizione esatta in un elenco a parte.
-- Per i dettagli fini (velocity precise, durate) resta disponibile l'elenco degli eventi JSON.
+- Simboli: `.` o `-` niente, `x` colpo normale (vel 96), `X` accento (vel 120), `>` colpo leggero
+  (vel 64), `g` ghost note (vel 40), `o` / `O` sulla riga `hh` = charleston aperto (96 / 120). In
+  lettura la velocity prende il simbolo più vicino (soglie 52, 80, 108).
+- Righe `nome: passi`; il nome è quello breve del kit, oppure `n<nota>` per una nota senza nome.
+  Le righe che iniziano con `#` sono commenti (intestazione, legenda, note fuori griglia); una
+  riga diversa che contiene `:` è un errore, per non perdere in silenzio una riga sbagliata.
+- `|` separa le battute (facoltativo: senza, la riga va divisa in battute intere); le battute
+  sono numerate da 1, come le dice un musicista. La lettura le mostra a blocchi di 4 battute,
+  ognuno preceduto da `# bars 5-8`; in scrittura una riga `bars N` fa partire da N le righe che
+  seguono.
+- Passi per battito = risoluzione / 4 (il battito è la semiminima): 16 di default, 12 e 24 per
+  le terzine, poi 4, 8, 32, 48. Senza risoluzione la lettura usa la prima tra 16, 12 e 24 che
+  contiene tutte le note (le più fini sono poco leggibili); quelle fuori griglia (o due colpi nella stessa cella, come
+  charleston chiuso e aperto insieme) sono elencate a parte con la posizione esatta.
+- Una clip vuota mostra le righe `kick`, `snare` e `hh` da riempire. Le righe seguono l'ordine
+  della notazione: cassa, rullante, tom, charleston, ride, piatti, poi le percussioni.
+- Per i dettagli fini (velocity precise, durate) ci sono gli eventi: `{bar, beat, note, vel, len?}`
+  con battuta e battito da 1 (`beat` 2.5 = il "e" del 2), `note` nome breve o numero MIDI.
+
+### Scrittura (`set_pattern`)
+
+- `replace` (default): ogni riga sostituisce solo le note del suo strumento nelle battute che
+  copre (la riga `hh` anche il charleston aperto); gli altri strumenti restano.
+- `overwrite`: prima si tolgono tutte le note delle battute coperte (eventi vuoti con
+  `fromBar`/`toBar` = svuotare delle battute).
+- `merge`: aggiunge soltanto; una nota nuova sul posto di una vecchia vince.
+- `repeat`: lo schema ripetuto più volte di seguito (la sua lunghezza va dalla prima all'ultima
+  battuta scritta): si scrive un giro e lo si stende sul brano, poi si sovrascrivono i fill.
+- Con gli eventi le battute coperte sono `fromBar`..`toBar` o, senza, quelle degli eventi.
+- La clip si allunga se lo schema va oltre la fine (non se è bloccata). La risposta rilegge in
+  griglia le battute scritte.
 
 ## Strumenti MCP
 
 | Strumento | Uso |
 |---|---|
-| `list_instruments` | kit disponibili, con note, nomi brevi e simboli della griglia |
-| `add_midi_track` | nuova traccia MIDI con strumento e kit |
-| `set_midi_clip` | crea o modifica una clip: inizio, tempo, metro, battute, swing, humanize |
-| `get_pattern` | schema di una clip in griglia (tutte le battute o un intervallo; risoluzione a scelta) |
-| `set_pattern` | scrive uno schema in griglia o in eventi: tutta la clip, alcune battute o alcuni strumenti; `replace` o `merge` |
+| `list_instruments` | kit disponibili, con pezzi (nome breve, nota, note alias, gruppi di choke), simboli e risoluzioni della griglia (il `kit.json` senza decodificare i campioni: `InstrumentService.info`) |
+| `add_midi_track` | nuova traccia MIDI vuota con kit (default `virtuosity`, nome "Batteria"/"Drums" nella lingua dell'app) |
+| `set_midi_clip` | con `trackId` crea una clip vuota (di default dopo l'ultima della traccia, con il suo tempo e metro, altrimenti 120 BPM 4/4; 4 battute); con `clipId` cambia inizio, tempo, metro, battute, swing, humanize (le note restano nei loro battiti) |
+| `get_pattern` | schema di una clip in griglia (tutte le battute o `fromBar`..`toBar`; risoluzione a scelta) o in eventi |
+| `set_pattern` | scrive uno schema in griglia o in eventi (vedi *Scrittura*); `replace`, `overwrite` o `merge`, `repeat` |
 | `get_state` | come oggi, con tipo della traccia, strumento e clip MIDI (inizio e fine in secondi e battute) |
 | `play` | già esiste; l'AI fa ascoltare un passaggio all'utente, che giudica e corregge |
 
@@ -207,7 +234,7 @@ richieste musicali (sincopi, ghost note, fill, swing) in modifiche.
 2. Modello (v6), kit di campioni, riproduzione ed export; clip MIDI visibili sulla timeline
    come blocchi (con un segno per nota: più in alto le note più alte, più marcati i colpi più
    forti; griglia delle battute della clip). ✔
-3. Strumenti MCP e guida: da qui si compone a parole.
+3. Strumenti MCP e guida: da qui si compone a parole. ✔
 4. Disegno dei colpi e editor a griglia.
 5. Import/export `.mid`, basso e altri strumenti (`Instrument.type` nuovi, note con `len`).
 

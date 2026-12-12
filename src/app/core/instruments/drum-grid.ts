@@ -1,0 +1,255 @@
+import { MidiClip, MidiNote } from '../montage/montage.model';
+import { MAX_MIDI_BARS, normalizeNotes } from '../montage/midi';
+import { DrumKit } from './kit';
+
+/**
+ * Text grid of the drum notes of a MIDI clip, read and written by the AI (see docs/instruments.md):
+ * one row per piece, one character per step, a space between beats and `|` between bars.
+ */
+
+/** Steps per whole note allowed: resolution / 4 steps per beat. */
+export const GRID_RESOLUTIONS = [4, 8, 12, 16, 24, 32, 48];
+/**
+ * Tried in this order when no resolution is asked: the first one holding every note (finer grids are
+ * hard to read, the notes off these are listed apart).
+ */
+const AUTO_RESOLUTIONS = [16, 12, 24];
+
+/** Velocity of each symbol of the grid. */
+export const GRID_SYMBOLS: Record<string, number> = { x: 96, X: 120, '>': 64, g: 40 };
+/** Open hi-hat, on the row of the closed one. */
+const OPEN = { o: 96, O: 120 } as Record<string, number>;
+const HH = 42;
+const HH_OPEN = 46;
+
+export const GRID_LEGEND = '. or - nothing · x hit (vel 96) · X accent (120) · > soft (64) · g ghost note (40) · o / O open hi-hat on the hh row';
+
+/** Order of the rows (drum notation from the bottom up); the other pieces follow by note number. */
+const ROW_ORDER = [36, 35, 38, 40, 37, 41, 43, 45, 47, 48, 50, 42, 44, 51, 53, 59, 49, 57, 55, 52];
+
+/** Name of the row of a note in a kit (`n<number>` for the notes without a name). */
+export const rowName = (kit: DrumKit, note: number) => kit.notes[note]?.name ?? `n${note}`;
+
+/** Note of a row name: a name of the kit, `n<number>` or a plain number. */
+export function rowNote(kit: DrumKit, name: string): number {
+  const lower = name.toLowerCase();
+  for (const [note, piece] of Object.entries(kit.notes)) if (piece.name.toLowerCase() === lower) return Number(note);
+  const number = /^n?(\d{1,3})$/i.exec(name);
+  if (number && Number(number[1]) <= 127) return Number(number[1]);
+  const names = Object.values(kit.notes).map((p) => p.name);
+  throw new Error(`Unknown instrument "${name}"; the kit ${kit.id} has: ${names.join(', ')} (or a MIDI note as n<number>)`);
+}
+
+const stepsPerBeat = (resolution: number) => resolution / 4;
+
+function checkResolution(resolution: number): void {
+  if (!GRID_RESOLUTIONS.includes(resolution)) throw new Error(`resolution must be one of ${GRID_RESOLUTIONS.join(', ')}`);
+}
+
+const fits = (beat: number, resolution: number) => {
+  const step = beat * stepsPerBeat(resolution);
+  return Math.abs(step - Math.round(step)) < 1e-6;
+};
+
+const round = (value: number) => Math.round(value * 1000) / 1000;
+
+/** Symbol of a velocity (the nearest of the grid). */
+function symbol(vel: number, open: boolean): string {
+  if (open) return vel >= 108 ? 'O' : 'o';
+  return vel >= 108 ? 'X' : vel >= 80 ? 'x' : vel >= 52 ? '>' : 'g';
+}
+
+/** A note of a clip in the words of a musician: bar and beat from 1. */
+export interface GridEvent {
+  bar: number;
+  beat: number;
+  name: string;
+  note: number;
+  vel: number;
+  len?: number;
+}
+
+export function toEvent(clip: MidiClip, kit: DrumKit, n: MidiNote): GridEvent {
+  const bar = Math.floor(n.beat / clip.beatsPerBar + 1e-9);
+  return {
+    bar: bar + 1,
+    beat: round(n.beat - bar * clip.beatsPerBar + 1),
+    name: rowName(kit, n.note),
+    note: n.note,
+    vel: n.vel,
+    ...(n.len ? { len: n.len } : {}),
+  };
+}
+
+/** Notes of the bars `[from, to)` (from 0). */
+export const notesIn =(clip: MidiClip, from: number, to: number) =>
+  clip.notes.filter((n) => n.beat >= from * clip.beatsPerBar - 1e-9 && n.beat < to * clip.beatsPerBar - 1e-9);
+
+/**
+ * The bars `[from, to)` (from 0) of a clip as a grid: a header, the rows in blocks of `barsPerLine`
+ * bars, then the notes that do not sit on the grid with their exact place. Without a resolution, the
+ * first one of `AUTO_RESOLUTIONS` holding every note.
+ */
+export function formatPattern(clip: MidiClip, kit: DrumKit, from: number, to: number, resolution?: number, barsPerLine = 4): string {
+  const notes = notesIn(clip, from, to);
+  if (resolution === undefined) resolution = AUTO_RESOLUTIONS.find((r) => notes.every((n) => fits(n.beat, r))) ?? 16;
+  checkResolution(resolution);
+  const perBeat = stepsPerBeat(resolution);
+  const perBar = clip.beatsPerBar * perBeat;
+  const first = from * clip.beatsPerBar;
+
+  // the open hi-hat goes on the row of the closed one when the kit has both
+  const folds = !!kit.notes[HH] && !!kit.notes[HH_OPEN];
+  const rowOf = (note: number) => (folds && note === HH_OPEN ? HH : note);
+  const rows = new Map<number, string[]>();
+  const extra: MidiNote[] = [];
+  for (const n of notes) {
+    const step = (n.beat - first) * perBeat;
+    const cell = Math.round(step);
+    const row = rowOf(n.note);
+    if (!rows.has(row)) rows.set(row, Array<string>((to - from) * perBar).fill('.'));
+    const cells = rows.get(row)!;
+    if (Math.abs(step - cell) > 1e-6 || cells[cell] !== '.') extra.push(n);
+    else cells[cell] = symbol(n.vel, n.note === HH_OPEN && row === HH);
+  }
+  // an empty clip shows the usual rows to fill
+  if (!rows.size) for (const note of [36, 38, HH]) if (kit.notes[note]) rows.set(note, Array<string>((to - from) * perBar).fill('.'));
+
+  const order = (note: number) => {
+    const i = ROW_ORDER.indexOf(note);
+    return i < 0 ? ROW_ORDER.length + note : i;
+  };
+  const sorted = [...rows.keys()].sort((a, b) => order(a) - order(b));
+  const width = Math.max(4, ...sorted.map((n) => rowName(kit, n).length)) + 2;
+
+  const details = [`${clip.bpm} BPM`, `${clip.beatsPerBar}/4`, to - from > 1 ? `bars ${from + 1}-${to}` : `bar ${to}`,`resolution ${resolution}`];
+  if (clip.swing) details.push(`swing ${clip.swing}`);
+  if (clip.humanize) details.push(`humanize ${clip.humanize}`);
+  const lines = [`# clip ${clip.id} · ${details.join(' · ')}`];
+  for (let block = from; block < to; block += barsPerLine) {
+    const end = Math.min(to, block + barsPerLine);
+    if (to - from > barsPerLine) lines.push(`# bars ${block + 1}-${end}`);
+    for (const note of sorted) {
+      const cells = rows.get(note)!;
+      const bars: string[] = [];
+      for (let bar = block; bar < end; bar++) {
+        const beats: string[] = [];
+        for (let beat = 0; beat < clip.beatsPerBar; beat++) {
+          const at = (bar - from) * perBar + beat * perBeat;
+          beats.push(cells.slice(at, at + perBeat).join(''));
+        }
+        bars.push(beats.join(' '));
+      }
+      lines.push(`${(rowName(kit, note) + ':').padEnd(width)}${bars.join(' | ')}`);
+    }
+  }
+  if (extra.length) {
+    lines.push('# not on the grid (bar and beat from 1, exact):');
+    for (const n of extra) {
+      const e = toEvent(clip, kit, n);
+      lines.push(`#   ${e.name} bar ${e.bar} beat ${e.beat} vel ${e.vel}`);
+    }
+  }
+  lines.push(`# ${GRID_LEGEND}`);
+  return lines.join('\n');
+}
+
+/** Notes of some pieces over a span of beats, replaced by a pattern. */
+export interface Cover {
+  notes: number[];
+  from: number;
+  to: number;
+}
+
+export interface Pattern {
+  notes: MidiNote[];
+  covers: Cover[];
+}
+
+/**
+ * Reads a grid into notes (beats from the start of the clip). Rows start at `firstBar` (from 0) or at
+ * the bar of the last `bars N` line before them; lines without `name:` (headers, `#` comments) are
+ * skipped. Each row covers its own bars: `.` there means no note of that piece (the hh row covers the
+ * open hi-hat too).
+ */
+export function parsePattern(text: string, kit: DrumKit, beatsPerBar: number, resolution: number, firstBar = 0): Pattern {
+  checkResolution(resolution);
+  const perBeat = stepsPerBeat(resolution);
+  const perBar = beatsPerBar * perBeat;
+  const notes: MidiNote[] = [];
+  const covers: Cover[] = [];
+  let blockBar = firstBar;
+  let seen = new Set<number>();
+  for (const raw of text.split(/\r?\n/)) {
+    const line = raw.trim();
+    const block = /^#?\s*bars?\s+(\d+)/i.exec(line);
+    if (block) {
+      blockBar = Math.max(0, Number(block[1]) - 1);
+      seen = new Set();
+      continue;
+    }
+    const row = /^([A-Za-z][\w-]*|\d+)\s*:\s*(.*)$/.exec(line);
+    if (!line || line.startsWith('#')) continue;
+    if (!row) {
+      // a row the AI meant but mistyped must not be skipped silently
+      if (line.includes(':')) throw new Error(`Unreadable line "${line}": rows are "name: steps", comments start with #`);
+      continue;
+    }
+    const note = rowNote(kit, row[1]);
+    if (seen.has(note)) throw new Error(`Row ${row[1]} written twice for the same bars (start a new block with a "bars N" line)`);
+    seen.add(note);
+    const content = row[2].replace(/\s+/g, '').replace(/^\|+|\|+$/g, '');
+    if (!content) continue;
+    const segments = content.split('|');
+    if (segments.length > 1) {
+      segments.forEach((s, i) => {
+        if (s.length !== perBar) throw new Error(`Row ${row[1]}, bar ${blockBar + i + 1}: ${s.length} steps, expected ${perBar} (${beatsPerBar} beats × ${perBeat})`);
+      });
+    }
+    const cells = segments.join('');
+    if (cells.length % perBar) throw new Error(`Row ${row[1]}: ${cells.length} steps, not a whole number of bars of ${perBar} steps`);
+    const start = blockBar * beatsPerBar;
+    [...cells].forEach((c, i) => {
+      if (c === '.' || c === '-') return;
+      const beat = start + i / perBeat;
+      if (c in GRID_SYMBOLS) notes.push({ beat, note, vel: GRID_SYMBOLS[c] });
+      else if (c in OPEN && note === HH) notes.push({ beat, note: HH_OPEN, vel: OPEN[c] });
+      else throw new Error(`Row ${row[1]}: unknown symbol "${c}" (${GRID_LEGEND})`);
+    });
+    covers.push({ notes: note === HH ? [HH, HH_OPEN] : [note], from: start, to: start + cells.length / perBeat });
+  }
+  if (!covers.length) throw new Error('No rows in the pattern: write lines like "kick: x... x... x... x..."');
+  return { notes, covers };
+}
+
+/** A pattern repeated `times` times one after the other (its length: from its first to its last bar). */
+export function repeatPattern(pattern: Pattern, beatsPerBar: number, times: number): Pattern {
+  if (times <= 1) return pattern;
+  const from = Math.min(...pattern.covers.map((c) => c.from));
+  const to = Math.max(...pattern.covers.map((c) => c.to));
+  const length = Math.ceil((to - from) / beatsPerBar - 1e-9) * beatsPerBar;
+  const notes: MidiNote[] = [];
+  const covers: Cover[] = [];
+  for (let i = 0; i < times; i++) {
+    notes.push(...pattern.notes.map((n) => ({ ...n, beat: n.beat + i * length })));
+    covers.push(...pattern.covers.map((c) => ({ ...c, from: c.from + i * length, to: c.to + i * length })));
+  }
+  return { notes, covers };
+}
+
+/**
+ * Writes a pattern into a clip. `replace`: the notes of the pieces of each row go away in the bars the
+ * row covers; `overwrite`: every note goes away in the bars the pattern covers; `merge`: nothing goes
+ * away (a new note on the place of an old one wins). The clip grows to hold the pattern.
+ */
+export function applyPattern(clip: MidiClip, pattern: Pattern, mode: 'replace' | 'merge' | 'overwrite'): MidiClip {
+  const end = Math.max(0, ...pattern.covers.map((c) => c.to), ...pattern.notes.map((n) => n.beat + 1e-6));
+  const bars = Math.min(MAX_MIDI_BARS, Math.max(clip.bars, Math.ceil(end / clip.beatsPerBar - 1e-9)));
+  const inside = (beat: number, c: Cover) => beat >= c.from - 1e-9 && beat < c.to - 1e-9;
+  const kept = clip.notes.filter((n) => {
+    if (mode === 'merge') return true;
+    if (mode === 'overwrite') return !pattern.covers.some((c) => inside(n.beat, c));
+    return !pattern.covers.some((c) => c.notes.includes(n.note) && inside(n.beat, c));
+  });
+  return { ...clip, bars, notes: normalizeNotes([...kept, ...pattern.notes], bars * clip.beatsPerBar) };
+}

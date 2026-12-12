@@ -587,6 +587,15 @@ const IT: HelpContent = {
         'Riavvia l’assistente e chiedigli, per esempio: “allinea il tempo della seconda traccia alla prima”.',
       ],
     },
+    {
+      title: 'Comporre una traccia di batteria a parole',
+      steps: [
+        'Collega un assistente AI (vedi sopra).',
+        'Descrivi la batteria che vuoi, per esempio: “aggiungi una batteria funk a 96 BPM sotto il brano, con ghost note sul rullante e un fill ogni 8 battute”.',
+        'Ascolta e chiedi le correzioni a parole: “cassa più sincopata nella battuta 3”, “charleston aperto prima del ritornello”, “un po’ di swing”.',
+      ],
+      note: 'L’assistente crea una traccia MIDI e scrive le note in una griglia testuale: tutto resta modificabile e annullabile come le altre modifiche.',
+    },
   ],
 };
 
@@ -1135,6 +1144,15 @@ const EN: HelpContent = {
         'Choose the installed assistants and press Configure.',
         'Restart the assistant and ask it, for example: “match the tempo of the second track to the first one”.',
       ],
+    },
+    {
+      title: 'Compose a drum track in words',
+      steps: [
+        'Connect an AI assistant (see above).',
+        'Describe the drums you want, for example: “add a funk drum track at 96 BPM under the song, with ghost notes on the snare and a fill every 8 bars”.',
+        'Listen and ask for changes in words: “a more syncopated kick in bar 3”, “open hi-hat before the chorus”, “a bit of swing”.',
+      ],
+      note: 'The assistant creates a MIDI track and writes the notes in a text grid: everything stays editable and undoable like the other edits.',
     },
   ],
 };

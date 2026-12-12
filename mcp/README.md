@@ -48,7 +48,8 @@ In sviluppo, senza exe: `cd mcp && npm install`, poi comando `node` con argoment
 
 1. Apri edimus (o chiedi all'AI di farlo: strumento `launch_edimus`).
 2. Entro pochi secondi l'app si collega: l'icona 🤖 della toolbar si colora (lampeggia mentre l'AI lavora).
-3. Chiedi all'AI cosa fare, ad esempio *"apri questi due brani, allinea il tempo del secondo al primo e fai un crossfade di 4 secondi"*.
+3. Chiedi all'AI cosa fare, ad esempio *"apri questi due brani, allinea il tempo del secondo al primo e fai un crossfade di 4 secondi"*
+   o *"aggiungi una batteria funk a 96 BPM per tutto il brano, con un fill ogni 8 battute"*.
 
 Con più finestre aperte l'AI le vede con `list_instances` e sceglie con `select_instance`.
 
@@ -62,6 +63,7 @@ Con più finestre aperte l'AI le vede con `list_instances` e sceglie con `select
 | Trasporto e storia | `play`, `stop`, `seek`, `select`, `undo`, `redo` |
 | Clip e tracce | `move_clip`, `trim_clip`, `split`, `delete_clip`, `delete_range`, `crop`, `set_track`, `delete_track` |
 | Effetti | `list_effects`, `set_effects` |
+| Tracce MIDI (batteria) | `list_instruments`, `add_midi_track`, `set_midi_clip`, `get_pattern`, `set_pattern` (griglia testuale o eventi, vedi [docs/instruments.md](../docs/instruments.md)) |
 | Ingressi | `list_inputs` (dispositivi per l’ingresso di `set_track`) |
 | Volume | `set_envelope`, `fade`, `crossfade` |
 | Velocità e tempo | `set_clip_timing`, `set_tempo`, `set_bar_map`, `align_tempo` |

@@ -48,6 +48,24 @@ export class InstrumentService {
   }
 
   private readonly loading = new Map<string, Promise<LoadedKit | undefined>>();
+  private readonly infos = new Map<string, Promise<DrumKit>>();
+
+  /** The description of a kit (its kit.json) without decoding the samples; throws when missing. */
+  info(id: string): Promise<DrumKit> {
+    const ready = this.ready(id);
+    if (ready) return Promise.resolve(ready.kit);
+    let info = this.infos.get(id);
+    if (!info) {
+      info = fetch(drumKitUrl(id, 'kit.json')).then((r) => {
+        if (!r.ok) throw new Error(`Instrument kit ${id} not found`);
+        return r.json() as Promise<DrumKit>;
+      });
+      // a failure is retried next time
+      info.catch(() => this.infos.delete(id));
+      this.infos.set(id, info);
+    }
+    return info;
+  }
 
   private async fetchKit(id: string): Promise<LoadedKit | undefined> {
     this.kits.update((all) => ({ ...all, [id]: { status: 'loading' } }));

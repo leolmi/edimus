@@ -290,7 +290,8 @@ appTool(
   'get_state',
   'Montage state',
   'The montage: file, audible span (mix without leading/trailing silence), tracks (mute/solo, volume envelope), clips (timeline start/end, source offset, speed, pitch, BPM), ' +
-    'sources (file, format, length, tempo), playhead, selection. Ids returned here are used by all the other tools.',
+    'sources (file, format, length, tempo), playhead, selection; MIDI tracks with kind midi and their instrument, MIDI clips with bpm, meter, bars and number of notes. ' +
+    'Ids returned here are used by all the other tools.',
   {},
   { readOnlyHint: true },
 );
@@ -465,6 +466,86 @@ appTool(
 );
 appTool('list_effects', 'List effects', 'Effect types with their parameters (id, unit, range, default) and presets, for set_effects.', {}, { readOnlyHint: true });
 appTool('delete_track', 'Delete track', 'Removes a track with its clips.', { trackId: z.string() }, { destructiveHint: true });
+
+// --- MIDI tracks and virtual instruments ----------------------------------------------------------
+appTool(
+  'list_instruments',
+  'List instruments',
+  'Virtual instruments of the MIDI tracks: the drum kits with their pieces (short name used in the grid and events, General MIDI note, ' +
+    'other notes playing the same piece, choke groups), the symbols of the grid and the resolutions allowed.',
+  {},
+  { readOnlyHint: true },
+);
+appTool(
+  'add_midi_track',
+  'Add MIDI track',
+  'Adds an empty MIDI track at the bottom, played by a virtual instrument (for now the drums, kit from list_instruments). ' +
+    'Then create its clips with set_midi_clip and write the notes with set_pattern.',
+  { name: z.string().optional().describe('Default: Drums, in the language of the app'), kit: z.string().optional().describe('Drum kit id; default virtuosity') },
+);
+appTool(
+  'set_midi_clip',
+  'Create or change a MIDI clip',
+  'With trackId (a MIDI track) creates an empty MIDI clip: by default right after the last clip of the track, with its tempo and meter ' +
+    '(else 120 BPM, 4/4), 4 bars. With clipId changes a MIDI clip: start (moves it), bpm (the notes follow, they are in beats), ' +
+    'beatsPerBar, bars (fewer bars drop the notes after the end), swing and humanize (0 = off). A clip locked by the user keeps start, tempo, meter and bars. ' +
+    'Moving, splitting, deleting and locking work with move_clip, split, delete_clip, lock_clip as for audio clips (cuts always on bar lines).',
+  {
+    clipId: z.string().optional().describe('Clip to change'),
+    trackId: z.string().optional().describe('MIDI track to create the clip on'),
+    start: z.number().min(0).optional().describe('Timeline seconds: the first downbeat of the clip'),
+    bpm: z.number().min(20).max(400).optional(),
+    beatsPerBar: z.number().int().min(1).max(16).optional().describe('Meter: beats (quarter notes) per bar, default 4'),
+    bars: z.number().int().min(1).max(2000).optional(),
+    swing: z.number().min(0).max(1).optional().describe('Delays the 2nd and 4th sixteenth of each beat: 0 straight, 1 triplet position (eighth-note shuffle: write it with resolution 12)'),
+    humanize: z.number().min(0).max(1).optional().describe('Small deterministic variations of timing (up to ±12 ms) and velocity (±12) at 1'),
+  },
+);
+appTool(
+  'get_pattern',
+  'Read drum pattern',
+  'The notes of a MIDI clip as a text grid (one row per piece, one character per step, a space between beats, | between bars, ' +
+    'blocks of 4 bars, bars numbered from 1), with the notes off the grid listed apart with their exact place; or as a list of events ' +
+    '(format events: bar and beat from 1, piece name, note, velocity). Default resolution: the first of 16, 12, 24 holding every note.',
+  {
+    clipId: z.string(),
+    fromBar: z.number().int().min(1).optional().describe('First bar (from 1); default 1'),
+    toBar: z.number().int().min(1).optional().describe('Last bar, included; default the last of the clip'),
+    resolution: z.union([z.literal(4), z.literal(8), z.literal(12), z.literal(16), z.literal(24), z.literal(32), z.literal(48)]).optional().describe('Steps per whole note: 16 = sixteenths, 12/24 = triplets'),
+    format: z.enum(['grid', 'events']).optional(),
+  },
+  { readOnlyHint: true },
+);
+appTool(
+  'set_pattern',
+  'Write drum pattern',
+  'Writes notes into a MIDI clip, as a grid (pattern, the format of get_pattern: rows "kick: x... ..x. x... .x..", bars split by |, ' +
+    'symbols . none, x 96, X accent 120, > soft 64, g ghost 40, o/O open hi-hat on the hh row; lines starting with # are comments, ' +
+    'a line "bars N" makes the next rows start at bar N) or as events (bar and beat from 1, e.g. beat 2.5 = the "and" of 2; piece name or MIDI note; vel 1-127). ' +
+    'mode replace (default): each row (or each piece of the events) replaces only its own notes in the bars it covers, the other pieces stay; ' +
+    'overwrite: every note in the bars covered goes away first (events [] with fromBar/toBar clears bars); merge: only adds. ' +
+    'repeat copies the pattern that many times one after the other. The clip grows to hold it. Returns the bars written, read back as a grid.',
+  {
+    clipId: z.string(),
+    pattern: z.string().optional().describe('Grid text, one row per line'),
+    events: z
+      .array(
+        z.object({
+          bar: z.number().int().min(1),
+          beat: z.number().min(1).describe('From 1, decimals for the subdivisions'),
+          note: z.union([z.string(), z.number().int().min(0).max(127)]).describe('Piece name (list_instruments) or MIDI note'),
+          vel: z.number().int().min(1).max(127).optional().describe('Default 96'),
+          len: z.number().positive().optional().describe('Beats (ignored by the drums)'),
+        }),
+      )
+      .optional(),
+    fromBar: z.number().int().min(1).optional().describe('Grid: bar where the rows start (default 1). Events: first bar covered (default: the first of the events)'),
+    toBar: z.number().int().min(1).optional().describe('Events: last bar covered, included (default: the last of the events)'),
+    resolution: z.union([z.literal(4), z.literal(8), z.literal(12), z.literal(16), z.literal(24), z.literal(32), z.literal(48)]).optional().describe('Of the grid, default 16'),
+    mode: z.enum(['replace', 'overwrite', 'merge']).optional(),
+    repeat: z.number().int().min(1).max(500).optional(),
+  },
+);
 
 // --- volume ----------------------------------------------------------------------------------
 const pointSchema = z.object({

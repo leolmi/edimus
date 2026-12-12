@@ -50,13 +50,54 @@ stereo mix, which is rendered by \`export\`.
   and after the last one the level stays constant. A segment can be bent (\`curve\`: 0 straight,
   >0 slow start, <0 fast start).
 
+- **MIDI track** (\`kind: "midi"\`) — holds notes instead of audio, played by a virtual
+  \`instrument\` (for now the drums: \`{type: "drums", kit}\`, kits from \`list_instruments\`).
+  Volume, pan, effects, mute and solo work as for audio tracks; the export includes it.
+- **MIDI clip** (\`kind: "midi"\`, only on MIDI tracks) — \`start\` (timeline seconds, always a
+  downbeat), its own steady \`bpm\` and \`beatsPerBar\`, a whole number of \`bars\`, and notes placed
+  in **beats** (so a tempo change carries them along), \`swing\` and \`humanize\` (0..1). It moves,
+  splits, trims and is deleted like an audio clip, but every cut falls on a bar line. No speed,
+  pitch or envelope. Locked: start, tempo, meter and bars stay, the notes remain editable.
+
+## Drums: composing in words
+1. \`list_instruments\` once: piece names (kick, snare, hh, hhopen, ride, crash, tomhi, tomlo, rim, …).
+2. \`add_midi_track\`, then \`set_midi_clip\` {trackId, start, bpm, bars}. To play along a song, take
+   start and bpm from its clip (\`get_beats\` gives the downbeats) or \`align_tempo\` afterwards with
+   the audio clip as reference and alignBars.
+3. \`set_pattern\` with a **grid**: one row per piece, one character per step (resolution 16 = four
+   steps per beat), a space between beats, \`|\` between bars; bars are numbered from 1.
+   \`\`\`
+   kick:   x... ..x. x... .x.. | x... ..x. x.x. ....
+   snare:  .... X..g .g.. X... | .... X..g .g.. X.gg
+   hh:     x>x> x>x> x>x> x>x> | x>x> x>x> x>x> x>o.
+   \`\`\`
+   Symbols: \`.\` nothing, \`x\` hit (vel 96), \`X\` accent (120), \`>\` soft (64), \`g\` ghost note (40),
+   \`o\`/\`O\` open hi-hat on the hh row. Resolution 12 or 24 for triplets / shuffle. A line
+   \`bars 9\` makes the following rows start at bar 9; \`fromBar\` does the same for the whole text;
+   \`repeat\` copies it several times (write one or two bars of groove, repeat it over the song,
+   then overwrite the fills). Modes: \`replace\` (default: each row replaces only its piece in its
+   bars), \`overwrite\` (the bars are cleared first), \`merge\` (only adds). The clip grows to hold it.
+4. \`get_pattern\` reads it back (format events for exact velocities), \`play\` {from, to} lets the
+   user hear the passage; adjust from what they say.
+- Musical choices: backbeat = snare on 2 and 4; syncopation = kick on the "e"/"a" (2nd/4th
+  sixteenth of a beat); ghost notes = \`g\` on the snare between the backbeats; a fill = toms and
+  snare in the last beat(s) of a phrase (every 4 or 8 bars), with a crash on the next 1; open
+  hi-hat (\`o\`) on an off-beat right before a 1 lifts the groove; ride instead of hh for a chorus;
+  swing delays only the 2nd and 4th sixteenth of each beat (sixteenth swing, 0.3-0.6 for a
+  funk / hip-hop feel; keep writing them on the straight grid); an eighth-note shuffle is written
+  with resolution 12 (\`x.x\` per beat);
+  humanize 0.2-0.4 against the mechanical feel. Vary the velocity: accents on the beats, softer off-beats.
+- Events (\`set_pattern\` {events: [{bar, beat, note, vel}]}, beat from 1, 2.5 = the "and" of 2)
+  are for exact velocities or places off the grid.
+
 ## Audible length
 \`get_state\` reports \`audible\`: the span of the mix that is heard (from the first to the last
 sound above -60 dBFS of the audible tracks, envelopes and volumes included), i.e. the length
 without leading and trailing silences; null while some audio is not ready.
 
 ## Units
-- All times are **seconds**: timeline seconds unless the parameter says "source".
+- All times are **seconds**: timeline seconds unless the parameter says "source"; the notes of
+  MIDI clips are in bars and beats (from 1 in the tools).
 - Volumes are **dB**; speed is a factor; pitch is semitones; tempo is BPM.
 
 ## Workflow

@@ -36,6 +36,21 @@ import {
   isMidiTrack,
 } from '../montage/montage.model';
 import { InstrumentService } from '../instruments/instrument.service';
+import { DEFAULT_DRUM_KIT, DRUM_KITS, DrumKit } from '../instruments/kit';
+import {
+  GRID_LEGEND,
+  GRID_RESOLUTIONS,
+  Pattern,
+  applyPattern,
+  formatPattern,
+  notesIn,
+  parsePattern,
+  repeatPattern,
+  rowNote,
+  toEvent,
+} from '../instruments/drum-grid';
+import { sanitizeMidiClip } from '../montage/midi';
+import { I18nService } from '../i18n/i18n.service';
 import { MontageService } from '../montage/montage.service';
 import { EditService } from '../edit.service';
 import { SourceFilesService } from '../montage/source-files.service';
@@ -80,6 +95,9 @@ const LOCKED_COMMANDS = new Set([
   'set_tempo',
   'align_tempo',
   'set_bar_map',
+  'add_midi_track',
+  'set_midi_clip',
+  'set_pattern',
 ]);
 
 /** set_track changing only mute and solo: how the montage is heard, allowed while locked. */
@@ -110,6 +128,7 @@ export class AiCommandsService {
   private readonly devices = inject(AudioDevicesService);
   private readonly links = inject(LinkImportPort);
   private readonly platform = inject(PlatformInfo);
+  private readonly i18n = inject(I18nService);
 
   private readonly length = (clip: TrackClip) => this.timeline.clipLength(clip);
   private stopTimer?: ReturnType<typeof setTimeout>;
@@ -337,6 +356,107 @@ export class AiCommandsService {
       const track = this.track(String(p['trackId']));
       this.montages.removeTrack(track.id);
       return { deleted: track.id };
+    },
+
+    // --- MIDI tracks and virtual instruments
+    list_instruments: async () => {
+      const kits = await Promise.all(DRUM_KITS.map((id) => this.instruments.info(id)));
+      return {
+        drums: kits.map((kit) => ({
+          kit: kit.id,
+          name: kit.name,
+          description: kit.description,
+          license: kit.license,
+          pieces: Object.entries(kit.notes).map(([note, piece]) => {
+            const aliases = Object.entries(kit.aliases ?? {}).filter(([, to]) => to === Number(note)).map(([from]) => Number(from));
+            return {
+              name: piece.name,
+              note: Number(note),
+              ...(aliases.length ? { alsoNotes: aliases } : {}),
+              ...(piece.group ? { group: piece.group } : {}),
+              ...(piece.chokes ? { chokes: piece.chokes } : {}),
+            };
+          }),
+        })),
+        grid: { symbols: GRID_LEGEND, resolutions: GRID_RESOLUTIONS },
+      };
+    },
+    add_midi_track: async (p) => {
+      const kit = p['kit'] !== undefined ? String(p['kit']) : DEFAULT_DRUM_KIT;
+      if (!DRUM_KITS.includes(kit)) throw new Error(`Unknown kit ${kit}; kits: ${DRUM_KITS.join(', ')} (see list_instruments)`);
+      const name = p['name'] !== undefined ? String(p['name']) : this.i18n.t('midi.drums');
+      const id = this.montages.addMidiTrack(name, { type: 'drums', kit });
+      return this.trackState(this.track(id));
+    },
+    set_midi_clip: async (p) => {
+      const given = (key: string) => (p[key] !== undefined ? Number(p[key]) : undefined);
+      if (p['clipId'] !== undefined) {
+        const { clip } = this.midiClip(String(p['clipId']));
+        // the notes keep their beats: fewer bars drop the notes left outside
+        const next = sanitizeMidiClip({
+          ...clip,
+          start: given('start') ?? clip.start,
+          bpm: given('bpm') ?? clip.bpm,
+          beatsPerBar: given('beatsPerBar') ?? clip.beatsPerBar,
+          bars: given('bars') ?? clip.bars,
+          swing: given('swing') ?? clip.swing,
+          humanize: given('humanize') ?? clip.humanize,
+        })!;
+        this.replaceMidiClip(next);
+        return this.clipState(clip.id);
+      }
+      if (p['trackId'] === undefined) throw new Error('Give clipId to change a clip, or trackId to create one');
+      const track = this.track(String(p['trackId']));
+      if (!isMidiTrack(track)) throw new Error(`Track ${track.id} is not a MIDI track: create one with add_midi_track`);
+      // a new clip follows the last one of the track, with its tempo and meter
+      const last = [...track.clips].filter(isMidiClip).sort((a, b) => a.start + this.length(a) - (b.start + this.length(b))).at(-1);
+      const clip = sanitizeMidiClip({
+        kind: 'midi',
+        id: crypto.randomUUID(),
+        start: given('start') ?? (last ? last.start + this.length(last) : 0),
+        bpm: given('bpm') ?? last?.bpm ?? 120,
+        beatsPerBar: given('beatsPerBar') ?? last?.beatsPerBar ?? 4,
+        bars: given('bars') ?? 4,
+        notes: [],
+        swing: given('swing'),
+        humanize: given('humanize'),
+      })!;
+      this.montages.updateTrack(track.id, (t) => ({ ...t, clips: [...t.clips, clip] }));
+      return this.clipState(clip.id);
+    },
+    get_pattern: async (p) => {
+      const { clip, kit } = await this.midiClipKit(String(p['clipId']));
+      const from = Math.max(1, Math.round(Number(p['fromBar'] ?? 1))) - 1;
+      const to = Math.min(clip.bars, Math.round(Number(p['toBar'] ?? clip.bars)));
+      if (to <= from) throw new Error(`Bars ${from + 1}-${to} are outside the clip (bars 1-${clip.bars})`);
+      if (p['format'] === 'events') {
+        return { clipId: clip.id, bpm: clip.bpm, beatsPerBar: clip.beatsPerBar, bars: clip.bars, events: notesIn(clip, from, to).map((n) => toEvent(clip, kit, n)) };
+      }
+      return formatPattern(clip, kit, from, to, p['resolution'] !== undefined ? Number(p['resolution']) : undefined);
+    },
+    set_pattern: async (p) => {
+      const { clip, kit } = await this.midiClipKit(String(p['clipId']));
+      const mode = (p['mode'] as 'replace' | 'merge' | 'overwrite' | undefined) ?? 'replace';
+      if (!['replace', 'merge', 'overwrite'].includes(mode)) throw new Error('mode must be replace, merge or overwrite');
+      const firstBar = Math.max(1, Math.round(Number(p['fromBar'] ?? 1))) - 1;
+      let pattern: Pattern;
+      if (typeof p['pattern'] === 'string') {
+        pattern = parsePattern(p['pattern'], kit, clip.beatsPerBar, Number(p['resolution'] ?? 16), firstBar);
+      } else if (Array.isArray(p['events'])) {
+        pattern = this.eventsPattern(clip, kit, p);
+      } else {
+        throw new Error('Give pattern (grid text) or events');
+      }
+      pattern = repeatPattern(pattern, clip.beatsPerBar, Math.max(1, Math.round(Number(p['repeat'] ?? 1))));
+      this.replaceMidiClip(applyPattern(clip, pattern, mode));
+      // the bars written, read back as a check
+      const written = this.midiClip(clip.id).clip;
+      const from = Math.floor(Math.min(...pattern.covers.map((c) => c.from)) / written.beatsPerBar + 1e-9);
+      const to = Math.min(written.bars, Math.ceil(Math.max(...pattern.covers.map((c) => c.to)) / written.beatsPerBar - 1e-9));
+      const state = this.clipState(clip.id);
+      const grown = written.bars > clip.bars ? ` (grown from ${clip.bars})` : '';
+      const summary = `# clip ${clip.id}: ${written.bars} bars${grown}, ${state.start}-${state.end} s, ${written.notes.length} notes`;
+      return to > from ? `${summary}\n${formatPattern(written, kit, from, to)}` : summary;
     },
 
     // --- volume
@@ -832,6 +952,58 @@ export class AiCommandsService {
     const { clip, track } = this.anyClip(id);
     if (isMidiClip(clip)) throw new Error(`Clip ${id} is a MIDI clip: this command works on audio clips only`);
     return { clip, track };
+  }
+
+  /** A MIDI clip (the commands on notes refuse the audio ones). */
+  private midiClip(id: string): { clip: MidiClip; track: Track } {
+    const { clip, track } = this.anyClip(id);
+    if (!isMidiClip(clip)) throw new Error(`Clip ${id} is an audio clip: this command works on MIDI clips only`);
+    return { clip, track };
+  }
+
+  /** A MIDI clip with the description of the kit of its track. */
+  private async midiClipKit(id: string): Promise<{ clip: MidiClip; kit: DrumKit }> {
+    const { clip, track } = this.midiClip(id);
+    return { clip, kit: await this.instruments.info(track.instrument?.kit ?? DEFAULT_DRUM_KIT) };
+  }
+
+  /** Replaces a MIDI clip (same id) as one undo step. */
+  private replaceMidiClip(next: MidiClip): void {
+    this.montages.update((m) => ({
+      ...m,
+      tracks: m.tracks.map((t) => (t.clips.some((c) => c.id === next.id) ? { ...t, clips: t.clips.map((c) => (c.id === next.id ? next : c)) } : t)),
+    }));
+  }
+
+  /**
+   * Events of set_pattern (bar and beat from 1, piece by name or note) as a pattern covering their pieces
+   * over fromBar..toBar (default: the bars of the events).
+   */
+  private eventsPattern(clip: MidiClip, kit: DrumKit, p: Params): Pattern {
+    const perBar = clip.beatsPerBar;
+    const notes = (p['events'] as Params[]).map((e) => {
+      const bar = Number(e['bar']);
+      const beat = Number(e['beat'] ?? 1);
+      if (!(bar >= 1) || !(beat >= 1 && beat < perBar + 1)) {
+        throw new Error(`Event at bar ${e['bar']} beat ${e['beat']}: bars from 1, beats from 1 to less than ${perBar + 1}`);
+      }
+      const piece = e['note'] ?? e['name'];
+      const note = typeof piece === 'number' ? Math.round(Math.min(127, Math.max(0, piece))) : rowNote(kit, String(piece));
+      const vel = Math.round(Math.min(127, Math.max(1, Number(e['vel'] ?? 96) || 96)));
+      const len = Number(e['len']);
+      return { beat: (bar - 1) * perBar + beat - 1, note, vel, ...(len > 0 ? { len } : {}) };
+    });
+    if (!notes.length && (p['fromBar'] === undefined || p['toBar'] === undefined)) {
+      throw new Error('With no events give fromBar and toBar (with mode overwrite: the bars to clear)');
+    }
+    const bars = notes.map((n) => Math.floor(n.beat / perBar + 1e-9));
+    const from = p['fromBar'] !== undefined ? Math.max(1, Math.round(Number(p['fromBar']))) - 1 : Math.min(...bars);
+    const to = p['toBar'] !== undefined ? Math.round(Number(p['toBar'])) : Math.max(...bars) + 1;
+    if (to <= from) throw new Error('toBar must not be before fromBar');
+    const pieces = new Set(notes.map((n) => n.note));
+    // the hi-hat covers its open sound, as the hh row of the grid
+    if (pieces.has(42)) pieces.add(46);
+    return { notes, covers: [{ notes: [...pieces], from: from * perBar, to: to * perBar }] };
   }
 
   private track(id: string): Track {
