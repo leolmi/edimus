@@ -14,6 +14,7 @@ import {
   fileName,
   isAudioClip,
   isChartClip,
+  isCompound,
   isMidiClip,
   isMidiTrack,
   isProcessed,
@@ -89,6 +90,10 @@ const REMARK_SIZE = 11;
 const CONDENSED = 0.6;
 /** Font size (px) of the chords with little room. */
 const SMALL_CHORD_SIZE = 11;
+/** Heights (px) of the marks of the beats at the bottom of a section (the start of a group of three is taller), and narrowest step showing them. */
+const BEAT_MARK = 4;
+const GROUP_MARK = 7;
+const BEAT_MARK_ROOM = 5;
 
 /**
  * Lane of a track: its clips with the waveform of their source (one row per channel) and the
@@ -612,7 +617,7 @@ export class TrackLaneComponent {
 
   /**
    * Section of the structure: its bar lines, the chords on their beats (% for a bar like the one before, unknown
-   * symbols in the error color) and the remarks of the bars under them.
+   * symbols in the error color), the remarks of the bars under them and the marks of the beats along the bottom edge.
    */
   private drawSection(ctx: CanvasRenderingContext2D, colors: CanvasColors, clip: ChartClip, selected: boolean, size: { width: number; height: number }): void {
     const { x0, x1 } = this.clipSpan(clip);
@@ -641,6 +646,7 @@ export class TrackLaneComponent {
     const remarks = new Map((clip.notes ?? []).map((n) => [n.bar, n.text]));
     const same = (a: (typeof chords)[number], b: (typeof chords)[number]) => a.length === b.length && a.every((c, i) => c.beat === b[i].beat && c.symbol === b[i].symbol);
     const bars = Array.from({ length: clip.bars + 1 }, (_, bar) => this.timeline.timeToX(chartBarTime(clip, bar)));
+    const compound = isCompound(clip);
     for (let bar = 0; bar < clip.bars; bar++) {
       const from = bars[bar];
       const to = bars[bar + 1];
@@ -650,6 +656,18 @@ export class TrackLaneComponent {
         const x = Math.round(from) + 0.5;
         ctx.beginPath();
         ctx.moveTo(x, size.height * 0.36);
+        ctx.lineTo(x, size.height - 2);
+        ctx.stroke();
+      }
+      // too dense for every beat: in the compound meters the groups of three alone, when they fit
+      const beatPx = (to - from) / perBar;
+      const step = beatPx >= BEAT_MARK_ROOM ? 1 : compound && beatPx * 3 >= BEAT_MARK_ROOM ? 3 : perBar;
+      for (let beat = step; beat < perBar; beat += step) {
+        const x = Math.round(this.timeline.timeToX(chartBeatTime(clip, bar * perBar + beat))) + 0.5;
+        const group = compound && beat % 3 === 0;
+        ctx.globalAlpha = group ? 0.8 : 0.5;
+        ctx.beginPath();
+        ctx.moveTo(x, size.height - 2 - (group ? GROUP_MARK : BEAT_MARK));
         ctx.lineTo(x, size.height - 2);
         ctx.stroke();
       }
@@ -694,7 +712,8 @@ export class TrackLaneComponent {
       ctx.fillStyle = colors.text;
       ctx.textAlign = 'left';
       ctx.font = `italic ${REMARK_SIZE}px ${family}`;
-      ctx.fillText(remark, from + 5, size.height - 10);
+      // between the chords and the marks of the beats
+      ctx.fillText(remark, from + 5, size.height - 15);
       ctx.restore();
     }
     ctx.restore();

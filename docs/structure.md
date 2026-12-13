@@ -63,7 +63,9 @@ non si applica finché non sono corretti. Una sigla non riconosciuta (`isKnownCh
 - **Nuova**: `+` sotto le tracce > *Struttura*, oppure doppio clic in un punto vuoto della traccia: una
   sezione di 8 battute (meno se ne segue un'altra), con la prima lettera libera come nome, aperta nel pannello.
 - **Sulla timeline**: nome in alto, stanghette, accordi al loro battito, `%` al centro delle battute
-  ripetute, annotazioni sotto. Con poco spazio una sigla si stringe, poi rimpicciolisce, poi è abbreviata con `…`:
+  ripetute, annotazioni sotto. Lungo il bordo basso, sotto le scritte, una tacca per ogni battito (nei metri
+  composti, come 6/8, più alta all'inizio di ogni gruppo di tre crome); rimpicciolendo restano solo i gruppi,
+  poi solo le stanghette. Con poco spazio una sigla si stringe, poi rimpicciolisce, poi è abbreviata con `…`:
   non sparisce mai senza un segno. La traccia ha altezza fissa, più bassa delle altre.
 - **Gesti**: come le clip MIDI; divisione, trim, crop e intervalli eliminati tagliano sulle battute. Il
   trascinamento va sempre da battuta a battuta della clip sottostante, o della più vicina oltre la

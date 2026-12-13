@@ -25,7 +25,7 @@ import { autoResolution, gridResolutions, rowName, rowOrder } from '../../core/i
 import { InstrumentService, KitState } from '../../core/instruments/instrument.service';
 import { DrumKit, kitNotes, kitPiece, noteName } from '../../core/instruments/kit';
 import { clipBeats, copyNotes, editNotes, noteKey, pasteNotes, setHit, withMidiClip } from '../../core/montage/midi';
-import { InstrumentType, MidiClip, MidiNote, Montage, Track, beatLength, beatUnit, isMidiClip, isMidiTrack, meterLabel } from '../../core/montage/montage.model';
+import { InstrumentType, MidiClip, MidiNote, Montage, Track, beatLength, beatUnit, isCompound, isMidiClip, isMidiTrack, meterLabel } from '../../core/montage/montage.model';
 import { EditService } from '../../core/edit.service';
 import { MontageService } from '../../core/montage/montage.service';
 import { TimelineService } from '../../core/timeline/timeline.service';
@@ -630,7 +630,7 @@ export class DrumEditorComponent {
     const { clip } = target;
     const ctx = prepareCanvas(canvas, size);
     const beats = clipBeats(clip);
-    const compound = beatUnit(clip) === 8 && clip.beatsPerBar % 3 === 0 && clip.beatsPerBar > 3;
+    const compound = isCompound(clip);
     const perBeat = this.perBeat();
     const stepWidth = this.stepWidth();
     const beatWidth = this.beatWidth();

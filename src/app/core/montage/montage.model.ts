@@ -176,6 +176,9 @@ export const audioClips = (track: Track): Clip[] => track.clips.filter(isAudioCl
 /** Denominator of the meter of a MIDI clip (or of a section). */
 export const beatUnit = (clip: { beatUnit?: 4 | 8 }): 4 | 8 => clip.beatUnit ?? 4;
 
+/** Compound meters (6/8, 9/8, 12/8): the eighths go in groups of three. */
+export const isCompound = (clip: { beatsPerBar: number; beatUnit?: 4 | 8 }) => beatUnit(clip) === 8 && clip.beatsPerBar % 3 === 0 && clip.beatsPerBar > 3;
+
 /** Meter of a MIDI clip as written, like `6/8`. */
 export const meterLabel = (clip: { beatsPerBar: number; beatUnit?: 4 | 8 }) => `${clip.beatsPerBar}/${beatUnit(clip)}`;
 
