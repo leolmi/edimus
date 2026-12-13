@@ -12,15 +12,26 @@ export const DRUM_CHANNEL = 9;
 export const GM_BASSES = { lo: 32, hi: 39 };
 /** Program written for the bass tracks: Electric Bass (finger). */
 export const GM_BASS_PROGRAM = 33;
+/** General MIDI programs (0-based) of the pianos: Acoustic Grand .. Clavinet. */
+export const GM_PIANOS = { lo: 0, hi: 7 };
+
+/** Program written for the tracks of each instrument (the drums have their channel): Acoustic Grand Piano is 0. */
+export const GM_PROGRAMS: Partial<Record<InstrumentType, number>> = { bass: GM_BASS_PROGRAM, piano: 0 };
 
 /**
- * Instrument of the app a part of a file plays: the drums on channel 10, the bass for a bass program (or,
- * without a program, a track named after the bass); undefined when the app has none for it.
+ * Instrument of the app a part of a file plays: the drums on channel 10, the bass or the piano for one of their
+ * programs (or, without a program, a track named after them); undefined when the app has none for it.
  */
 export function partInstrument(part: MidiFilePart): InstrumentType | undefined {
   if (part.channel === DRUM_CHANNEL) return 'drums';
-  if (part.program !== undefined) return part.program >= GM_BASSES.lo && part.program <= GM_BASSES.hi ? 'bass' : undefined;
-  return /bass/i.test(part.name ?? '') && !/drum/i.test(part.name ?? '') ? 'bass' : undefined;
+  const { program, name = '' } = part;
+  if (program !== undefined) {
+    if (program >= GM_BASSES.lo && program <= GM_BASSES.hi) return 'bass';
+    return program >= GM_PIANOS.lo && program <= GM_PIANOS.hi ? 'piano' : undefined;
+  }
+  if (/drum/i.test(name)) return undefined;
+  if (/bass/i.test(name)) return 'bass';
+  return /piano/i.test(name) ? 'piano' : undefined;
 }
 
 /** Ticks per quarter note of the files written. */

@@ -37,6 +37,10 @@ const LABEL_WIDTH = 112;
 /** Height of the bar numbers on top (px). */
 const HEADER_HEIGHT = 20;
 const ROW_HEIGHT = 22;
+/** Height of the rows of an instrument with many octaves (the piano): more of its notes in view. */
+const COMPACT_ROW_HEIGHT = 16;
+/** Notes of the range over which the rows are compact. */
+const COMPACT_NOTES = 60;
 /** Width of a beat (px): default and zoom limits. */
 const BEAT_WIDTH = 64;
 const MIN_BEAT_WIDTH = 24;
@@ -104,7 +108,8 @@ type Gesture =
   | { kind: 'select'; x: number; y: number; base: ReadonlySet<string> };
 
 /**
- * Note editor of a drum clip, under the tracks: one row per piece, one cell per step of the grid. A click puts
+ * Note editor of a MIDI clip, under the tracks: one row per piece of the drums or per note of a pitched instrument
+ * (several at once are a chord), one cell per step of the grid. A click puts
  * or removes a hit, a vertical drag or the wheel on a hit changes its velocity; the playhead runs across it.
  */
 @Component({
@@ -154,7 +159,7 @@ type Gesture =
             <mat-icon>{{ allPieces() ? 'unfold_less' : 'unfold_more' }}</mat-icon>
           </button>
         }
-        <button mat-icon-button class="small" [matTooltip]="(pitched() ? 'midiEditor.hintPitched' : 'midiEditor.hint') | t">
+        <button mat-icon-button class="small" [matTooltip]="hint()">
           <mat-icon>help_outline</mat-icon>
         </button>
         <button mat-icon-button class="small" (click)="close()" [matTooltip]="'midiEditor.close' | t">
@@ -422,8 +427,15 @@ export class DrumEditorComponent {
     return kitPiece(kit, note)?.note ?? note;
   }
 
-  /** Pitched instrument (bass): one row per note of its range, notes with a length. */
+  /** Pitched instrument (bass, piano): one row per note of its range, notes with a length. */
   protected readonly pitched = computed(() => !!this.kit()?.pitched);
+  /** The gestures of the editor; for a bass also that a note stops the one before. */
+  protected readonly hint = computed(() => {
+    if (!this.pitched()) return this.i18n.t('midiEditor.hint');
+    const gestures = this.i18n.t('midiEditor.hintPitched');
+    return this.kit()?.polyphonic ? gestures : `${gestures} · ${this.i18n.t('midiEditor.hintMono')}`;
+  });
+  private readonly rowHeight = computed(() => (this.pitched() && this.rows().length > COMPACT_NOTES ? COMPACT_ROW_HEIGHT : ROW_HEIGHT));
 
   /**
    * Rows from the top: the pieces used and the usual ones (all, on request), the kick at the bottom as in the
@@ -453,7 +465,7 @@ export class DrumEditorComponent {
   });
 
   protected readonly contentWidth = computed(() => LABEL_WIDTH + clipBeats(this.target()?.clip ?? { bars: 1, beatsPerBar: 4 } as MidiClip) * this.beatWidth() + 24);
-  private readonly contentHeight = computed(() => HEADER_HEIGHT + this.rows().length * ROW_HEIGHT);
+  private readonly contentHeight = computed(() => HEADER_HEIGHT + this.rows().length * this.rowHeight());
   /** Height of the block after the canvas that makes the scroll area as tall as the rows. */
   protected readonly extentHeight = computed(() => Math.max(0, this.contentHeight() - this.viewport().height));
 
@@ -515,7 +527,7 @@ export class DrumEditorComponent {
         this.scroller()?.nativeElement.scrollTo(0, 0);
       });
     });
-    // a pitched instrument: the notes of the clip in view (an empty clip around the low strings of a bass)
+    // a pitched instrument: the notes of the clip in view (an empty clip around the low strings of a bass, the middle of a piano)
     let placed: string | null = null;
     effect(() => {
       const clip = this.target()?.clip;
@@ -523,9 +535,9 @@ export class DrumEditorComponent {
       const el = this.scroller()?.nativeElement;
       if (!clip || !el || !this.pitched() || !rows.length || placed === clip.id) return;
       placed = clip.id;
-      const top = clip.notes.length ? Math.max(...clip.notes.map((n) => n.note)) + 2 : 47;
+      const top = clip.notes.length ? Math.max(...clip.notes.map((n) => n.note)) + 2 : this.kit()?.polyphonic ? 72 : 47;
       const index = Math.max(0, rows.findIndex((r) => r.note <= top));
-      untracked(() => queueMicrotask(() => el.scrollTo({ top: index * ROW_HEIGHT })));
+      untracked(() => queueMicrotask(() => el.scrollTo({ top: index * this.rowHeight() })));
     });
     effect(() => this.draw());
   }
@@ -570,7 +582,7 @@ export class DrumEditorComponent {
   }
 
   private rowY(index: number): number {
-    return HEADER_HEIGHT + index * ROW_HEIGHT - this.scroll().y;
+    return HEADER_HEIGHT + index * this.rowHeight() - this.scroll().y;
   }
 
   /** Pointer position on the canvas. */
@@ -580,7 +592,7 @@ export class DrumEditorComponent {
   }
 
   private rowAt(y: number): number {
-    return Math.floor((y + this.scroll().y - HEADER_HEIGHT) / ROW_HEIGHT);
+    return Math.floor((y + this.scroll().y - HEADER_HEIGHT) / this.rowHeight());
   }
 
   private stepAt(x: number): number {
@@ -652,7 +664,7 @@ export class DrumEditorComponent {
     if (hover && hover.row < rows.length) {
       ctx.fillStyle = colors.text;
       ctx.globalAlpha = 0.12;
-      ctx.fillRect(LABEL_WIDTH, this.rowY(hover.row), gridRight - LABEL_WIDTH, ROW_HEIGHT);
+      ctx.fillRect(LABEL_WIDTH, this.rowY(hover.row), gridRight - LABEL_WIDTH, this.rowHeight());
       ctx.fillRect(this.beatX(hover.step / perBeat), HEADER_HEIGHT, stepWidth, rowsBottom - HEADER_HEIGHT);
     }
     ctx.globalAlpha = 1;
@@ -687,18 +699,18 @@ export class DrumEditorComponent {
     if (kit?.pitched) {
       rows.forEach((row, i) => {
         const y = this.rowY(i);
-        if (y + ROW_HEIGHT < HEADER_HEIGHT || y > size.height) return;
+        if (y + this.rowHeight() < HEADER_HEIGHT || y > size.height) return;
         if ([1, 3, 6, 8, 10].includes(row.note % 12)) {
           ctx.fillStyle = colors.grid;
           ctx.globalAlpha = 0.35;
-          ctx.fillRect(LABEL_WIDTH, y, gridRight - LABEL_WIDTH, ROW_HEIGHT);
+          ctx.fillRect(LABEL_WIDTH, y, gridRight - LABEL_WIDTH, this.rowHeight());
         }
         if (row.note % 12 === 0) {
           ctx.strokeStyle = colors.axis;
           ctx.globalAlpha = 1;
           ctx.beginPath();
-          ctx.moveTo(LABEL_WIDTH, Math.round(y + ROW_HEIGHT) + 0.5);
-          ctx.lineTo(gridRight, Math.round(y + ROW_HEIGHT) + 0.5);
+          ctx.moveTo(LABEL_WIDTH, Math.round(y + this.rowHeight()) + 0.5);
+          ctx.lineTo(gridRight, Math.round(y + this.rowHeight()) + 0.5);
           ctx.stroke();
         }
       });
@@ -715,7 +727,7 @@ export class DrumEditorComponent {
       if (i === undefined) continue;
       const step = n.beat * perBeat;
       const onGrid = Math.abs(step - Math.round(step)) < 1e-6;
-      const full = ROW_HEIGHT - 6;
+      const full = this.rowHeight() - 6;
       const h = Math.max(4, Math.round(full * (0.3 + (0.7 * n.vel) / 127)));
       const y = this.rowY(i) + 3 + full - h;
       ctx.globalAlpha = 0.45 + (0.55 * n.vel) / 127;
@@ -786,19 +798,19 @@ export class DrumEditorComponent {
     ctx.textBaseline = 'middle';
     rows.forEach((row, i) => {
       const y = this.rowY(i);
-      if (y + ROW_HEIGHT < HEADER_HEIGHT || y > size.height) return;
+      if (y + this.rowHeight() < HEADER_HEIGHT || y > size.height) return;
       if (hover?.row === i) {
         ctx.fillStyle = colors.text;
         ctx.globalAlpha = 0.12;
-        ctx.fillRect(0, y, LABEL_WIDTH, ROW_HEIGHT);
+        ctx.fillRect(0, y, LABEL_WIDTH, this.rowHeight());
         ctx.globalAlpha = 1;
       }
       ctx.fillStyle = colors.beat;
-      ctx.fillText(this.fit(ctx, row.label, LABEL_WIDTH - 16), 8, y + ROW_HEIGHT / 2);
+      ctx.fillText(this.fit(ctx, row.label, LABEL_WIDTH - 16), 8, y + this.rowHeight() / 2);
       ctx.strokeStyle = colors.grid;
       ctx.beginPath();
-      ctx.moveTo(0, Math.round(y + ROW_HEIGHT) + 0.5);
-      ctx.lineTo(LABEL_WIDTH, Math.round(y + ROW_HEIGHT) + 0.5);
+      ctx.moveTo(0, Math.round(y + this.rowHeight()) + 0.5);
+      ctx.lineTo(LABEL_WIDTH, Math.round(y + this.rowHeight()) + 0.5);
       ctx.stroke();
     });
     ctx.restore();
@@ -965,9 +977,9 @@ export class DrumEditorComponent {
         const i = rowIndex.get(kit ? this.rowNote(kit, n.note) : n.note);
         if (i === undefined) return false;
         const x = LABEL_WIDTH + n.beat * this.beatWidth();
-        const y = HEADER_HEIGHT + i * ROW_HEIGHT;
+        const y = HEADER_HEIGHT + i * this.rowHeight();
         const w = this.pitched() ? Math.max(width, (n.len ?? 0) * this.beatWidth()) : width;
-        return x < right && x + w > left && y < bottom && y + ROW_HEIGHT > top;
+        return x < right && x + w > left && y < bottom && y + this.rowHeight() > top;
       })
       .map(noteKey);
   }

@@ -5,7 +5,7 @@ Tipi in `src/app/core/montage/montage.model.ts`, `envelope.ts`, `src/app/core/au
 ## Montage
 
 ```ts
-Montage { version: 7; channels: 1 | 2; sources: AudioSource[]; tracks: Track[]; markers?: Marker[] }
+Montage { version: 8; channels: 1 | 2; sources: AudioSource[]; tracks: Track[]; markers?: Marker[] }
 Marker { id: string; time: number; name: string }
 ```
 
@@ -33,7 +33,7 @@ Formato, durata, canali e tempo rilevato **non** sono nel file: vengono ricavati
 |---|---|
 | `name` | nome mostrato; le copie prendono `"nome (n)"` (`copyName`) |
 | `kind?` | `'midi'`: traccia suonata da uno strumento virtuale; `'chart'`: struttura del pezzo, non suona ([structure.md](structure.md)); assente = audio (`trackKind`, `isMidiTrack`, `isChartTrack`) |
-| `instrument?` | strumento di una traccia MIDI: `{ type: 'drums', kit }` (vedi [instruments.md](instruments.md)) |
+| `instrument?` | strumento di una traccia MIDI: `{ type: 'drums' \| 'bass' \| 'piano', kit }` (vedi [instruments.md](instruments.md)) |
 | `clips` | clip della traccia (possono sovrapporsi; la selezionata è disegnata sopra): `Clip` audio, `MidiClip` su una traccia MIDI o `ChartClip` sulla struttura (`TrackClip`, `clipKind`, `isMidiClip`, `isChartClip`, `isAudioClip`, `audioClips`) |
 | `muted?`, `solo?` | udibili = non mute e, se qualche traccia è in solo, in solo; la struttura mai (`audibleTracks`) |
 | `volume?` | volume di tutta la traccia, gain lineare (0..`MAX_GAIN`); assente = 1 (`trackVolume`) |

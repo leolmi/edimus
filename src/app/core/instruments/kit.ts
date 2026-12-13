@@ -5,7 +5,7 @@ export interface KitLayer {
   /** Velocities of the layer, 1..127. */
   lo: number;
   hi: number;
-  /** Level of the attack of the layer (RMS of the first 100 ms), dBFS. */
+  /** Level of the layer (RMS of the first 100 ms; of the first 0.4 s for the piano), dBFS. */
   db: number;
   /** Variants of the hit, alternated (file names in the kit folder). */
   samples: string[];
@@ -24,8 +24,8 @@ export interface KitPiece {
 }
 
 /**
- * public/instruments/<type>/<id>/kit.json (built by scripts/build-drumkit.mjs, build-basskit.mjs, build-uprightkit.mjs). A pitched kit
- * (bass) has the sampled notes only: the others play the nearest one at another speed, and the notes last `len`.
+ * public/instruments/<type>/<id>/kit.json (built by scripts/build-drumkit.mjs, build-basskit.mjs, build-uprightkit.mjs, build-pianokit.mjs).
+ * A pitched kit (bass, piano) has the sampled notes only: the others play the nearest one at another speed, and the notes last `len`.
  */
 export interface DrumKit {
   id: string;
@@ -43,6 +43,8 @@ export interface DrumKit {
   aliases?: Record<string, number>;
   /** Pitched instrument: every note of `range` plays, by changing the speed of the nearest sampled note. */
   pitched?: boolean;
+  /** Pitched kit whose notes sound together (chords), each for its length; absent: one at a time, like a bass. */
+  polyphonic?: boolean;
   /** Notes a pitched kit plays (inclusive). */
   range?: { lo: number; hi: number };
   /** Fade (s) of a note of a pitched kit when it ends. */
@@ -50,13 +52,14 @@ export interface DrumKit {
 }
 
 /** Kits shipped with the app, with their kind (folders in public/instruments/<type>). */
-const KITS: Record<string, InstrumentType> = { virtuosity: 'drums', growly: 'bass', meatbass: 'bass', sneakybass: 'bass' };
+const KITS: Record<string, InstrumentType> = { virtuosity: 'drums', growly: 'bass', meatbass: 'bass', sneakybass: 'bass', steinway: 'piano' };
 export const DRUM_KITS = ['virtuosity'];
 export const DEFAULT_DRUM_KIT = 'virtuosity';
 export const BASS_KITS = ['growly', 'meatbass', 'sneakybass'];
 export const DEFAULT_BASS_KIT = 'growly';
+export const PIANO_KITS = ['steinway'];
 /** Kits of each kind of instrument (the first is the default). */
-export const INSTRUMENT_KITS: Record<InstrumentType, readonly string[]> = { drums: DRUM_KITS, bass: BASS_KITS };
+export const INSTRUMENT_KITS: Record<InstrumentType, readonly string[]> = { drums: DRUM_KITS, bass: BASS_KITS, piano: PIANO_KITS };
 
 /** Kind of instrument of a kit (drums when unknown). */
 export const kitType = (kit: string): InstrumentType => KITS[kit] ?? 'drums';

@@ -11,7 +11,7 @@ export const BUNDLE_EXTENSION = 'edimuspack';
  * track pan and locked clips; 5: audio input of a track; 6: MIDI tracks (instrument) and MIDI clips;
  * 7: structure track (chart clips).
  */
-export const MONTAGE_VERSION = 7;
+export const MONTAGE_VERSION = 8;
 
 export const AUDIO_EXTENSIONS = ['wav', 'mp3', 'flac', 'ogg', 'oga', 'opus', 'm4a', 'aac', 'aif', 'aiff', 'wma'];
 
@@ -78,8 +78,8 @@ export interface MidiNote {
 }
 
 /** Kinds of virtual instrument. */
-export type InstrumentType = 'drums' | 'bass';
-export const INSTRUMENT_TYPES: readonly InstrumentType[] = ['drums', 'bass'];
+export type InstrumentType = 'drums' | 'bass' | 'piano';
+export const INSTRUMENT_TYPES: readonly InstrumentType[] = ['drums', 'bass', 'piano'];
 
 /** Virtual instrument of a MIDI track. */
 export interface Instrument {

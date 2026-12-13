@@ -46,7 +46,7 @@ import {
 } from '../montage/montage.model';
 import { InstrumentService } from '../instruments/instrument.service';
 import { MidiFilesService } from '../midi-files.service';
-import { BASS_KITS, DEFAULT_DRUM_KIT, DRUM_KITS, DrumKit, INSTRUMENT_KITS, kitNotes, noteName } from '../instruments/kit';
+import { DEFAULT_DRUM_KIT, DrumKit, INSTRUMENT_KITS, kitNotes, noteName } from '../instruments/kit';
 import {
   GRID_LEGEND,
   GRID_RESOLUTIONS,
@@ -421,13 +421,9 @@ export class AiCommandsService {
 
     // --- MIDI tracks and virtual instruments
     list_instruments: async () => {
-      const drums = await Promise.all(DRUM_KITS.map((id) => this.instruments.info(id)));
-      const bass = await Promise.all(BASS_KITS.map((id) => this.instruments.info(id)));
-      return {
-        drums: drums.map((kit) => this.kitInfo(kit)),
-        bass: bass.map((kit) => this.kitInfo(kit)),
-        grid: { drums: GRID_LEGEND, bass: PITCHED_LEGEND, resolutions: GRID_RESOLUTIONS },
-      };
+      const infos = async (type: InstrumentType) => (await Promise.all(INSTRUMENT_KITS[type].map((id) => this.instruments.info(id)))).map((kit) => this.kitInfo(kit));
+      const [drums, bass, piano] = await Promise.all(INSTRUMENT_TYPES.map(infos));
+      return { drums, bass, piano, grid: { drums: GRID_LEGEND, bass: PITCHED_LEGEND, piano: PITCHED_LEGEND, resolutions: GRID_RESOLUTIONS } };
     },
     add_midi_track: async (p) => {
       const type = (p['instrument'] ?? 'drums') as InstrumentType;
@@ -435,7 +431,7 @@ export class AiCommandsService {
       const kits = INSTRUMENT_KITS[type];
       const kit = p['kit'] !== undefined ? String(p['kit']) : kits[0];
       if (!kits.includes(kit)) throw new Error(`Unknown ${type} kit ${kit}; kits: ${kits.join(', ')} (see list_instruments)`);
-      const name = p['name'] !== undefined ? String(p['name']) : this.i18n.t(type === 'bass' ? 'midi.bass' : 'midi.drums');
+      const name = p['name'] !== undefined ? String(p['name']) : this.i18n.t(`midi.${type}`);
       const id = this.montages.addMidiTrack(name, { type, kit });
       return this.trackState(this.track(id));
     },
@@ -529,12 +525,12 @@ export class AiCommandsService {
       const path = String(p['path']);
       const trackId = p['trackId'] !== undefined ? this.track(String(p['trackId'])).id : undefined;
       const result = await this.midiFiles.import(path, Number(p['start'] ?? 0), trackId);
-      if (!result.clips.length) throw new Error(`No drums or bass in ${path}: for now only those parts of a MIDI file are imported`);
+      if (!result.clips.length) throw new Error(`No drums, bass or piano in ${path}: for now only those parts of a MIDI file are imported`);
       return {
         tracks: result.tracks.map((t) => ({ ...this.trackState(this.track(t.trackId)), clipIds: t.clips.map((c) => c.id) })),
         clipIds: result.clips.map((c) => c.id),
-        ...(result.skipped ? { skippedParts: result.skipped, note: 'parts of instruments other than drums and bass are not imported yet' } : {}),
-        ...(result.folded ? { foldedNotes: result.folded, foldedNote: 'bass notes out of the range of the kit moved by octaves into it' } : {}),
+        ...(result.skipped ? { skippedParts: result.skipped, note: 'parts of instruments other than drums, bass and piano are not imported yet' } : {}),
+        ...(result.folded ? { foldedNotes: result.folded, foldedNote: 'bass or piano notes out of the range of the kit moved by octaves into it' } : {}),
         ...(result.approximated ? { approximated: 'tempo changes off the bar lines were ignored: the notes keep their beats' } : {}),
       };
     },
@@ -1193,7 +1189,7 @@ export class AiCommandsService {
     const info = { kit: kit.id, name: kit.name, description: kit.description, license: kit.license };
     if (kit.pitched) {
       const range = kit.range ?? { lo: 0, hi: 127 };
-      return { ...info, range: { lowest: noteName(range.lo), highest: noteName(range.hi), lo: range.lo, hi: range.hi }, monophonic: true };
+      return { ...info, range: { lowest: noteName(range.lo), highest: noteName(range.hi), lo: range.lo, hi: range.hi }, monophonic: !kit.polyphonic };
     }
     return {
       ...info,

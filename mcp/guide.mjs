@@ -51,7 +51,7 @@ stereo mix, which is rendered by \`export\`.
   >0 slow start, <0 fast start).
 
 - **MIDI track** (\`kind: "midi"\`) — holds notes instead of audio, played by a virtual
-  \`instrument\` (\`{type: "drums" | "bass", kit}\`, kits from \`list_instruments\`;
+  \`instrument\` (\`{type: "drums" | "bass" | "piano", kit}\`, kits from \`list_instruments\`;
   \`set_track\` {trackId, kit} changes the kit, the notes stay).
   Volume, pan, effects, mute and solo work as for audio tracks; the export includes it.
 - **MIDI clip** (\`kind: "midi"\`, only on MIDI tracks) — \`start\` (timeline seconds, always a
@@ -80,7 +80,8 @@ stereo mix, which is rendered by \`export\`.
 - Composing on it: give the MIDI clips the same start, bpm and meter as the sections, so that bar and beat
   of a chord are the ones of the pattern (a section starting later than the clip: add the bars before it).
   Bass: root (or the note after the slash) when the chord changes, chord tones on the strong beats,
-  approach note into the next chord; drums: fills at the end of a section, a crash on the first beat of the next.
+  approach note into the next chord; drums: fills at the end of a section, a crash on the first beat of the next;
+  piano: the voicings of the chords (see below).
 
 ## Drums: composing in words
 1. \`list_instruments\` once: piece names (kick, snare, hh, hhopen, ride, crash, tomhi, tomlo, rim, …).
@@ -114,8 +115,8 @@ stereo mix, which is rendered by \`export\`.
 - Events (\`set_pattern\` {events: [{bar, beat, note, vel}]}, beat from 1, 2.5 = the "and" of 2)
   are for exact velocities or places off the grid.
 - MIDI files: \`import_midi\` {path, start?, trackId?} brings in the drums (channel 10) and the
-  bass parts (GM programs 33-40) of a .mid as clips on new drum and bass tracks (one clip per stretch
-  of steady tempo and meter; other instruments not yet); \`export_midi\`
+  bass and piano parts (GM programs 33-40 and 1-8; the pedal is ignored) of a .mid as clips on new tracks (one clip
+  per stretch of steady tempo and meter; other instruments not yet); \`export_midi\`
   {path, clipIds? | trackIds?} writes the MIDI tracks to a .mid for other programs (file time 0 =
   start of the earliest clip).
 
@@ -140,6 +141,29 @@ stereo mix, which is rendered by \`export\`.
   1, fifth and octave to move, a chromatic or scale approach note on the last step before a chord
   change; short notes (one step, or \`x=\`) for a tight groove, long ones (\`x===\`) for sustained parts;
   accents (\`X\`) on the 1, ghosts (\`g\`) as rhythmic fills.
+
+## Piano: composing in words
+1. \`add_midi_track\` {instrument: "piano"} (kit \`steinway\`, a grand piano, A0-C8), then a clip with the same start,
+   bpm and meter as the ones it plays with. Read the chords with \`get_chart\` when the piece has a structure.
+2. \`set_pattern\` as for the bass (rows are notes, \`=\` holds), but the piano is **polyphonic**: the rows with a note
+   on the same step are a chord, and every note lasts its own length while others start. Dm7 | G7 without roots:
+   \`\`\`
+   C4:  x=== ==.. .... .... | .... .... .... ....
+   B3:  .... .... .... .... | x=== ==.. .... ....
+   A3:  x=== ==.. .... .... | x=== ==.. .... ....
+   F3:  x=== ==.. .... .... | x=== ==.. .... ....
+   \`\`\`
+   Events are handier for spread chords or exact velocities: one event per note, same bar and beat, \`len\` in beats.
+   In \`replace\` mode a grid replaces **every** piano note of the bars it covers: write both hands together, or add
+   the second one (a melody over the chords) with mode \`merge\`, or on a second piano track.
+- Dynamics: the tone changes with the velocity (soft up to 58, medium up to 90, bright above). Accompany at 50-80,
+  melody 10-20 louder, the top note of a voicing a little louder than the inner ones. There is **no pedal**: for a
+  legato hold the notes up to the next chord.
+- Musical choices: with a bass on another track leave the root to it; voicings around C3-C5 with 3rd, 7th and a
+  tension (9, 13), moving each voice as little as possible from a chord to the next; below C3 only single notes,
+  octaves or fifths (close chords get muddy). Jazz comping: short chords on off-beats (the "and" of 2 and 4, Charleston = 1 and
+  the "and" of 2), leaving space; ballad: held chords or slow arpeggios; pop: steady quarters or broken chords.
+  humanize 0.1-0.3.
 
 ## Audible length
 \`get_state\` reports \`audible\`: the span of the mix that is heard (from the first to the last

@@ -141,10 +141,12 @@ export function formatPattern(clip: MidiClip, kit: DrumKit, from: number, to: nu
     const row = rowOf(n.note);
     if (!rows.has(row)) rows.set(row, Array<string>(total).fill('.'));
     const cells = rows.get(row)!;
-    if (Math.abs(step - cell) > 1e-6 || cells[cell] !== '.') {
+    if (Math.abs(step - cell) > 1e-6 || (cells[cell] !== '.' && cells[cell] !== HOLD)) {
       extra.push(n);
       continue;
     }
+    // the same note struck again while held: the one before ends there
+    for (let i = cell; i < total && cells[i] === HOLD; i++) cells[i] = '.';
     cells[cell] = symbol(n.vel, n.note === HH_OPEN && row === HH);
     if (kit.pitched && n.len) {
       // held: one = per step after the first, up to the next note of the row
@@ -153,8 +155,8 @@ export function formatPattern(clip: MidiClip, kit: DrumKit, from: number, to: nu
       for (let i = 1; i < Math.round(steps) && cell + i < total && cells[cell + i] === '.'; i++) cells[cell + i] = HOLD;
     }
   }
-  // an empty clip shows the usual rows to fill (the low strings of a bass)
-  if (!rows.size) for (const note of kit.pitched ? [33, 28] : [36, 38, HH]) if (kit.pitched || kit.notes[note]) rows.set(note, Array<string>(total).fill('.'));
+  // an empty clip shows the usual rows to fill (the low strings of a bass, the middle of a piano)
+  if (!rows.size) for (const note of kit.polyphonic ? [64, 60] : kit.pitched ? [33, 28] : [36, 38, HH]) if (kit.pitched || kit.notes[note]) rows.set(note, Array<string>(total).fill('.'));
 
   // pitched: the highest note on top
   const sorted = [...rows.keys()].sort((a, b) => (kit.pitched ? b - a : rowOrder(a) - rowOrder(b)));
@@ -268,11 +270,11 @@ export function parsePattern(text: string, kit: DrumKit, beatsPerBar: number, re
       } else if (c in OPEN && note === HH && !kit.pitched) notes.push({ beat, note: HH_OPEN, vel: OPEN[c] });
       else throw new Error(`Row ${row[1]}: unknown symbol "${c}" (${gridLegend(kit)})`);
     });
-    // pitched: a row covers every note of those bars (a bass line is replaced as a whole)
+    // pitched: a row covers every note of those bars (a bass line or the chords of a piano are replaced as a whole)
     const covered = kit.pitched ? kitNotes(kit) : note === HH ? [HH, HH_OPEN] : [note];
     covers.push({ notes: covered, from: start, to: start + cells.length / perBeat });
   }
-  if (!covers.length) throw new Error(`No rows in the pattern: write lines like ${kit.pitched ? '"E1: x=== .... x.x. ...."' : '"kick: x... x... x... x..."'}`);
+  if (!covers.length) throw new Error(`No rows in the pattern: write lines like ${kit.pitched ? `"${kit.polyphonic ? 'C4' : 'E1'}: x=== .... x.x. ...."` : '"kick: x... x... x... x..."'}`);
   return { notes, covers };
 }
 

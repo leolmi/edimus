@@ -2,7 +2,7 @@
 
 Una traccia che non suona: le **sezioni** del pezzo (Intro, A, B…) con gli accordi e le annotazioni
 di ogni battuta. Serve a chi suona, per seguire la forma, e all'assistente AI, che la legge prima di
-comporre batteria e basso. Non entra nel mix, nell'export né nella durata del montaggio.
+comporre batteria, basso e pianoforte. Non entra nel mix, nell'export né nella durata del montaggio.
 
 Codice: modello in `core/montage/montage.model.ts`, operazioni pure in `core/montage/chart.ts`, testo
 in `core/montage/chart-text.ts`, `core/chart.service.ts` (sezioni nuove e griglia), pannello in

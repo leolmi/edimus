@@ -1,5 +1,5 @@
 // End-to-end check of the MIDI tools against a running edimus: `node test-midi.mjs [--instance id]`.
-// Composes a short drum part in words, reads it back and plays it.
+// Composes a short drum part, a bass line and piano chords in words, reads them back and plays them.
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -151,6 +151,27 @@ check('import_midi: same bass notes', JSON.stringify(notesOf(await callTool('get
 await callTool('undo');
 await callTool('set_pattern', { clipId: bassId, pattern: 'E1: =... .... .... ....' }, true);
 await callTool('set_pattern', { clipId: bassId, pattern: 'C9: x...' }, true);
+await callTool('undo');
+
+// piano: chords, rows struck together; a note held while others start; the same note again ends the one before
+const piano = await callTool('add_midi_track', { instrument: 'piano' });
+const pianoTrackId = piano.trackId ?? piano.track?.id ?? piano.id;
+check('add_midi_track: a piano track', JSON.stringify(piano).includes('steinway'));
+const pianoClip = await callTool('set_midi_clip', { trackId: pianoTrackId, start: 0, bpm: 100, bars: 2 });
+const pianoId = pianoClip.clipId ?? pianoClip.clip?.id ?? pianoClip.id;
+const chordRows = ['C5: .... .... x=== ==== | .... .... .... ....', 'A3: x=== ==== ==== ==== | .... .... .... ....', 'F3: x=== ==== .... .... | x=== ==== ==== ====', 'D3: x=== ==== .... .... | .... .... .... ....'];
+const chords = await callTool('set_pattern', { clipId: pianoId, pattern: chordRows.join('\n') });
+check('piano grid read back with the chord', chordRows.every((row) => String(chords).replace(/ +/g, ' ').includes(row)));
+const low = [{ bar: 2, beat: 1, note: 'A0', len: 4 }, { bar: 2, beat: 1, note: 'C8', len: 1 }, { bar: 2, beat: 3, note: 'F3', len: 2 }];
+const struck = await callTool('set_pattern', { clipId: pianoId, events: low, mode: 'merge' });
+check('piano: the same note struck again while held', String(struck).replace(/ +/g, ' ').includes('F3: x=== ==== x=== ====') && !String(struck).includes('not on the grid'));
+await callTool('set_pattern', { clipId: pianoId, events: [{ bar: 1, beat: 1, note: 'G#0' }] }, true);
+await callTool('export_midi', { path: `${samples}/mcp-midi-piano.mid`, trackIds: [bassTrackId, pianoTrackId], overwrite: true });
+const pianoNotes = async (id) => (await callTool('get_pattern', { clipId: id, format: 'events' })).events?.map((n) => [n.bar, n.beat, n.note, n.vel]);
+const back = await callTool('import_midi', { path: `${samples}/mcp-midi-piano.mid` });
+check('import_midi: a bass track and a piano track', JSON.stringify(back.tracks?.map((t) => t.instrument?.type)) === '["bass","piano"]');
+const played = await pianoNotes(pianoId);
+check('import_midi: same piano notes', played?.length === 8 && JSON.stringify(await pianoNotes(back.clipIds?.[1])) === JSON.stringify(played));
 await callTool('undo');
 
 // the note editor open on the clip, in the snapshot

@@ -903,7 +903,7 @@ export class TimelineComponent {
       .filter(isMidiClip)
       .reduce<MidiClip | undefined>((a, c) => (!a || c.start < a.start ? c : a), undefined);
     const clip = first ? newMidiClip(first.start, first.bpm, 4, first.beatsPerBar, beatUnit(first)) : newMidiClip(0, 120, 4);
-    this.montages.addMidiTrack(this.i18n.t(type === 'bass' ? 'midi.bass' : 'midi.drums'), defaultInstrument(type), [clip]);
+    this.montages.addMidiTrack(this.i18n.t(`midi.${type}`), defaultInstrument(type), [clip]);
     this.timeline.midiEditorClipId.set(clip.id);
   }
 

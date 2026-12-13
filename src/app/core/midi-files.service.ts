@@ -3,7 +3,7 @@ import type { StatusMessage } from './document.service';
 import { I18nService } from './i18n/i18n.service';
 import { InstrumentService } from './instruments/instrument.service';
 import { defaultInstrument, foldIntoRange } from './instruments/kit';
-import { GM_BASS_PROGRAM, MIDI_EXTENSIONS, MidiFilePart, MidiFileTrack, midiFileClips, partInstrument, readMidiFile, writeMidiFile } from './montage/midi-file';
+import { GM_PROGRAMS, MIDI_EXTENSIONS, MidiFilePart, MidiFileTrack, midiFileClips, partInstrument, readMidiFile, writeMidiFile } from './montage/midi-file';
 import { InstrumentType, MidiClip, Track, baseName, dirName, isMidiClip, isMidiTrack } from './montage/montage.model';
 import { MontageService } from './montage/montage.service';
 import { FileSystemPort } from './platform/file-system.port';
@@ -33,18 +33,21 @@ export class MidiFilesService {
 
   /**
    * Imports the parts of a MIDI file the app can play as MIDI clips from `start` (timeline seconds): the drums
-   * (channel 10, all on one drum track) and each bass part (GM programs 32-39, see `partInstrument`) on a bass
+   * (channel 10, all on one drum track) and each bass and piano part (by its GM program, see `partInstrument`) on a
    * track of its own. A part goes on `trackId` when that track plays its instrument (the first such part), else on
-   * a new track. Bass notes out of the range of the kit move by octaves into it. One undo step.
+   * a new track. Notes out of the range of the kit move by octaves into it. One undo step.
    */
   async import(path: string, start: number, trackId?: string): Promise<MidiImport> {
     const file = readMidiFile(await this.files.readBinary(path));
     const drums = file.parts.filter((p) => partInstrument(p) === 'drums');
-    const basses = file.parts.filter((p) => partInstrument(p) === 'bass');
-    const skipped = file.parts.length - drums.length - basses.length;
+    const pitched = file.parts.flatMap((p) => {
+      const type = partInstrument(p);
+      return type && type !== 'drums' ? [{ type, parts: [p] }] : [];
+    });
+    const skipped = file.parts.length - drums.length - pitched.length;
     const groups: { type: InstrumentType; parts: MidiFilePart[] }[] = [
       ...(drums.length ? [{ type: 'drums' as const, parts: drums }] : []),
-      ...basses.map((p) => ({ type: 'bass' as const, parts: [p] })),
+      ...pitched,
     ];
     let approximated = false;
     let folded = 0;
@@ -79,7 +82,7 @@ export class MidiFilesService {
         continue;
       }
       const names = [...new Set(group.parts.map((p) => p.name).filter((n) => n))];
-      const name = names.length === 1 ? names[0]! : this.i18n.t(group.type === 'bass' ? 'midi.bass' : 'midi.drums');
+      const name = names.length === 1 ? names[0]! : this.i18n.t(`midi.${group.type}`);
       const id = crypto.randomUUID();
       added.push({ id, name, kind: 'midi', instrument, clips });
       tracks.push({ trackId: id, type: group.type, clips });
@@ -133,7 +136,7 @@ export class MidiFilesService {
       .map((t) => ({
         name: t.name,
         drums: (t.instrument?.type ?? 'drums') === 'drums',
-        ...(t.instrument?.type === 'bass' ? { program: GM_BASS_PROGRAM } : {}),
+        program: t.instrument && GM_PROGRAMS[t.instrument.type],
         clips: t.clips.filter(isMidiClip).filter((c) => !clipIds || clipIds.has(c.id)),
       }))
       .filter((t) => t.clips.length);

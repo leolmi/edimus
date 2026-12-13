@@ -136,10 +136,11 @@ export interface ScheduledMix {
 /**
  * Hits of the MIDI clips of a track in `[from, until)`, with their samples (none when the kit is not loaded).
  * A pitched kit plays one note at a time, like a bass line: a note ends at its length or when a later one
- * starts (notes struck together, a chord, ring together).
+ * starts (notes struck together, a chord, ring together). In a polyphonic one (piano) every note lasts its
+ * length, cut only by the same note struck again.
  */
 function prepareHits(track: Track, kit: LoadedKit, from: number, until: number): PreparedHit[] {
-  const hits: (PreparedHit & { duration?: number })[] = [];
+  const hits: (PreparedHit & { note: number; duration?: number })[] = [];
   for (const clip of track.clips) {
     if (!isMidiClip(clip)) continue;
     for (const hit of midiHits(clip, from, until)) {
@@ -148,16 +149,19 @@ function prepareHits(track: Track, kit: LoadedKit, from: number, until: number):
       const { layer, gainDb } = velocityLayer(voice.piece, hit.vel);
       const buffer = kit.samples.get(layer.samples[hit.index % layer.samples.length]);
       if (!buffer) continue;
-      hits.push({ time: hit.time, buffer, gain: 10 ** (gainDb / 20), rate: voice.rate, duration: hit.duration, group: voice.piece.group, chokes: voice.piece.chokes });
+      hits.push({ time: hit.time, note: hit.note, buffer, gain: 10 ** (gainDb / 20), rate: voice.rate, duration: hit.duration, group: voice.piece.group, chokes: voice.piece.chokes });
     }
   }
   hits.sort((a, b) => a.time - b.time);
   if (!kit.kit.pitched) return hits;
   const release = kit.kit.release ?? DEFAULT_RELEASE;
   return hits.map((h, i) => {
-    const next = hits.slice(i + 1).find((n) => n.time > h.time + 1e-4);
-    const end = Math.min(h.time + (h.duration ?? Infinity), next?.time ?? Infinity);
-    const { duration: _, ...hit } = h;
+    let end = h.time + (h.duration ?? Infinity);
+    for (let j = i + 1; j < hits.length && hits[j].time < end; j++) {
+      const next = hits[j];
+      if (next.time > h.time + 1e-4 && (!kit.kit.polyphonic || next.note === h.note)) end = next.time;
+    }
+    const { duration: _, note: __, ...hit } = h;
     return Number.isFinite(end) ? { ...hit, end, release } : hit;
   });
 }

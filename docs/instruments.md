@@ -1,12 +1,12 @@
 # Tracce MIDI e strumenti
 
-Obiettivo: generare tracce suonate da strumenti virtuali (batteria e basso), componendole
-soprattutto a parole tramite un'AI collegata con MCP. Altri strumenti verranno dopo, sullo
-stesso modello.
+Obiettivo: generare tracce suonate da strumenti virtuali (batteria, basso e pianoforte),
+componendole soprattutto a parole tramite un'AI collegata con MCP. Altri strumenti verranno dopo,
+sullo stesso modello.
 
 Stato: fasi 2–4 fatte (modello, kit, riproduzione ed export, clip sulla timeline, strumenti
 MCP e guida, traccia di batteria dal "+" ed editor delle note); della fase 5 sono fatti
-il basso e l'import/export `.mid` di batteria e basso; da fare altri strumenti.
+il basso, il pianoforte e l'import/export `.mid` dei tre; da fare il pedale del pianoforte e altri strumenti.
 
 ## Principi
 
@@ -33,7 +33,7 @@ Track {
   clips: TrackClip[];        // TrackClip = Clip | MidiClip; tracce midi: solo MidiClip
 }
 
-Instrument { type: 'drums' | 'bass'; kit: string /* id del kit, es. 'virtuosity', 'growly', 'sneakybass' */ }
+Instrument { type: 'drums' | 'bass' | 'piano'; kit: string /* id del kit, es. 'virtuosity', 'growly', 'steinway' */ }
 
 MidiClip {
   kind: 'midi';           // distingue le clip MIDI da quelle audio (isMidiClip)
@@ -57,7 +57,8 @@ MidiNote {
 }
 ```
 
-- Note del basso: altezza reale (C4 = 60, il Mi a vuoto del basso è E1 = 28), sempre con `len`.
+- Note di basso e pianoforte: altezza reale (C4 = 60, il Mi a vuoto del basso è E1 = 28), sempre con `len`.
+  Un accordo sono più note con lo stesso `beat`.
 
 - Lunghezza sulla timeline di una clip MIDI: `bars · beatsPerBar · 60 / bpm` (`midiClipLength`,
   `TimelineService.clipLength`).
@@ -82,7 +83,9 @@ MidiNote {
   modificabili, come l'inviluppo di una clip audio bloccata.
 - Le note sono ordinate per `beat` (poi per nota) e stanno dentro la clip. Due note uguali sullo
   stesso `beat` sono un errore e la lettura le riduce a una (vince l'ultima).
-- Formato del file: **versione 6** (aggiunge solo tracce e clip MIDI, nulla da convertire). La
+- Formato del file: **versione 6** (aggiunge solo tracce e clip MIDI, nulla da convertire); la **versione 8**
+  aggiunge il tipo `piano`, perché le versioni precedenti dell'app rifiutino il file invece di leggere il
+  pianoforte come una batteria. La
   lettura (`sanitizeMidiClip`) riporta i valori negli intervalli, scarta le clip inutilizzabili e
   dà alle tracce MIDI senza strumento (o con un tipo o un kit sconosciuti) il kit predefinito del tipo.
 
@@ -110,25 +113,26 @@ triangolo smorzati.
 ## Kit di campioni
 
 ```
-public/instruments/<tipo>/<kit>/        (tipo: drums, bass)
+public/instruments/<tipo>/<kit>/        (tipo: drums, bass, piano)
   kit.json   { id, instrument?, name, description, source, url, license, mix, sampleRate,
                notes: { "36": { name: 'kick', group?, chokes?, layers: [{ lo, hi, db, samples: [...] }] } },
                aliases: { "35": 36, ... },
-               pitched?, range?: { lo, hi }, release? }      // strumenti intonati (basso)
+               pitched?, polyphonic?, range?: { lo, hi }, release? }      // strumenti intonati (basso, pianoforte)
   *.ogg      Ogg Opus 48 kHz, un file per colpo
   LICENSE
 ```
 
 - La cartella del kit dipende dal suo tipo (`KITS` in `core/instruments/kit.ts`: `virtuosity` →
-  `drums`, `growly`, `meatbass` e `sneakybass` → `bass`); i kit di ogni tipo sono in `INSTRUMENT_KITS` (il primo è il predefinito).
+  `drums`, `growly`, `meatbass` e `sneakybass` → `bass`, `steinway` → `piano`); i kit di ogni tipo sono in `INSTRUMENT_KITS` (il primo è il predefinito).
   Il nome mostrato nell'interfaccia è `kit.<id>` in i18n.
 - **Kit intonati** (`pitched: true`): `notes` contiene solo le note campionate; ogni nota di `range`
   suona la campionata più vicina (a pari distanza quella sopra) a velocità `2^(semitoni/12)`
-  (`kitVoice`). Le note durano `len` e si spengono con una dissolvenza di `release` secondi.
+  (`kitVoice`). Le note durano `len` e si spengono con una dissolvenza di `release` secondi. Con
+  `polyphonic: true` (pianoforte) suonano insieme, senza una nota alla volta (vedi *Riproduzione ed export*).
 
 - `layers`: strati di velocity (`lo`..`hi`, 1–127) dal più piano al più forte; `samples` sono
   le varianti, alternate a ogni colpo per evitare l'effetto "mitragliatrice".
-- `db`: volume dell'attacco dello strato (RMS dei primi 100 ms). Con pochi strati la velocity
+- `db`: volume dell'attacco dello strato (RMS dei primi 100 ms; dei primi 0,4 s per il pianoforte). Con pochi strati la velocity
   dentro uno strato regola il volume interpolando in dB tra lo strato sotto e il suo (sotto il
   primo, fino a −12 dB a velocity 1).
 - `group` / `chokes`: un colpo di una nota con `chokes: ['hh']` spegne in fretta (~0,1 s) le voci
@@ -137,7 +141,7 @@ public/instruments/<tipo>/<kit>/        (tipo: drums, bass)
   `THIRD_PARTY_LICENSES.md` e in Info e licenze.
 - I campioni si caricano una volta per sessione, alla prima traccia che usa il kit
   (`InstrumentService`: `fetch` di `instruments/drums/<kit>/` e `decodeAudioData` a 48 kHz, 8 file
-  alla volta, ~1 s per il kit Virtuosity). I kit disponibili sono in `DRUM_KITS` (`core/instruments/kit.ts`).
+  alla volta, ~1 s per il kit Virtuosity). I kit disponibili sono in `INSTRUMENT_KITS` (`core/instruments/kit.ts`).
 
 ### Kit Virtuosity
 
@@ -198,6 +202,25 @@ node scripts/build-uprightkit.mjs meatbass|sneakybass <cartella della libreria> 
 - Con un solo strato la velocity di Sneakybass cambia solo il volume (fino a −12 dB), non il timbro.
 - Estensione suonata come quella di Growly (A0–G4): cambiando basso nessuna nota si perde. `release` 0,08 s.
 
+### Pianoforte Steinway B
+
+Ricavato dallo Steinway B di [VCSL](https://github.com/sgossner/VCSL) (CC0, Versilian Community Sample
+Library), microfoni vicini, note senza pedale, con lo script `scripts/build-pianokit.mjs`:
+
+```
+node scripts/build-pianokit.mjs <cartella> [--max 10] [--bitrate 96]
+```
+
+- La libreria non è nel repository: `<cartella>` è una copia di VCSL o una cartella con il suo `LICENSE` e i
+  file di `Chordophones/Zithers/Grand Piano, Steinway B/NoSus` (515 MB; nei nomi `#` può essere `s`).
+- 42 note campionate a toni interi da A#0 (22) a G#7 (104) × 3 strati di velocity (fino a 58, 90, 127), una
+  sola variante.
+- Gli strati sono registrati quasi allo stesso volume: lo script dà a ognuno quello della sua velocity (curva
+  di potenza 1,6: −4,8 dB a 90, −10,9 dB a 58), così il volume cresce senza salti, e dimezza le differenze di
+  volume tra le note. Taglia a −55 dB, al massimo a 10 s con 2 s di dissolvenza.
+- Estensione suonata: gli 88 tasti, A0 (21)–C8 (108); `release` 0,25 s. Risultato: 126 file stereo, ~14 MB;
+  decodificati occupano ~400 MB di memoria (il motivo del limite a 10 s), solo se un montaggio lo usa.
+
 ## Riproduzione ed export
 
 - `MixService` programma un `AudioBufferSourceNode` per ogni colpo nell'intervallo da suonare,
@@ -208,10 +231,12 @@ node scripts/build-uprightkit.mjs meatbass|sneakybass <cartella della libreria> 
   usa sempre lo stesso campione, anche partendo a metà).
 - Choke: quando suona un pezzo con `chokes`, le voci ancora in corso del gruppo sfumano
   (`setTargetAtTime`, costante 20 ms).
-- Kit intonati (basso): `playbackRate` della nota campionata più vicina; la nota finisce alla sua
+- Kit intonati (basso, pianoforte): `playbackRate` della nota campionata più vicina; la nota finisce alla sua
   `len` (`MidiHit.duration`, con lo swing anche sulla fine) o quando ne inizia una successiva sulla
   stessa traccia (una nota alla volta, come un basso; note che iniziano insieme suonano insieme), poi
   sfuma linearmente in `release`. Senza `len` suona fino alla nota dopo o alla fine del campione.
+  Con `polyphonic` (pianoforte) ogni nota dura la sua `len` qualunque cosa suoni intorno; la ferma prima
+  solo la stessa nota ribattuta sulla stessa traccia.
 - Swing (`midiHits`): le semicrome in levare (la seconda di ogni croma) si spostano fino a
   1/6 di croma a swing 1 (terzina), anche nei metri in ottavi. Humanize: fino a ±12 ms e ±12 di velocity a humanize 1,
   con un generatore pseudocasuale il cui seme è l'id della clip, quindi due ascolti suonano
@@ -233,28 +258,28 @@ Codice puro in `core/montage/midi-file.ts` (`readMidiFile`, `midiFileClips`, `wr
 
 - **Import**: Standard MIDI File formato 0 o 1 con divisione in tick per semiminima (quelli in frame
   SMPTE sono rifiutati). Si legge tutto (tempo, metro, note per traccia e canale, primo program
-  change, nome della traccia), ma per ora si importano solo la **batteria** (canale 10, `DRUM_CHANNEL`)
-  e il **basso** (`partInstrument`: program change GM 33–40, cioè 32–39 da 0, `GM_BASSES`; senza program
-  change, una traccia col nome che contiene "bass" e non "drum"); le altre parti sono contate e saltate,
-  e il messaggio lo dice. Le note del basso fuori dall'estensione del kit sono spostate di ottava
+  change, nome della traccia), ma per ora si importano solo la **batteria** (canale 10, `DRUM_CHANNEL`),
+  il **basso** e il **pianoforte** (`partInstrument`: program change GM 33–40, cioè 32–39 da 0, `GM_BASSES`, e
+  GM 1–8, `GM_PIANOS`; senza program change, una traccia col nome che contiene "bass" o "piano" e non "drum");
+  le altre parti sono contate e saltate, e il messaggio lo dice. Il pedale (controller 64) è ignorato. Le note fuori dall'estensione del kit sono spostate di ottava
   (`foldIntoRange`) e il messaggio le conta.
 - Il file si divide in **tratti di tempo e metro costanti**: un cambio di metro apre un tratto nuovo,
   un cambio di tempo solo se cade su una linea di battuta del tratto corrente (come lo scrivono i DAW);
   gli altri sono ignorati e le note restano sui loro battiti (un accelerando diventa a gradini, e il
   messaggio avvisa). Ogni tratto con note diventa una clip: inizio sulla sua linea di battuta, tempo e
   metro del tratto (`clipMeter`: x/4 e x/8, altrimenti la stessa battuta in quarti o crome, altrimenti
-  4/4), battute fino all'ultima nota (non oltre il tratto). La batteria non tiene `len`, il basso sì; i
+  4/4), battute fino all'ultima nota (non oltre il tratto). La batteria non tiene `len`, gli altri sì; i
   tempi del file sono arrotondati al millesimo di BPM.
 - Dove va: dal dialogo, da Apri o rilasciato sotto le tracce, la batteria (tutte le sue parti insieme)
-  su una **traccia di batteria nuova** e ogni parte di basso su una **traccia di basso nuova**, dall'inizio
-  della timeline (nome della traccia del file, se è uno solo, altrimenti "Batteria" / "Basso").
+  su una **traccia di batteria nuova** e ogni parte di basso o pianoforte su una **traccia nuova del suo strumento**, dall'inizio
+  della timeline (nome della traccia del file, se è uno solo, altrimenti "Batteria" / "Basso" / "Pianoforte").
   Rilasciato su una traccia MIDI, la prima parte del suo strumento va su quella (col suo kit), dal punto
   del rilascio, le altre su tracce nuove. Un passo di annulla per file.
 - **Export**: formato 1, 480 tick per semiminima. Prima traccia con la mappa del tempo: tempo e metro
   dove inizia ogni clip (a inizio uguale vince l'ultima); poi una traccia per ogni traccia MIDI del
   montaggio, con il suo nome; batteria sul canale 10 con note di una semicroma (mai sovrapposte alla
   stessa nota successiva), gli altri strumenti sugli altri canali con la loro `len` (il basso con il
-  program change 34, Electric Bass finger, `GM_BASS_PROGRAM`). Il tempo 0 del file
+  program change 34, Electric Bass finger, il pianoforte con l'1, Acoustic Grand: `GM_PROGRAMS`). Il tempo 0 del file
   è l'inizio della prima clip esportata, così il file parte da un 1. Lo swing è scritto nelle posizioni,
   humanize no. Clip sovrapposte con tempi diversi su tracce diverse: vale la mappa dell'ultima iniziata.
 - Interfaccia: `+` sotto le tracce > *Importa un file MIDI…* / *Esporta le tracce MIDI…*; menu di una
@@ -293,7 +318,7 @@ hh:     x>x> x>x> x>x> x>x> | x>x> x>x> x>x> x>o.
 - Per i dettagli fini (velocity precise, durate) ci sono gli eventi: `{bar, beat, note, vel, len?}`
   con battuta e battito da 1 (`beat` 2.5 = il "e" del 2), `note` nome breve o numero MIDI.
 
-### Basso
+### Basso e pianoforte
 
 ```
 # clip 3f24… · 100 BPM · 4/4 · bars 1-2 · resolution 16
@@ -303,12 +328,14 @@ E1:   x=== ..x= .... .... | x=== ..x= .... ....
 ```
 
 - Una riga per **nota** (nome con diesis: `E1`, `F#1`; in scrittura anche `Bb1` o `n<numero>`), dalla
-  più acuta; fuori dall'estensione del kit è un errore. Una clip vuota mostra le righe `A1` ed `E1`.
+  più acuta; fuori dall'estensione del kit è un errore. Una clip vuota mostra le righe `A1` ed `E1`
+  (pianoforte: `E4` e `C4`). Un accordo sono più righe con una nota sullo stesso passo.
 - `=` tiene la nota prima un passo in più; una nota senza `=` dura un passo. Un `=` senza nota prima è
   un errore. Le note con una durata fuori griglia sono scritte arrotondate e anche elencate a parte
   con `len` esatta.
 - In `replace` una riga copre **tutte** le note delle sue battute (la linea di basso si sostituisce
-  intera); lo stesso vale per gli eventi, che senza `len` durano un battito.
+  intera, e così gli accordi del pianoforte: per aggiungere una melodia sopra c'è `merge`); lo stesso vale
+  per gli eventi, che senza `len` durano un battito.
 
 ### Scrittura (`set_pattern`)
 
@@ -327,14 +354,14 @@ E1:   x=== ..x= .... .... | x=== ..x= .... ....
 
 | Strumento | Uso |
 |---|---|
-| `list_instruments` | kit disponibili: batterie con pezzi (nome breve, nota, note alias, gruppi di choke), bassi con estensione; simboli delle due griglie e risoluzioni (il `kit.json` senza decodificare i campioni: `InstrumentService.info`) |
-| `add_midi_track` | nuova traccia MIDI vuota: `instrument` `drums` (default) o `bass`, `kit` (default il primo del tipo), nome "Batteria"/"Basso" nella lingua dell'app |
+| `list_instruments` | kit disponibili: batterie con pezzi (nome breve, nota, note alias, gruppi di choke), bassi e pianoforti con estensione (`monophonic`); simboli delle due griglie e risoluzioni (il `kit.json` senza decodificare i campioni: `InstrumentService.info`) |
+| `add_midi_track` | nuova traccia MIDI vuota: `instrument` `drums` (default), `bass` o `piano`, `kit` (default il primo del tipo), nome "Batteria"/"Basso"/"Pianoforte" nella lingua dell'app |
 | `set_track` | con `kit` cambia il kit di una traccia MIDI, tra quelli del suo tipo di strumento (le note restano) |
 | `set_midi_clip` | con `trackId` crea una clip vuota (di default dopo l'ultima della traccia, con il suo tempo e metro, altrimenti 120 BPM 4/4; 4 battute); con `clipId` cambia inizio, tempo, metro (`beatsPerBar`, `beatUnit` 4 o 8), battute, swing, humanize (le note restano nei loro battiti) |
 | `get_pattern` | schema di una clip in griglia (tutte le battute o `fromBar`..`toBar`; risoluzione a scelta) o in eventi |
 | `set_pattern` | scrive uno schema in griglia o in eventi (vedi *Scrittura*); `replace`, `overwrite` o `merge`, `repeat` |
 | `show_note_editor` | apre una clip nell'editor delle note (senza `clipId` lo chiude) e la mostra sulla timeline; non modifica nulla, permesso anche a montaggio bloccato |
-| `import_midi` | importa batteria e basso di un `.mid` (vedi *File MIDI*): su tracce nuove o, per la prima parte del suo strumento, su `trackId`, da `start` |
+| `import_midi` | importa batteria, basso e pianoforte di un `.mid` (vedi *File MIDI*): su tracce nuove o, per la prima parte del suo strumento, su `trackId`, da `start` |
 | `export_midi` | scrive un `.mid` con `clipIds`, o le clip di `trackIds`, o tutte le tracce MIDI; permesso anche a montaggio bloccato |
 | `get_state` | come oggi, con tipo della traccia, strumento e clip MIDI (inizio e fine in secondi e battute) |
 | `play` | già esiste; l'AI fa ascoltare un passaggio all'utente, che giudica e corregge |
@@ -346,7 +373,7 @@ richieste musicali (sincopi, ghost note, fill, swing) in modifiche.
 ## Interfaccia
 
 - **Nuova traccia**: il `+` sotto le tracce apre il menu *Traccia audio* / *Traccia MIDI*, che
-  ha il sottomenu degli strumenti (*Batteria*, *Basso*). La traccia nasce con una clip vuota di 4
+  ha il sottomenu degli strumenti (*Batteria*, *Basso*, *Pianoforte*). La traccia nasce con una clip vuota di 4
   battute, aperta nell'editor: con tempo, metro e inizio della prima clip MIDI del montaggio, se c'è,
   altrimenti a 120 BPM 4/4 in 0.
 - **Scelta del kit**: menu *Strumento* nella scheda Info del pannello della traccia, con i kit del suo tipo
@@ -398,9 +425,10 @@ richieste musicali (sincopi, ghost note, fill, swing) in modifiche.
     a quella di default).
   - Montaggio bloccato: solo lettura (ascolto e cursore funzionano). Clip bloccata: le note si
     modificano, come per l'MCP.
-  - **Basso** (kit intonato, lo stesso componente): una riga per ogni nota dell'estensione, dalla più
+  - **Basso e pianoforte** (kit intonati, lo stesso componente): una riga per ogni nota dell'estensione, dalla più
     acuta, con nomi delle note, righe dei tasti neri più scure e una linea sotto ogni Do; all'apertura
-    scorre sulle note della clip (vuota: sulle corde basse). Le note sono barre lunghe quanto durano.
+    scorre sulle note della clip (vuota: sulle corde basse, o intorno al Do centrale). Per il pianoforte, 88 righe, le righe sono più basse
+    (`COMPACT_ROW_HEIGHT`) e le note sulla stessa colonna sono un accordo. Le note sono barre lunghe quanto durano.
     Clic su una cella vuota = nota lunga un passo, trascinando a destra si allunga (fino alla nota
     successiva della riga); su una nota: clic = la toglie, trascinamento orizzontale = lunghezza,
     verticale o rotella = velocity. Il pulsante di tutti i pezzi non c'è; l'ascolto dura 0,6 s (dal
@@ -417,8 +445,8 @@ richieste musicali (sincopi, ghost note, fill, swing) in modifiche.
    forti; griglia delle battute della clip). ✔
 3. Strumenti MCP e guida: da qui si compone a parole. ✔
 4. Traccia di batteria dal "+", clip con doppio clic ed editor delle note. ✔
-5. Import/export `.mid` (✔ batteria e basso), basso (✔: kit Growly e contrabbassi Meatbass e Sneakybass, note con `len`, editor e griglia
-   MCP), altri strumenti (da fare).
+5. Import/export `.mid` (✔ batteria, basso e pianoforte), basso (✔: kit Growly e contrabbassi Meatbass e Sneakybass, note con `len`, editor e griglia
+   MCP), pianoforte (✔: Steinway B, polifonico; da fare il pedale), altri strumenti (da fare).
 
 ## Tempo e allineamento
 
