@@ -13,7 +13,9 @@
 <div class="tracks" (wheel)="onWheel($event)">
   @for (track of montages.montage().tracks; track track.id; let index = $index) {
     @let source = sourceOf(track);
-    <div class="track" [attr.data-drop-track]="track.id">
+    @let chart = isChartTrack(track);
+    <!-- files dropped on the structure make new tracks -->
+    <div class="track" [class.chart]="chart" [attr.data-drop-track]="chart ? 'new' : track.id">
       <div
         class="header"
         [class.selected]="timeline.selectedTrackId() === track.id"
@@ -63,7 +65,7 @@
                 (keydown.enter)="edits.showPanel(track.id, 'info')"
               >
                 <mat-icon [style.color]="source?.status === 'error' ? null : colorOf(track)">{{
-                  source?.status === 'error' ? 'error' : track.kind === 'midi' ? 'music_note' : 'audio_file'
+                  source?.status === 'error' ? 'error' : chart ? 'queue_music' : track.kind === 'midi' ? 'music_note' : 'audio_file'
                 }}</mat-icon>
                 <!-- the whole name in a tooltip, only when it is cut (checked as the pointer enters, before the tooltip opens) -->
                 <span
@@ -97,7 +99,7 @@
             <!-- the details of the files are on the clips (tooltip of their name) and in the track details -->
             @if (!track.clips.length) {
               <span class="info">{{
-                (track.kind === 'midi' ? 'track.emptyMidi' : recorder.available ? 'track.empty' : 'track.emptyNoRecord') | t
+                (chart ? 'chart.empty' : track.kind === 'midi' ? 'track.emptyMidi' : recorder.available ? 'track.empty' : 'track.emptyNoRecord') | t
               }}</span>
             } @else if (source?.status === 'probing') {
               <span class="info">{{ 'source.probing' | t }}</span>
@@ -114,113 +116,122 @@
                 (click)="$event.preventDefault(); documents.showSourceFiles()"
                 >{{ 'sourceFiles.open' | t }}</a
               >
+            } @else if (chart) {
+              <span class="info">{{ (track.clips.length === 1 ? 'chart.sectionsOne' : 'chart.sections') | t: { n: track.clips.length } }}</span>
             }
-            <div class="mix-row">
-              <!-- square toggles: mute, solo, effects panel, recording -->
-              <div class="toggles">
-                <button
-                  mat-icon-button
-                  class="toggle mute"
-                  [class.on]="track.muted"
-                  (click)="toggleMute(track)"
-                  [matTooltip]="'track.mute' | t"
-                >
-                  M
-                </button>
-                <button
-                  mat-icon-button
-                  class="toggle solo"
-                  [class.on]="track.solo"
-                  (click)="toggleSolo(track)"
-                  [matTooltip]="'track.solo' | t"
-                >
-                  S
-                </button>
-                <button
-                  mat-icon-button
-                  class="toggle fx"
-                  [class.on]="timeline.selectedTrackId() === track.id && timeline.panelTab() === 'fx'"
-                  [class.has-effects]="hasEffects(track)"
-                  [disabled]="edits.locked()"
+            <!-- the structure is written, not played: nothing to mix -->
+            @if (!chart) {
+                <div class="mix-row">
+                  <!-- square toggles: mute, solo, effects panel, recording -->
+                  <div class="toggles">
+                    <button
+                      mat-icon-button
+                      class="toggle mute"
+                      [class.on]="track.muted"
+                      (click)="toggleMute(track)"
+                      [matTooltip]="'track.mute' | t"
+                    >
+                      M
+                    </button>
+                    <button
+                      mat-icon-button
+                      class="toggle solo"
+                      [class.on]="track.solo"
+                      (click)="toggleSolo(track)"
+                      [matTooltip]="'track.solo' | t"
+                    >
+                      S
+                    </button>
+                    <button
+                      mat-icon-button
+                      class="toggle fx"
+                      [class.on]="timeline.selectedTrackId() === track.id && timeline.panelTab() === 'fx'"
+                      [class.has-effects]="hasEffects(track)"
+                      [disabled]="edits.locked()"
+                      (click)="edits.toggleEffectsPanel(track.id)"
+                      [matTooltip]="'fx.open' | t"
+                    >
+                      FX
+                    </button>
+                    @if (recorder.available && track.kind !== 'midi') {
+                      <button
+                        mat-icon-button
+                        class="toggle rec"
+                        [disabled]="recorder.state() !== 'idle' || edits.locked()"
+                        (click)="recorder.arm(track.id)"
+                        [matTooltip]="'record.arm' | t"
+                      >
+                        <mat-icon>fiber_manual_record</mat-icon>
+                      </button>
+                    }
+                  </div>
+                  <app-knob
+                    compact
+                    class="track-knob"
+                    [class.locked]="edits.locked()"
+                    [label]="'track.volume' | t"
+                    [min]="-30"
+                    [max]="6"
+                    [default]="0"
+                    [origin]="0"
+                    [format]="dbLabel"
+                    [round]="halfDb"
+                    [value]="volumeDb(track)"
+                    (valueChange)="previewVolume(track, $event)"
+                    (committed)="commitVolume(track, $event)"
+                    [matTooltip]="'track.volume' | t"
+                    matTooltipShowDelay="600"
+                  />
+                  <app-knob
+                    compact
+                    class="track-knob"
+                    [class.locked]="edits.locked()"
+                    [label]="'track.pan' | t"
+                    [min]="-100"
+                    [max]="100"
+                    [default]="0"
+                    [origin]="0"
+                    [format]="panLabel"
+                    [round]="wholePan"
+                    [value]="panValue(track)"
+                    (valueChange)="previewPan(track, $event)"
+                    (committed)="commitPan(track, $event)"
+                    [matTooltip]="'track.pan' | t"
+                    matTooltipShowDelay="600"
+                  />
+                </div>
+              }
+              @if (track.effects?.length) {
+                <app-effect-chain
+                  class="effect-chain"
+                  [effects]="track.effects ?? []"
                   (click)="edits.toggleEffectsPanel(track.id)"
-                  [matTooltip]="'fx.open' | t"
-                >
-                  FX
-                </button>
-                @if (recorder.available && track.kind !== 'midi') {
-                  <button
-                    mat-icon-button
-                    class="toggle rec"
-                    [disabled]="recorder.state() !== 'idle' || edits.locked()"
-                    (click)="recorder.arm(track.id)"
-                    [matTooltip]="'record.arm' | t"
-                  >
-                    <mat-icon>fiber_manual_record</mat-icon>
-                  </button>
-                }
-              </div>
-              <app-knob
-                compact
-                class="track-knob"
-                [class.locked]="edits.locked()"
-                [label]="'track.volume' | t"
-                [min]="-30"
-                [max]="6"
-                [default]="0"
-                [origin]="0"
-                [format]="dbLabel"
-                [round]="halfDb"
-                [value]="volumeDb(track)"
-                (valueChange)="previewVolume(track, $event)"
-                (committed)="commitVolume(track, $event)"
-                [matTooltip]="'track.volume' | t"
-                matTooltipShowDelay="600"
-              />
-              <app-knob
-                compact
-                class="track-knob"
-                [class.locked]="edits.locked()"
-                [label]="'track.pan' | t"
-                [min]="-100"
-                [max]="100"
-                [default]="0"
-                [origin]="0"
-                [format]="panLabel"
-                [round]="wholePan"
-                [value]="panValue(track)"
-                (valueChange)="previewPan(track, $event)"
-                (committed)="commitPan(track, $event)"
-                [matTooltip]="'track.pan' | t"
-                matTooltipShowDelay="600"
-              />
+                />
+              }
             </div>
-            @if (track.effects?.length) {
-              <app-effect-chain
-                class="effect-chain"
-                [effects]="track.effects ?? []"
-                (click)="edits.toggleEffectsPanel(track.id)"
-              />
+            @if (!chart) {
+              <app-track-meter class="track-meter" [trackId]="track.id" [stereo]="isStereo(track)" />
             }
-          </div>
-          <app-track-meter class="track-meter" [trackId]="track.id" [stereo]="isStereo(track)" />
+          }
+          <!-- bottom edge of the header: changes the height of all the tracks (the structure keeps its own) -->
+          @if (!chart) {
+          <div
+            class="height-handle"
+            [matTooltip]="'track.resize' | t"
+            matTooltipShowDelay="600"
+            (pointerdown)="onResizeDown($event, index)"
+            (pointermove)="onResizeMove($event)"
+            (pointerup)="onResizeUp($event)"
+            (pointercancel)="onResizeUp($event)"
+            (dblclick)="resetTrackHeight()"
+          ></div>
         }
-        <!-- bottom edge of the header: changes the height of all the tracks -->
-        <div
-          class="height-handle"
-          [matTooltip]="'track.resize' | t"
-          matTooltipShowDelay="600"
-          (pointerdown)="onResizeDown($event, index)"
-          (pointermove)="onResizeMove($event)"
-          (pointerup)="onResizeUp($event)"
-          (pointercancel)="onResizeUp($event)"
-          (dblclick)="resetTrackHeight()"
-        ></div>
       </div>
       <app-track-lane
         #lane
         class="lane"
         [track]="track"
-        [silent]="!audible().has(track.id)"
+        [silent]="!chart && !audible().has(track.id)"
         [activePoint]="activePoint()"
         (contextmenu)="onLaneContextMenu($event, lane)"
         (dblclick)="onLaneDoubleClick($event, lane)"
@@ -260,6 +271,10 @@
         </button>
         <button mat-menu-item [matMenuTriggerFor]="instrumentMenu">
           <mat-icon>music_note</mat-icon>{{ 'track.addMidi' | t }}
+        </button>
+        <!-- one structure per montage: once there, a new section after the last one -->
+        <button mat-menu-item (click)="charts.addSection()" [matTooltip]="'chart.addHint' | t" matTooltipPosition="right">
+          <mat-icon>queue_music</mat-icon>{{ (charts.exists() ? 'chart.addSection' : 'chart.add') | t }}
         </button>
         <mat-divider />
         <button mat-menu-item (click)="documents.importMidiDialog()" [matTooltip]="'midiFile.importHint' | t" matTooltipPosition="right">
@@ -396,7 +411,15 @@
       }
       <!-- a MIDI clip has no source: no tempo of a file, speed, envelope nor file -->
       @let midi = clip.track.kind === 'midi';
-      @if (midi) {
+      @let section = clip.track.kind === 'chart';
+      @if (section) {
+        <button mat-menu-item (click)="timeline.chartEditorClipId.set(clip.clipId)">
+          <mat-icon>edit_note</mat-icon>{{ 'chart.open' | t }}
+        </button>
+        <button mat-menu-item [disabled]="locked || clip.locked" (click)="edits.editMidiClip(clip.clipId)">
+          <mat-icon>music_note</mat-icon>{{ 'midiClip.edit' | t }}
+        </button>
+      } @else if (midi) {
         <button mat-menu-item (click)="timeline.midiEditorClipId.set(clip.clipId)">
           <mat-icon>edit_note</mat-icon>{{ 'midiEditor.open' | t }}
         </button>
@@ -411,11 +434,13 @@
           <mat-icon>speed</mat-icon>{{ 'clipMenu.timing' | t }}
         </button>
       }
-      <button mat-menu-item [disabled]="locked || !edits.canAlign()" (click)="edits.alignTempo()">
-        <mat-icon>sync_alt</mat-icon>{{ 'clipMenu.align' | t }}
-      </button>
+      @if (!section) {
+        <button mat-menu-item [disabled]="locked || !edits.canAlign()" (click)="edits.alignTempo()">
+          <mat-icon>sync_alt</mat-icon>{{ 'clipMenu.align' | t }}
+        </button>
+      }
       <mat-divider />
-      @if (!midi) {
+      @if (!midi && !section) {
         <button mat-menu-item [disabled]="locked" (click)="timeline.envelopeMode.set(!timeline.envelopeMode())">
           <mat-icon>{{ timeline.envelopeMode() ? 'check' : 'show_chart' }}</mat-icon>{{ 'clipMenu.envelope' | t }}
         </button>
@@ -428,17 +453,19 @@
         <mat-icon>repeat</mat-icon>{{ (clip.count > 1 ? 'clipMenu.rangeMany' : 'clipMenu.range') | t: { n: clip.count } }}
       </button>
       <mat-divider />
-      <button mat-menu-item [disabled]="locked" (click)="edits.showPanel(clip.track.id, 'fx')">
-        <mat-icon>tune</mat-icon>{{ 'clipMenu.effects' | t }}
-      </button>
+      @if (!section) {
+        <button mat-menu-item [disabled]="locked" (click)="edits.showPanel(clip.track.id, 'fx')">
+          <mat-icon>tune</mat-icon>{{ 'clipMenu.effects' | t }}
+        </button>
+      }
       <button mat-menu-item (click)="edits.showPanel(clip.track.id, 'info')">
         <mat-icon>info</mat-icon>{{ 'trackInfo.title' | t }}
       </button>
-      @if (!midi) {
+      @if (!midi && !section) {
         <button mat-menu-item (click)="edits.showTrackFiles(clip.track.id, clip.clipId)">
           <mat-icon>audio_file</mat-icon>{{ 'trackFiles.clipTitle' | t }}
         </button>
-      } @else {
+      } @else if (midi) {
         <button mat-menu-item (click)="documents.exportMidiDialog(timeline.selectedClipIds())">
           <mat-icon>download</mat-icon>{{ (clip.count > 1 ? 'midiFile.exportMany' : 'midiFile.export') | t: { n: clip.count } }}
         </button>

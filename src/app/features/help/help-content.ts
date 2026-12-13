@@ -233,6 +233,15 @@ const IT: HelpContent = {
           ],
         },
         {
+          title: 'Struttura del pezzo (sezioni e accordi)',
+          text: [
+            'La struttura è una traccia che non suona: mostra in alto le sezioni del pezzo (Intro, A, B…) con gli accordi e le annotazioni sulle battute. Non entra nell’ascolto, nell’export né nella durata. Ce n’è una per montaggio: si aggiunge con il pulsante + sotto le tracce > Struttura; un doppio clic in un punto vuoto della traccia aggiunge una sezione.',
+            'Gli accordi si scrivono come testo nel pannello sotto le tracce (doppio clic sulla sezione): | separa le battute, % ripete quella prima, N.C. vuol dire nessun accordo, "testo" tra virgolette è un’annotazione. Più accordi in una battuta se la dividono in parti uguali; per altre divisioni scrivi un accordo o una / per ogni battito, per esempio Dm7 / / G7 in 4/4. Una battuta che non torna è segnalata e la timeline resta com’era finché non la correggi; una sigla non riconosciuta è solo evidenziata.',
+            'La prima sezione copia tempo, metro e battute dalla clip selezionata (o dalla prima del montaggio), anche quando il tempo è variabile; le altre continuano da quella prima. Se poi cambi il tempo o le battute della clip, nel pannello scegli Prendi le battute da. Per un cambio di metro fai una sezione nuova e cambiane il metro dal pulsante del tempo.',
+            'Le sezioni si spostano (di battuta in battuta, Alt per muoverle liberamente), allungano, dividono, copiano e bloccano come le clip MIDI. L’assistente AI le legge e le scrive: così può comporre basso e batteria sugli accordi.',
+          ],
+        },
+        {
           title: 'Menu contestuali',
           keys: ['clic destro'],
           text: [
@@ -634,6 +643,16 @@ const IT: HelpContent = {
       ],
     },
     {
+      title: 'Scrivere gli accordi di un pezzo',
+      steps: [
+        'Seleziona la clip di cui seguire le battute, poi premi + sotto le tracce e scegli Struttura.',
+        'Scrivi gli accordi nel pannello, per esempio Bm9 | % | A13 | % | Dm7 G7 | Cmaj7, e dai un nome alla sezione.',
+        'Aggiungi le altre sezioni con un doppio clic nella traccia dopo l’ultima; per un giro uguale copia e incolla la sezione.',
+        'Con un assistente AI collegato puoi dettarli, o chiedere: “scrivi un basso sugli accordi della struttura”.',
+      ],
+      note: 'La struttura non suona e non finisce nell’audio esportato.',
+    },
+    {
       title: 'Usare batteria e basso da un file MIDI',
       steps: [
         'Trascina il file .mid su una traccia di batteria o di basso, nel punto da cui deve partire, oppure nello spazio vuoto sotto le tracce per tracce nuove (una per la batteria e una per ogni basso).',
@@ -839,6 +858,15 @@ const EN: HelpContent = {
             'Bass: + under the tracks > MIDI track > Bass adds a track with a clip of 4 bars, with the tempo, meter and start of the first MIDI clip of the montage (so it plays along with the drums). In the editor each row is a note (the highest on top, the rows of the black keys darker, a line under each C); a click on an empty cell puts a note one step long, dragging right makes it longer; dragging a note sideways changes its length, up or down (or the wheel) its velocity; a click on a note removes it. The bass plays one note at a time: a note stops the one before, as on a real instrument.',
             'Sound of the bass: in the panel of the track (Info tab) the Instrument menu chooses between the electric bass and two plucked double basses: warm, with a clear attack (Meatbass), or mellow and dark, played very softly (Sneakybass). The notes stay the same; it can be changed while listening too.',
             'MIDI files (.mid): drop them on the window, open them from Open or choose Import a MIDI file… from the + button under the tracks. For now the drums (channel 10) and the bass (General MIDI bass program changes) are imported: each on a new track from the start of the timeline or, dropped on a track of the same instrument, on that one from the drop point; bass notes out of range are moved by octaves; there is a clip for each stretch of the file with steady tempo and meter. To export: Export to a MIDI file… in the menu of a MIDI clip (the selected clips) or Export the MIDI tracks… from the + button (all of them); the file starts at the start of the first clip, with the swing in the positions of the notes.',
+          ],
+        },
+        {
+          title: 'Structure of the piece (sections and chords)',
+          text: [
+            'The structure is a track that does not play: it shows at the top the sections of the piece (Intro, A, B…) with the chords and the remarks on the bars. It is not in playback, in the export nor in the duration. There is one per montage: add it with the + button under the tracks > Structure; a double click on an empty spot of the track adds a section.',
+            'The chords are written as text in the panel under the tracks (double click the section): | separates the bars, % repeats the one before, N.C. means no chord, "text" in quotes is a remark. The chords of a bar share it evenly; for other divisions write a chord or a / for every beat, for example Dm7 / / G7 in 4/4. A bar that does not add up is pointed out and the timeline stays as it was until you correct it; a symbol not recognized is only highlighted.',
+            'The first section copies tempo, meter and bars from the selected clip (or the first one of the montage), also when the tempo is variable; the others go on from the one before. If you later change the tempo or the bars of the clip, choose Take the bars from in the panel. For a change of meter make a new section and change its meter from the tempo button.',
+            'The sections move (from bar to bar, Alt to move them freely), stretch, split, copy and lock like MIDI clips. The AI assistant reads and writes them: so it can compose bass and drums on the chords.',
           ],
         },
         {
@@ -1236,6 +1264,16 @@ const EN: HelpContent = {
         'For a double bass open the panel of the track and choose the Instrument in the Info tab.',
         'Or ask the AI assistant: “add a bass that follows the kick, in E, with a walk up to A at the end of each round”.',
       ],
+    },
+    {
+      title: 'Write the chords of a piece',
+      steps: [
+        'Select the clip whose bars to follow, then press + under the tracks and choose Structure.',
+        'Write the chords in the panel, for example Bm9 | % | A13 | % | Dm7 G7 | Cmaj7, and give the section a name.',
+        'Add the other sections with a double click on the track after the last one; for the same round copy and paste the section.',
+        'With an AI assistant connected you can dictate them, or ask: “write a bass on the chords of the structure”.',
+      ],
+      note: 'The structure does not play and is not in the exported audio.',
     },
     {
       title: 'Use drums and bass from a MIDI file',

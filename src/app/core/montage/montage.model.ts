@@ -8,9 +8,10 @@ export const MONTAGE_EXTENSION = 'edimus';
 export const BUNDLE_EXTENSION = 'edimuspack';
 /**
  * 2: volume envelopes on the clips (in source time) and a single volume per track; 3: effects per track; 4: markers,
- * track pan and locked clips; 5: audio input of a track; 6: MIDI tracks (instrument) and MIDI clips.
+ * track pan and locked clips; 5: audio input of a track; 6: MIDI tracks (instrument) and MIDI clips;
+ * 7: structure track (chart clips).
  */
-export const MONTAGE_VERSION = 6;
+export const MONTAGE_VERSION = 7;
 
 export const AUDIO_EXTENSIONS = ['wav', 'mp3', 'flac', 'ogg', 'oga', 'opus', 'm4a', 'aac', 'aif', 'aiff', 'wma'];
 
@@ -114,16 +115,65 @@ export interface MidiClip {
   locked?: boolean;
 }
 
-/** A clip of a track: audio (a portion of a source) or MIDI (notes for the instrument of the track). */
-export type TrackClip = Clip | MidiClip;
+/** A chord of a chart clip. */
+export interface ChartChord {
+  /** Position from the start of the clip, in beats (whole). */
+  beat: number;
+  /** Symbol as written (`Bm9`, `F#7(b13)`, `N.C.`). */
+  symbol: string;
+}
+
+/** A remark on a bar of a chart clip (one per bar). */
+export interface ChartNote {
+  /** Bar of the clip, from 0. */
+  bar: number;
+  text: string;
+}
+
+/**
+ * A section of the piece (intro, A, B…) with its chords and remarks: written, never played. The grid is its own,
+ * copied from a clip when the section is made: bars × beatsPerBar at `bpm` from `start`, or the bar lines in
+ * `barStarts` when that clip had a variable tempo.
+ */
+export interface ChartClip {
+  kind: 'chart';
+  id: string;
+  /** Name of the section (may be empty). */
+  name: string;
+  /** Position on the timeline (s): always a downbeat. */
+  start: number;
+  bpm: number;
+  beatsPerBar: number;
+  /** See `MidiClip.beatUnit`. */
+  beatUnit?: 8;
+  /** Length in bars (whole). */
+  bars: number;
+  /**
+   * Bar lines of a variable tempo, in seconds from `start` (the first is 0). They may go on after the last bar, so
+   * that a section made longer, or the one after it, still follows the same grid; past them the last bar repeats.
+   */
+  barStarts?: number[];
+  /** Sorted by beat, one per beat. A bar has no chords or a chord on its first beat. */
+  chords: ChartChord[];
+  /** Remarks, sorted by bar. */
+  notes?: ChartNote[];
+  /** See `Clip.locked`. */
+  locked?: boolean;
+}
+
+/** A clip of a track: audio (a portion of a source), MIDI (notes for the instrument of the track) or chart (a section of the structure). */
+export type TrackClip = Clip | MidiClip | ChartClip;
 
 export const isMidiClip = (clip: TrackClip): clip is MidiClip => (clip as MidiClip).kind === 'midi';
-export const isAudioClip = (clip: TrackClip): clip is Clip => (clip as MidiClip).kind !== 'midi';
+export const isChartClip = (clip: TrackClip): clip is ChartClip => (clip as ChartClip).kind === 'chart';
+export const isAudioClip = (clip: TrackClip): clip is Clip => !isMidiClip(clip) && !isChartClip(clip);
+/** Kind of the track a clip belongs on. */
+export const clipKind = (clip: TrackClip): TrackKind => (isAudioClip(clip) ? 'audio' : clip.kind);
 
-/** Audio clips of a track (none on a MIDI track). */
+/** Audio clips of a track (none on a MIDI track nor on the structure track). */
 export const audioClips = (track: Track): Clip[] => track.clips.filter(isAudioClip);
 
-/** Denominator of the meter of a MIDI clip. */
+/** Denominator of the meter of a MIDI clip (or of a section). */
 export const beatUnit = (clip: { beatUnit?: 4 | 8 }): 4 | 8 => clip.beatUnit ?? 4;
 
 /** Meter of a MIDI clip as written, like `6/8`. */
@@ -147,14 +197,17 @@ export const toSource = (clip: Clip, time: number) => clip.offset + (time - clip
 /** True when the clip plays its source altered (speed or pitch), through a rendered version. */
 export const isProcessed = (clip: Clip) => clipRate(clip) !== 1 || (clip.pitch ?? 0) !== 0;
 
+/** Kind of a track: audio clips, notes for an instrument, or the structure of the piece (written, never played). */
+export type TrackKind = 'audio' | 'midi' | 'chart';
+
 export interface Track {
   id: string;
   name: string;
   /** Kind of track; none = 'audio'. */
-  kind?: 'audio' | 'midi';
+  kind?: TrackKind;
   /** Instrument of a MIDI track. */
   instrument?: Instrument;
-  /** Audio clips, or MIDI clips on a MIDI track. */
+  /** Clips of the kind of the track. */
   clips: TrackClip[];
   muted?: boolean;
   solo?: boolean;
@@ -179,7 +232,10 @@ export interface TrackInput {
   channels?: number[];
 }
 
+export const trackKind = (track: Pick<Track, 'kind'>): TrackKind => track.kind ?? 'audio';
 export const isMidiTrack = (track: Track) => track.kind === 'midi';
+/** The structure track: sections, chords and remarks. One per montage, the first of the tracks, never in the mix. */
+export const isChartTrack = (track: Track) => track.kind === 'chart';
 
 /** Volume of a track (linear gain). */
 export const trackVolume = (track: Track) => track.volume ?? 1;
@@ -187,10 +243,11 @@ export const trackVolume = (track: Track) => track.volume ?? 1;
 /** Stereo position of a track (-1 left, 0 centre, 1 right). */
 export const trackPan = (track: Track) => Math.max(-1, Math.min(1, track.pan ?? 0));
 
-/** Tracks heard in the mix: not muted and, when some track is soloed, soloed. */
+/** Tracks heard in the mix: not muted and, when some track is soloed, soloed (never the structure track). */
 export function audibleTracks(montage: Montage): Track[] {
-  const soloing = montage.tracks.some((t) => t.solo);
-  return montage.tracks.filter((t) => !t.muted && (!soloing || t.solo));
+  const tracks = montage.tracks.filter((t) => !isChartTrack(t));
+  const soloing = tracks.some((t) => t.solo);
+  return tracks.filter((t) => !t.muted && (!soloing || t.solo));
 }
 
 /** Non-destructive montage: tracks composed from references to the original files. */

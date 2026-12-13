@@ -118,6 +118,11 @@
   border-bottom: 1px solid var(--mat-sys-outline-variant);
 }
 
+/* the structure: a line of sections and chords, with no controls of the sound */
+.track.chart {
+  height: 72px;
+}
+
 /* loading of dropped files: over the lane, the header keeps its details */
 .lane-loader {
   position: absolute;

@@ -5,7 +5,7 @@ Tipi in `src/app/core/montage/montage.model.ts`, `envelope.ts`, `src/app/core/au
 ## Montage
 
 ```ts
-Montage { version: 6; channels: 1 | 2; sources: AudioSource[]; tracks: Track[]; markers?: Marker[] }
+Montage { version: 7; channels: 1 | 2; sources: AudioSource[]; tracks: Track[]; markers?: Marker[] }
 Marker { id: string; time: number; name: string }
 ```
 
@@ -32,10 +32,10 @@ Formato, durata, canali e tempo rilevato **non** sono nel file: vengono ricavati
 | Campo | Significato |
 |---|---|
 | `name` | nome mostrato; le copie prendono `"nome (n)"` (`copyName`) |
-| `kind?` | `'midi'`: traccia suonata da uno strumento virtuale; assente = audio (`isMidiTrack`) |
+| `kind?` | `'midi'`: traccia suonata da uno strumento virtuale; `'chart'`: struttura del pezzo, non suona ([structure.md](structure.md)); assente = audio (`trackKind`, `isMidiTrack`, `isChartTrack`) |
 | `instrument?` | strumento di una traccia MIDI: `{ type: 'drums', kit }` (vedi [instruments.md](instruments.md)) |
-| `clips` | clip della traccia (possono sovrapporsi; la selezionata è disegnata sopra): `Clip` audio, o `MidiClip` su una traccia MIDI (`TrackClip`, `isMidiClip`, `audioClips`) |
-| `muted?`, `solo?` | udibili = non mute e, se qualche traccia è in solo, in solo (`audibleTracks`) |
+| `clips` | clip della traccia (possono sovrapporsi; la selezionata è disegnata sopra): `Clip` audio, `MidiClip` su una traccia MIDI o `ChartClip` sulla struttura (`TrackClip`, `clipKind`, `isMidiClip`, `isChartClip`, `isAudioClip`, `audioClips`) |
+| `muted?`, `solo?` | udibili = non mute e, se qualche traccia è in solo, in solo; la struttura mai (`audibleTracks`) |
 | `volume?` | volume di tutta la traccia, gain lineare (0..`MAX_GAIN`); assente = 1 (`trackVolume`) |
 | `pan?` | posizione stereo dopo il volume, da -1 (sinistra) a 1 (destra), come bilanciamento: si abbassa il lato opposto; assente = 0, centro (`trackPan`) |
 | `effects?` | catena di effetti applicata in ordine alla somma delle clip, prima del volume; assente = nessun effetto (vedi *Effetti*) |
@@ -67,6 +67,11 @@ TrackEffect { id: string /* unico nella traccia */; type: 'eq' | 'compressor' | 
 Note di uno strumento, in battiti, con un tempo costante della clip (`bpm`, `beatsPerBar`, `beatUnit?` 8 per i metri in ottavi, `bars`
 intere, `notes`, `swing?`, `humanize?`, `locked?`; `kind: 'midi'`). Campi, operazioni (sempre a
 battute intere) e riproduzione in [instruments.md](instruments.md).
+
+## Sezioni della struttura
+
+`ChartClip` (`kind: 'chart'`): nome, battute con tempo e metro propri (anche variabile, `barStarts`), accordi e
+annotazioni. Campi, invarianti e testo in [structure.md](structure.md).
 
 ## Clip
 
@@ -214,3 +219,5 @@ Migrazioni:
 - **4 → 5**: aggiunge solo l'ingresso audio delle tracce, nulla da convertire (stesso motivo dell'incremento).
 - **5 → 6**: aggiunge solo le tracce e le clip MIDI, nulla da convertire (stesso motivo dell'incremento).
   La lettura controlla le clip MIDI (`sanitizeMidiClip`) e lascia sulle tracce audio solo clip audio.
+- **6 → 7**: aggiunge solo la struttura del pezzo, nulla da convertire (stesso motivo dell'incremento).
+  La lettura controlla le sezioni (`sanitizeChartClip`) e tiene una sola struttura, come prima traccia.

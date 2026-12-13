@@ -14,8 +14,8 @@ import {
   Track,
   audioClips,
   baseName,
-  isMidiClip,
-  isMidiTrack,
+  isAudioClip,
+  trackKind,
   isAudioFile,
   isMontageFile,
 } from './montage.model';
@@ -150,8 +150,8 @@ export class MontageService {
    */
   addAudioToTrack(trackId: string, paths: string[], start: number, lengths: number[]): number {
     const audio = paths.filter(isAudioFile);
-    // not on a MIDI track
-    if (!audio.length || !this.montage().tracks.some((t) => t.id === trackId && !isMidiTrack(t))) return 0;
+    // only on an audio track
+    if (!audio.length || !this.montage().tracks.some((t) => t.id === trackId && trackKind(t) === 'audio')) return 0;
     const sources: AudioSource[] = audio.map((path) => ({ id: crypto.randomUUID(), path }));
     let at = start;
     const clips = sources.map((source, i) => {
@@ -282,7 +282,7 @@ export class MontageService {
       tracks: montage.tracks.map((track) => ({
         ...track,
         clips: track.clips.map((clip) => {
-          if (isMidiClip(clip)) return clip;
+          if (!isAudioClip(clip)) return clip;
           const total = clip.duration > 0 ? undefined : length(clip.sourceId);
           return total ? { ...clip, duration: Math.max(0, total - clip.offset) } : clip;
         }),

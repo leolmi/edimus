@@ -35,8 +35,14 @@ import {
   INSTRUMENT_TYPES,
   type MidiClip,
   type TrackClip,
+  type ChartClip,
+  clipKind,
+  isAudioClip,
+  isChartClip,
+  isChartTrack,
   isMidiClip,
   isMidiTrack,
+  trackKind,
 } from '../montage/montage.model';
 import { InstrumentService } from '../instruments/instrument.service';
 import { MidiFilesService } from '../midi-files.service';
@@ -54,7 +60,10 @@ import {
   rowNote,
   toEvent,
 } from '../instruments/drum-grid';
-import { sanitizeMidiClip, withMidiClip } from '../montage/midi';
+import { MAX_MIDI_BPM, MIN_MIDI_BPM, sanitizeMidiClip, withMidiClip } from '../montage/midi';
+import { addChartClips, chartBarTime, chartBeatTime, chartClips, chartOverlaps, chartTrack, newChartClip, retimeChart, withChartGrid } from '../montage/chart';
+import { type ChartIssue, formatChart, isKnownChord, parseChart, withChartText } from '../montage/chart-text';
+import { ChartService } from '../chart.service';
 import { I18nService } from '../i18n/i18n.service';
 import { MontageService } from '../montage/montage.service';
 import { EditService } from '../edit.service';
@@ -105,11 +114,15 @@ const LOCKED_COMMANDS = new Set([
   'set_midi_clip',
   'set_pattern',
   'import_midi',
+  'set_chart',
 ]);
 
 /** set_track changing only mute and solo: how the montage is heard, allowed while locked. */
 const onlyListening = (p: Params) =>
   p['name'] === undefined && p['volumeDb'] === undefined && p['pan'] === undefined && p['input'] === undefined && p['kit'] === undefined;
+
+/** A clip sent to a track of another kind. */
+const ONE_KIND = 'Each kind of clip goes on its own tracks only: audio clips, MIDI clips, sections of the structure';
 
 const FADE_CURVES = { linear: 0, exponential: 4, logarithmic: -4, smooth: 2 } as const;
 
@@ -132,6 +145,7 @@ export class AiCommandsService {
   private readonly mixer = inject(MixService);
   private readonly instruments = inject(InstrumentService);
   private readonly midiFiles = inject(MidiFilesService);
+  private readonly charts = inject(ChartService);
   private readonly exporter = inject(ExportService);
   private readonly devices = inject(AudioDevicesService);
   private readonly links = inject(LinkImportPort);
@@ -165,6 +179,7 @@ export class AiCommandsService {
         throw new Error('The montage is locked against edits by the user: ask the user to unlock it to add files');
       } else if (p['trackId'] !== undefined) {
         const track = this.track(String(p['trackId']));
+        if (trackKind(track) !== 'audio') throw new Error(`Track ${track.id} is not an audio track`);
         const lengths = await Promise.all(paths.map(() => 0));
         this.montages.addAudioToTrack(track.id, paths, Number(p['start'] ?? 0), lengths);
       } else if (!this.montages.addAudio(paths)) {
@@ -270,7 +285,8 @@ export class AiCommandsService {
       const { clip, track } = this.anyClip(String(p['clipId']));
       const start = p['start'] !== undefined ? Number(p['start']) : clip.start;
       const target = p['newTrack'] ? null : p['trackId'] !== undefined ? this.track(String(p['trackId'])) : track;
-      if (target && isMidiTrack(target) !== isMidiClip(clip)) throw new Error('MIDI clips go on MIDI tracks only, audio clips on audio tracks only');
+      if (target && trackKind(target) !== clipKind(clip)) throw new Error(ONE_KIND);
+      if (!target && isChartClip(clip)) throw new Error('A montage has one structure track only');
       this.montages.update((m) => {
         const moved = { ...clip, start };
         const tracks = m.tracks.map((t) => ({ ...t, clips: t.clips.filter((c) => c.id !== clip.id) }));
@@ -294,9 +310,7 @@ export class AiCommandsService {
       const first = p['start'] !== undefined ? Number(p['start']) : earliest + copied.length;
       const trackId = p['trackId'] !== undefined ? this.track(String(p['trackId'])).id : copied.trackId;
       const target = this.track(trackId);
-      if (copied.items.some((i) => i.row === 0 && isMidiClip(i.clip) !== isMidiTrack(target))) {
-        throw new Error('MIDI clips go on MIDI tracks only, audio clips on audio tracks only');
-      }
+      if (copied.items.some((i) => i.row === 0 && clipKind(i.clip) !== trackKind(target))) throw new Error(ONE_KIND);
       const created: string[] = [];
       this.montages.update((m) => {
         let next = m;
@@ -312,8 +326,8 @@ export class AiCommandsService {
     },
     trim_clip: async (p) => {
       const { clip } = this.anyClip(String(p['clipId']));
-      // MIDI clips: to the nearest bar line
-      const sourceLength = isMidiClip(clip) ? 0 : this.timeline.sourceLength(clip);
+      // MIDI clips and sections: to the nearest bar line
+      const sourceLength = !isAudioClip(clip) ? 0 : this.timeline.sourceLength(clip);
       if (p['start'] !== undefined) {
         this.montages.update((m) => trimClip(m, clip.id, 'start', Number(p['start']), this.length, sourceLength));
       }
@@ -350,6 +364,9 @@ export class AiCommandsService {
       const track = this.track(String(p['trackId']));
       // mute and solo exclude each other, as in the window: switching one on switches the other off
       if (p['muted'] && p['solo']) throw new Error('A track cannot be muted and soloed together');
+      if (isChartTrack(track) && Object.keys(p).some((k) => k !== 'trackId' && k !== 'name' && p[k] !== undefined)) {
+        throw new Error('The structure track does not play: only its name can be set');
+      }
       const input = p['input'] !== undefined ? await this.trackInput(p['input'] as Params | null) : track.input;
       const kit = p['kit'] !== undefined ? String(p['kit']) : undefined;
       if (kit !== undefined) {
@@ -372,6 +389,7 @@ export class AiCommandsService {
     },
     set_effects: async (p) => {
       const track = this.track(String(p['trackId']));
+      if (isChartTrack(track)) throw new Error('The structure track does not play: it has no effects');
       // ids kept for the effects of the same type in the same position (their values merge)
       const current = track.effects ?? [];
       const given = ((p['effects'] as Partial<TrackEffect>[]) ?? []).map((e, i) => {
@@ -531,6 +549,28 @@ export class AiCommandsService {
       return { exported: path, clips };
     },
 
+    // --- structure: sections, chords, remarks
+    get_chart: async () => this.chartState(),
+    set_chart: async (p) => {
+      const given = (p['sections'] as Params[] | undefined) ?? [];
+      if (!Array.isArray(given) || (!given.length && !p['replace'])) throw new Error('sections must be a non-empty list');
+      await this.waitTempo();
+      const montage = this.montages.montage();
+      // the sections as they become, one after the other: a new one goes on from those before it
+      let clips = p['replace'] ? [] : chartClips(montage);
+      const touched: string[] = [];
+      given.forEach((s, index) => {
+        const clip = this.chartSection(s, clips, index + 1);
+        touched.push(clip.id);
+        clips = [...clips.filter((c) => c.id !== clip.id), clip].sort((a, b) => a.start - b.start);
+      });
+      const track = chartTrack(montage);
+      this.montages.update((m) =>
+        track ? { ...m, tracks: m.tracks.map((t) => (t.id === track.id ? { ...t, clips } : t)) } : addChartClips(m, clips, this.i18n.t('chart.track')),
+      );
+      return this.chartState(new Set(touched));
+    },
+
     // --- volume
     set_envelope: async (p) => {
       const { clip } = this.clip(String(p['clipId']));
@@ -620,7 +660,8 @@ export class AiCommandsService {
       await this.waitTempo();
       for (const id of [options.referenceId, ...options.targetIds]) {
         const { clip } = this.anyClip(id);
-        if (!isMidiClip(clip) && !this.tempos.sourceTempo(clip.sourceId)) throw new Error(`Tempo of clip ${id} unknown: set it with set_tempo`);
+        if (isChartClip(clip)) throw new Error(`Clip ${id} is a section of the structure: put it on the bars of a clip with set_chart {sections: [{clipId, gridFrom}]}`);
+        if (isAudioClip(clip) && !this.tempos.sourceTempo(clip.sourceId)) throw new Error(`Tempo of clip ${id} unknown: set it with set_tempo`);
       }
       this.montages.update((m) =>
         alignTempo(m, options, {
@@ -910,6 +951,8 @@ export class AiCommandsService {
   }
 
   private trackState(track: Track) {
+    // nothing about sound: it does not play
+    if (isChartTrack(track)) return { id: track.id, name: track.name, kind: 'chart', clips: track.clips.map((c) => this.clipState(c.id)) };
     return {
       id: track.id,
       name: track.name,
@@ -957,6 +1000,7 @@ export class AiCommandsService {
   private clipState(id: string) {
     const found = this.anyClip(id);
     if (isMidiClip(found.clip)) return this.midiClipState(found.clip, found.track);
+    if (isChartClip(found.clip)) return this.sectionState(found.clip, found.track);
     const { clip, track } = this.clip(id);
     const length = this.length(clip);
     const tempo = this.tempos.sourceTempo(clip.sourceId);
@@ -1006,6 +1050,110 @@ export class AiCommandsService {
     };
   }
 
+  /** A section of the structure in get_state: place, tempo, meter and its chords as text. */
+  private sectionState(clip: ChartClip, track: Track) {
+    const length = this.length(clip);
+    return {
+      id: clip.id,
+      trackId: track.id,
+      kind: 'chart',
+      name: clip.name,
+      start: round(clip.start),
+      end: round(clip.start + length),
+      length: round(length),
+      bpm: round(clip.bpm, 2),
+      ...(clip.barStarts ? { variableTempo: true } : {}),
+      beatsPerBar: clip.beatsPerBar,
+      beatUnit: beatUnit(clip),
+      bars: clip.bars,
+      text: formatChart(clip, Infinity),
+      locked: !!clip.locked,
+    };
+  }
+
+  /** The structure with the place of every chord (bars and beats from 1), of all the sections or of some. */
+  private chartState(only?: ReadonlySet<string>) {
+    const montage = this.montages.montage();
+    const track = chartTrack(montage);
+    if (!track) return { sections: [], note: 'No structure in this montage: write it with set_chart' };
+    return {
+      trackId: track.id,
+      sections: chartClips(montage)
+        .filter((c) => !only || only.has(c.id))
+        .map((clip) => {
+          const perBar = clip.beatsPerBar;
+          const unknown = [...new Set(clip.chords.map((c) => c.symbol).filter((s) => !isKnownChord(s)))];
+          const overlaps = chartOverlaps(montage, clip).map((c) => c.id);
+          return {
+            ...this.sectionState(clip, track),
+            ...(clip.barStarts ? { barTimes: Array.from({ length: clip.bars + 1 }, (_, bar) => round(chartBarTime(clip, bar))) } : {}),
+            chords: clip.chords.map((c, i) => {
+              const bar = Math.floor(c.beat / perBar);
+              // up to the next chord, or the end of its bar (the next one has its own, or nothing)
+              const until = Math.min(clip.chords[i + 1]?.beat ?? Infinity, (bar + 1) * perBar);
+              return { bar: bar + 1, beat: c.beat - bar * perBar + 1, beats: until - c.beat, time: round(chartBeatTime(clip, c.beat)), chord: c.symbol };
+            }),
+            ...(clip.notes ? { remarks: clip.notes.map((n) => ({ bar: n.bar + 1, time: round(chartBarTime(clip, n.bar)), text: n.text })) } : {}),
+            ...(unknown.length ? { unknownSymbols: unknown } : {}),
+            ...(overlaps.length ? { overlaps } : {}),
+          };
+        }),
+    };
+  }
+
+  /** A section of set_chart: an existing one (clipId) changed, or a new one after `clips` (or at `start`). */
+  private chartSection(s: Params, clips: readonly ChartClip[], index: number): ChartClip {
+    const given = (key: string) => {
+      if (s[key] === undefined) return undefined;
+      const value = Number(s[key]);
+      if (!Number.isFinite(value)) throw new Error(`Section ${index}: ${key} must be a number`);
+      return value;
+    };
+    const [start, bpm, beatsPerBar, unit, bars] = [given('start'), given('bpm'), given('beatsPerBar'), given('beatUnit'), given('bars')];
+    if (start !== undefined && start < 0) throw new Error(`Section ${index}: start must not be negative`);
+    if (bpm !== undefined && (bpm < MIN_MIDI_BPM || bpm > MAX_MIDI_BPM)) throw new Error(`Section ${index}: bpm must be ${MIN_MIDI_BPM}-${MAX_MIDI_BPM}`);
+    if (beatsPerBar !== undefined && (!Number.isInteger(beatsPerBar) || beatsPerBar < 1 || beatsPerBar > 16)) throw new Error(`Section ${index}: beatsPerBar must be 1-16`);
+    if (unit !== undefined && unit !== 4 && unit !== 8) throw new Error(`Section ${index}: beatUnit must be 4 or 8`);
+    let clip: ChartClip | undefined;
+    if (s['clipId'] !== undefined) {
+      clip = clips.find((c) => c.id === s['clipId']);
+      if (!clip) throw new Error(`Section ${index}: clip ${s['clipId']} is not a section of the structure. Sections: ${clips.map((c) => c.id).join(', ') || 'none'}`);
+    }
+    const gridOf = (near?: number) => {
+      const id = this.anyClip(String(s['gridFrom'])).clip.id;
+      const grid = this.charts.gridOf(id, near);
+      if (!grid) throw new Error(`Section ${index}: tempo of clip ${id} unknown: set it with set_tempo`);
+      return grid;
+    };
+    if (clip) {
+      if (s['gridFrom'] !== undefined) clip = withChartGrid(clip, gridOf(start ?? clip.start));
+      else if (start !== undefined) clip = { ...clip, start };
+    } else {
+      const last = clips.at(-1);
+      const grid = s['gridFrom'] !== undefined ? gridOf(start ?? (last && last.start + this.length(last))) : this.charts.nextGrid(start, clips);
+      // a tempo of its own: exactly where asked
+      clip = newChartClip(start !== undefined && bpm !== undefined ? { ...grid, start } : grid, 4);
+    }
+    clip = retimeChart(clip, { bpm, beatsPerBar, beatUnit: unit, bars });
+    if (s['name'] !== undefined) clip = { ...clip, name: String(s['name']) };
+    if (s['text'] === undefined) return clip;
+    const text = parseChart(String(s['text']), clip.beatsPerBar);
+    if (text.issues.length) throw new Error(`Section ${index} not written: ${text.issues.map((i) => this.chartIssue(i, clip.beatsPerBar)).join('; ')}`);
+    return withChartText(clip, text);
+  }
+
+  private chartIssue(issue: ChartIssue, perBar: number): string {
+    const what = {
+      beats: `"${issue.text}" does not share ${perBar} beats evenly: write a chord or a / for every beat (${perBar} in all)`,
+      nothingBefore: `"${issue.text}" has no chord before it to repeat or hold`,
+      percent: '% must be alone in its bar',
+      quote: 'closing quote missing',
+      symbol: `symbol too long: ${issue.text}`,
+      bars: 'too many bars',
+    };
+    return `bar ${issue.bar}: ${what[issue.kind]}`;
+  }
+
   private allClips(): TrackClip[] {
     return this.montages.montage().tracks.flatMap((t) => t.clips);
   }
@@ -1023,14 +1171,14 @@ export class AiCommandsService {
   /** An audio clip (the commands on the audio of a clip refuse the MIDI ones). */
   private clip(id: string): { clip: Clip; track: Track } {
     const { clip, track } = this.anyClip(id);
-    if (isMidiClip(clip)) throw new Error(`Clip ${id} is a MIDI clip: this command works on audio clips only`);
+    if (!isAudioClip(clip)) throw new Error(`Clip ${id} is a ${isMidiClip(clip) ? 'MIDI clip' : 'section of the structure'}: this command works on audio clips only`);
     return { clip, track };
   }
 
   /** A MIDI clip (the commands on notes refuse the audio ones). */
   private midiClip(id: string): { clip: MidiClip; track: Track } {
     const { clip, track } = this.anyClip(id);
-    if (!isMidiClip(clip)) throw new Error(`Clip ${id} is an audio clip: this command works on MIDI clips only`);
+    if (!isMidiClip(clip)) throw new Error(`Clip ${id} is ${isAudioClip(clip) ? 'an audio clip' : 'a section of the structure'}: this command works on MIDI clips only`);
     return { clip, track };
   }
 

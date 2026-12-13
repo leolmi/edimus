@@ -17,11 +17,13 @@ export interface MidiClipTiming {
 
 export interface MidiClipDialogData extends MidiClipTiming {
   name: string;
+  /** A section of the structure, maybe along the variable tempo of the audio (a new tempo makes it steady). */
+  section?: { variable: boolean };
 }
 
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 
-/** Tempo, meter and length in bars of a MIDI clip; the notes keep their beats. */
+/** Tempo, meter and length in bars of a MIDI clip (the notes keep their beats) or of a section of the structure. */
 @Component({
   selector: 'app-midi-clip-dialog',
   imports: [FieldComponent, MatButtonModule, MatDialogModule, MatSelectModule, TranslatePipe],
@@ -47,8 +49,15 @@ const clamp = (value: number, min: number, max: number) => Math.min(max, Math.ma
           <input type="number" min="1" [max]="maxBars" step="1" [value]="bars()" (change)="setBars(+$any($event.target).value)" />
         </app-field>
       </div>
-      <p class="hint">{{ (unit() === 8 ? 'midiClip.hint8' : 'midiClip.hint4') | t }}</p>
-      <p class="hint">{{ 'midiClip.length' | t: { length: length() } }}</p>
+      @if (data.section; as section) {
+        <p class="hint">{{ (unit() === 8 ? 'chart.timingHint8' : 'chart.timingHint4') | t }}</p>
+        @if (section.variable) {
+          <p class="hint">{{ 'chart.timingVariable' | t }}</p>
+        }
+      } @else {
+        <p class="hint">{{ (unit() === 8 ? 'midiClip.hint8' : 'midiClip.hint4') | t }}</p>
+        <p class="hint">{{ 'midiClip.length' | t: { length: length() } }}</p>
+      }
     </mat-dialog-content>
     <mat-dialog-actions>
       <button mat-button mat-dialog-close>{{ 'common.cancel' | t }}</button>

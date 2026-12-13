@@ -1,8 +1,8 @@
 import type { Tempo } from '../audio/tempo';
 import { barAt, barTime, meanBpm } from '../audio/tempo-map';
 import { ClipLength, setClipTiming } from './edits';
-import { asGridClip, midiTempo } from './midi';
-import { Clip, Montage, TrackClip, clipRate, isMidiClip, toSource, toTimeline } from './montage.model';
+import { asGridClip, ownTempo } from './chart';
+import { Clip, Montage, TrackClip, clipRate, isAudioClip, isMidiClip, toSource, toTimeline } from './montage.model';
 
 export type AlignTarget = 'reference' | 'middle' | 'custom';
 
@@ -25,8 +25,8 @@ export interface AlignContext {
 
 const findClip = (montage: Montage, id: string) => montage.tracks.flatMap((t) => t.clips).find((c) => c.id === id);
 
-/** Tempo of a clip's grid: of its source, or the steady one of a MIDI clip (in the time of the clip, see `asGridClip`). */
-const tempoOfClip = (clip: TrackClip, context: AlignContext) => (isMidiClip(clip) ? midiTempo(clip) : context.tempoOf(clip.sourceId));
+/** Tempo of a clip's grid: of its source, or its own (a MIDI clip or a section, in the time of the clip, see `asGridClip`). */
+const tempoOfClip = (clip: TrackClip, context: AlignContext) => (isAudioClip(clip) ? context.tempoOf(clip.sourceId) : ownTempo(clip));
 
 /** Tempo heard in any clip (a MIDI clip plays its own). */
 const clipHeardBpm = (clip: TrackClip, context: AlignContext) => {
@@ -68,8 +68,9 @@ export function alignTempo(montage: Montage, options: AlignOptions, context: Ali
       result = { ...result, tracks: result.tracks.map((t) => ({ ...t, clips: t.clips.map((c) => (c.id === id ? changed : c)) })) };
       continue;
     }
-    const tempo = clip && context.tempoOf(clip.sourceId);
-    if (!clip || !tempo) continue;
+    // a section keeps the bars it was written on
+    const tempo = clip && isAudioClip(clip) && context.tempoOf(clip.sourceId);
+    if (!clip || !isAudioClip(clip) || !tempo) continue;
     const rate = Math.round((bpm / meanBpm(tempo)) * 10000) / 10000;
     const pitch = options.varispeed ? (clip.varispeed ? (clip.pitch ?? 0) : 0) : (clip.pitch ?? 0);
     result = setClipTiming(result, id, rate, pitch, context.sourceLength(clip), options.varispeed);

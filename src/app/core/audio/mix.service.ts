@@ -13,6 +13,7 @@ import {
   audibleTracks,
   audioClips,
   clipRate,
+  isAudioClip,
   isMidiClip,
   isMidiTrack,
   isProcessed,
@@ -358,7 +359,7 @@ export class MixService {
     const first = track.clips.reduce<TrackClip | undefined>((a, c) => (!a || c.start < a.start ? c : a), undefined);
     // in x/8 the bpm of a clip counts eighths: the echoes want quarters
     if (first && isMidiClip(first)) return (first.bpm * 4) / beatUnit(first);
-    return (first && this.tempos.clipBpm(first)) || DEFAULT_BPM;
+    return (first && isAudioClip(first) && this.tempos.clipBpm(first)) || DEFAULT_BPM;
   }
 
   /**

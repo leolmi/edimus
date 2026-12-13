@@ -1,7 +1,7 @@
 import type { Tempo } from '../audio/tempo';
 import { barAt, barLengthAt, gridPoints, stepsInBar } from '../audio/tempo-map';
-import { asGridClip, midiTempo } from '../montage/midi';
-import { Clip, Montage, TrackClip, clipRate, isMidiClip } from '../montage/montage.model';
+import { asGridClip, ownTempo } from '../montage/chart';
+import { Clip, Montage, TrackClip, clipRate, isAudioClip } from '../montage/montage.model';
 import type { SnapStep } from '../settings.service';
 
 export interface SnapContext {
@@ -34,8 +34,8 @@ function gridOf(clip: Clip, tempo: Tempo, step: SnapStep, start: number, length:
  * steps of the clip itself.
  */
 export function snapToBeats(montage: Montage, clipId: string, start: number, originalStart: number, pointer: number, context: SnapContext): number {
-  // MIDI clips take part with their steady grid
-  const tempoOf = (clip: TrackClip) => (isMidiClip(clip) ? midiTempo(clip) : context.tempoOf(clip.sourceId));
+  // MIDI clips and the sections of the structure take part with their own grid
+  const tempoOf = (clip: TrackClip) => (isAudioClip(clip) ? context.tempoOf(clip.sourceId) : ownTempo(clip));
   const all = montage.tracks.flatMap((t) => t.clips);
   const found = all.find((c) => c.id === clipId);
   if (!found) return start;

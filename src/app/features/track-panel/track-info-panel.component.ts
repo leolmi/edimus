@@ -13,7 +13,7 @@ import { INSTRUMENT_KITS } from '../../core/instruments/kit';
 import { I18nService } from '../../core/i18n/i18n.service';
 import type { TranslationKey } from '../../core/i18n/it';
 import { TranslatePipe } from '../../core/i18n/translate.pipe';
-import { Track, audioClips, isMidiTrack } from '../../core/montage/montage.model';
+import { Track, audioClips, isChartTrack, isMidiTrack } from '../../core/montage/montage.model';
 import { MontageService } from '../../core/montage/montage.service';
 import { SettingsService } from '../../core/settings.service';
 import { TimelineService } from '../../core/timeline/timeline.service';
@@ -49,6 +49,7 @@ const DEFAULT_CHANNELS = '';
       </app-field>
 
       @let midi = isMidiTrack(track);
+      @let chart = isChartTrack(track);
       @if (kits(); as kits) {
         <app-field class="wide">
           <span fieldLabel>{{ 'trackInfo.instrument' | t }}</span>
@@ -59,8 +60,8 @@ const DEFAULT_CHANNELS = '';
           </mat-select>
         </app-field>
       }
-      <!-- a MIDI track plays an instrument: nothing to record -->
-      @if (recorder.available && !midi) {
+      <!-- a MIDI track plays an instrument, the structure is written: nothing to record -->
+      @if (recorder.available && !midi && !chart) {
         <h3>{{ 'input.title' | t }}</h3>
         <app-field class="wide">
           <span fieldLabel>{{ 'trackInput.device' | t }}</span>
@@ -136,15 +137,17 @@ const DEFAULT_CHANNELS = '';
 
       <h3>{{ 'trackInfo.contents' | t }}</h3>
       <table class="facts">
-        <tr><td>{{ 'trackInfo.clips' | t }}</td><td>{{ track.clips.length }}</td></tr>
+        <tr><td>{{ (chart ? 'chart.sectionsLabel' : 'trackInfo.clips') | t }}</td><td>{{ track.clips.length }}</td></tr>
         <tr><td>{{ 'trackInfo.length' | t }}</td><td>{{ extent() }}</td></tr>
-        <tr><td>{{ 'trackInfo.state' | t }}</td><td>{{ stateLabel(track) | t }}</td></tr>
-        @if (!midi) {
-          <tr><td>{{ 'trackInfo.envelope' | t }}</td><td>{{ envelopePoints(track) || '—' }}</td></tr>
+        @if (!chart) {
+          <tr><td>{{ 'trackInfo.state' | t }}</td><td>{{ stateLabel(track) | t }}</td></tr>
+          @if (!midi) {
+            <tr><td>{{ 'trackInfo.envelope' | t }}</td><td>{{ envelopePoints(track) || '—' }}</td></tr>
+          }
+          <tr><td>{{ 'fx.title' | t }}</td><td>{{ track.effects?.length || '—' }}</td></tr>
         }
-        <tr><td>{{ 'fx.title' | t }}</td><td>{{ track.effects?.length || '—' }}</td></tr>
       </table>
-      @if (!midi) {
+      @if (!midi && !chart) {
         <button mat-stroked-button class="files" [disabled]="!track.clips.length" (click)="edits.showTrackFiles(track.id)">
           <mat-icon>audio_file</mat-icon>
           {{ 'trackFiles.open' | t }}
@@ -434,6 +437,7 @@ export class TrackInfoPanelComponent {
   }
 
   protected readonly isMidiTrack = isMidiTrack;
+  protected readonly isChartTrack = isChartTrack;
 
   protected envelopePoints(track: Track): number {
     return audioClips(track).reduce((n, c) => n + (c.envelope?.length ?? 0), 0);

@@ -1,6 +1,7 @@
 import type { Tempo } from '../audio/tempo';
+import { addChartClips, chartPortion, splitChart, trimChart } from './chart';
 import { midiPortion, splitMidiClip, trimMidiClip } from './midi';
-import { AudioSource, Clip, Montage, Track, TrackClip, clipRate, copyName, isMidiClip, isMidiTrack } from './montage.model';
+import { AudioSource, ChartClip, Montage, Track, TrackClip, clipKind, clipRate, copyName, isAudioClip, isChartClip, isMidiClip, trackKind } from './montage.model';
 
 /** Length of a clip on the timeline (resolves `duration: 0` with the source length). */
 export type ClipLength = (clip: TrackClip) => number;
@@ -23,9 +24,10 @@ function mapClips(montage: Montage, map: (clip: TrackClip) => TrackClip[]): Mont
   return changed ? { ...montage, tracks } : montage;
 }
 
-/** Portion [from, to) of a clip (timeline times), placed at `start`; null when empty (MIDI clips: whole bars, see `midiPortion`). */
+/** Portion [from, to) of a clip (timeline times), placed at `start`; null when empty (MIDI clips and sections: whole bars, see `midiPortion`). */
 function portion(clip: TrackClip, length: number, from: number, to: number, start: number): TrackClip | null {
   if (isMidiClip(clip)) return midiPortion(clip, from, to, start);
+  if (isChartClip(clip)) return chartPortion(clip, from, to, start);
   const a = Math.max(from, clip.start);
   const b = Math.min(to, clip.start + length);
   if (b - a < EPSILON) return null;
@@ -54,6 +56,7 @@ export function trimClip(
   return mapClips(montage, (clip) => {
     if (clip.id !== clipId) return [clip];
     if (isMidiClip(clip)) return [trimMidiClip(clip, edge, time)];
+    if (isChartClip(clip)) return [trimChart(clip, edge, time)];
     const rate = clipRate(clip);
     const end = clip.start + length(clip);
     if (edge === 'end') {
@@ -90,6 +93,7 @@ export function splitAt(montage: Montage, time: number, length: ClipLength, clip
     if ((clipIds && !clipIds.has(clip.id)) || clip.locked) return [clip];
     if (time <= clip.start + EPSILON || time >= clip.start + len - EPSILON) return [clip];
     if (isMidiClip(clip)) return splitMidiClip(clip, time) ?? [clip];
+    if (isChartClip(clip)) return splitChart(clip, time) ?? [clip];
     return [portion(clip, len, clip.start, time, clip.start)!, portion(clip, len, time, clip.start + len, time)!];
   });
 }
@@ -128,7 +132,7 @@ export function setClipTiming(
   varispeed = false,
 ): Montage {
   return mapClips(montage, (clip) => {
-    if (clip.id !== clipId || isMidiClip(clip)) return [clip];
+    if (clip.id !== clipId || !isAudioClip(clip)) return [clip];
     // a fixed source portion: "up to the end" becomes explicit
     const duration = clip.duration > 0 ? clip.duration : Math.max(0, sourceLength - clip.offset);
     return [
@@ -172,9 +176,10 @@ export function keepsLockedClips(current: Montage, next: Montage): boolean {
       continue;
     }
     if (now.track !== track || c.start !== clip.start) return false;
-    if (isMidiClip(c) || isMidiClip(clip)) {
-      // the notes may change (like the envelope of an audio clip), not the place and timing
-      if (!isMidiClip(c) || !isMidiClip(clip) || c.bpm !== clip.bpm || c.bars !== clip.bars || c.beatsPerBar !== clip.beatsPerBar || c.beatUnit !== clip.beatUnit) return false;
+    if (!isAudioClip(c) || !isAudioClip(clip)) {
+      // the notes and the chords may change (like the envelope of an audio clip), not the place and timing
+      if (isAudioClip(c) || isAudioClip(clip) || c.kind !== clip.kind || c.bpm !== clip.bpm || c.bars !== clip.bars || c.beatsPerBar !== clip.beatsPerBar || c.beatUnit !== clip.beatUnit) return false;
+      if (isChartClip(c) && isChartClip(clip) && c.barStarts !== clip.barStarts) return false;
       continue;
     }
     if (
@@ -211,7 +216,7 @@ export function copyClips(montage: Montage, clipIds: ReadonlySet<string>, length
   const top = Math.min(...picked.map((p) => p.index));
   const start = Math.min(...picked.map((p) => p.clip.start));
   const end = Math.max(...picked.map((p) => p.clip.start + length(p.clip)));
-  const used = new Set(picked.map((p) => (isMidiClip(p.clip) ? '' : p.clip.sourceId)));
+  const used = new Set(picked.map((p) => (isAudioClip(p.clip) ? p.clip.sourceId : '')));
   return {
     items: picked.map(({ clip, index, track }) => ({
       clip: { ...clip, start: clip.start - start, locked: undefined },
@@ -226,17 +231,27 @@ export function copyClips(montage: Montage, clipIds: ReadonlySet<string>, length
 
 /**
  * Copied clips pasted from `at` (timeline) with their topmost row on the track `row`, as new clips. A clip whose
- * track is missing or of the other kind (audio, MIDI) goes on a new track like the one it came from.
+ * track is missing or of another kind (audio, MIDI) goes on a new track like the one it came from; the sections
+ * always go on the structure track (made when missing).
  */
 export function pasteClips(montage: Montage, copied: CopiedClips, at: number, row: number): { montage: Montage; ids: string[] } {
   const tracks = [...montage.tracks];
   const ids: string[] = [];
   // copied row -> new track made for it
   const made = new Map<number, number>();
+  const sections: ChartClip[] = [];
+  let sectionsTrack = '';
   for (const item of copied.items) {
+    const start = Math.max(0, at + item.clip.start);
+    if (isChartClip(item.clip)) {
+      sections.push({ ...item.clip, id: crypto.randomUUID(), start });
+      sectionsTrack = item.track.name;
+      ids.push(sections.at(-1)!.id);
+      continue;
+    }
     let index = row + item.row;
     const target = montage.tracks[index];
-    if (!target || made.has(item.row) || isMidiTrack(target) !== isMidiClip(item.clip)) {
+    if (!target || made.has(item.row) || trackKind(target) !== clipKind(item.clip)) {
       index = made.get(item.row) ?? tracks.length;
       if (index === tracks.length) {
         const kind = item.track.kind === 'midi' ? { kind: 'midi' as const, instrument: item.track.instrument } : {};
@@ -244,13 +259,14 @@ export function pasteClips(montage: Montage, copied: CopiedClips, at: number, ro
         made.set(item.row, index);
       }
     }
-    const clip = { ...item.clip, id: crypto.randomUUID(), start: Math.max(0, at + item.clip.start) };
+    const clip = { ...item.clip, id: crypto.randomUUID(), start };
     ids.push(clip.id);
     tracks[index] = { ...tracks[index], clips: [...tracks[index].clips, clip] };
   }
   const known = new Set(montage.sources.map((s) => s.id));
   const sources = [...montage.sources, ...copied.sources.filter((s) => !known.has(s.id))];
-  return { montage: { ...montage, sources, tracks }, ids };
+  const next = { ...montage, sources, tracks };
+  return { montage: sections.length ? addChartClips(next, sections, sectionsTrack) : next, ids };
 }
 
 /** Removes clips, keeping their tracks also when emptied (a cut, to paste them elsewhere). */

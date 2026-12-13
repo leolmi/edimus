@@ -29,9 +29,11 @@ import { TrackInfoPanelComponent } from './track-info-panel.component';
         <a mat-tab-link [active]="tab() === 'info'" (click)="edits.showPanel(track.id, 'info')">
           <mat-icon>info</mat-icon>{{ 'trackPanel.info' | t }}
         </a>
-        <a mat-tab-link [active]="tab() === 'fx'" [disabled]="edits.locked()" (click)="edits.showPanel(track.id, 'fx')">
-          <mat-icon>tune</mat-icon>{{ 'fx.title' | t }}
-        </a>
+        @if (track.kind !== 'chart') {
+          <a mat-tab-link [active]="tab() === 'fx'" [disabled]="edits.locked()" (click)="edits.showPanel(track.id, 'fx')">
+            <mat-icon>tune</mat-icon>{{ 'fx.title' | t }}
+          </a>
+        }
       </nav>
       <mat-tab-nav-panel #panel class="content">
         @if (tab() === 'fx') {
@@ -101,11 +103,12 @@ export class TrackPanelComponent {
   private readonly montages = inject(MontageService);
   private readonly timeline = inject(TimelineService);
 
-  protected readonly tab = this.timeline.panelTab;
   protected readonly track = computed(() => {
     const id = this.timeline.selectedTrackId();
     return this.montages.montage().tracks.find((t) => t.id === id) ?? null;
   });
+  // the structure has no effects
+  protected readonly tab = computed(() => (this.track()?.kind === 'chart' ? 'info' : this.timeline.panelTab()));
 
   constructor() {
     // The selected track is gone (deleted, new or reopened montage): close the panel instead of leaving it empty.

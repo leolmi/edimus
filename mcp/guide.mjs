@@ -63,6 +63,25 @@ stereo mix, which is rendered by \`export\`.
   splits, trims and is deleted like an audio clip, but every cut falls on a bar line. No speed,
   pitch or envelope. Locked: start, tempo, meter and bars stay, the notes remain editable.
 
+- **structure track** (\`kind: "chart"\`, one per montage, the first of the tracks) — the form of the
+  piece: its clips are **sections** (\`name\`, whole \`bars\`, their own tempo, meter and bar lines) with
+  chords and remarks. Written, never played: not in the mix, the export, \`duration\` nor \`audible\`.
+
+## Structure: sections and chords
+- \`get_chart\` reads it: the text of each section and every chord with bar, beat, length in beats and
+  seconds. Read it before composing on a piece that has one; offer to write it when the user tells you the chords.
+- \`set_chart\` {sections: [{name, text}]} writes it, e.g. in 6/8:
+  \`Bm9 | % | A13 | % | Dm7 Abdim(b13) | G13 F#7(b13) | Bm9 | %\`. \`|\` separates the bars, \`%\` repeats
+  the one before, the chords of a bar share it evenly, \`/\` holds a chord for a beat (then one chord or
+  \`/\` per beat), \`"text"\` is a remark, \`N.C.\` no chord. A new section follows the last one on its grid.
+- The grid of a section is a **copy** of the one of a clip (\`gridFrom\`), variable tempo included: when the
+  tempo or the bar map of that clip changes, or the section is moved along a variable tempo, copy it again
+  with \`set_chart\` {sections: [{clipId, gridFrom}]}. Nothing else moves the sections.
+- Composing on it: give the MIDI clips the same start, bpm and meter as the sections, so that bar and beat
+  of a chord are the ones of the pattern (a section starting later than the clip: add the bars before it).
+  Bass: root (or the note after the slash) when the chord changes, chord tones on the strong beats,
+  approach note into the next chord; drums: fills at the end of a section, a crash on the first beat of the next.
+
 ## Drums: composing in words
 1. \`list_instruments\` once: piece names (kick, snare, hh, hhopen, ride, crash, tomhi, tomlo, rim, …).
 2. \`add_midi_track\`, then \`set_midi_clip\` {trackId, start, bpm, bars}. To play along a song, take

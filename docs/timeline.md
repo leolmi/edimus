@@ -93,9 +93,11 @@ degli effetti (colore e sigla per tipo, `effectColor`; un clic apre il pannello)
 | linea di battuta, con la griglia | Maiusc+trascina / Maiusc+clic destro | fissa la battuta lì (stretch della mappa) / la libera |
 | marcatura degli 1, sulla clip | clic / trascina un 1 | nuovo 1 (agganciato all'attacco più vicino, ±70 ms) / lo sposta (agganciato al rilascio) |
 | marcatura degli 1, sulla clip | clic destro | menu della battuta sotto il puntatore (vedi "Segna gli 1") |
-| corpo clip | doppio clic | dialogo velocità/pitch; su una clip MIDI apre l'editor delle note ([instruments.md](instruments.md#interfaccia)) |
+| corpo clip | doppio clic | dialogo velocità/pitch; su una clip MIDI apre l'editor delle note ([instruments.md](instruments.md#interfaccia)), su una sezione quello degli accordi ([structure.md](structure.md#interfaccia)) |
 | traccia MIDI, punto vuoto | doppio clic | nuova clip MIDI di 4 battute lì, aperta nell'editor delle note |
-| `+` sotto le tracce | clic | menu: traccia audio vuota o batteria (traccia MIDI con una clip di 4 battute) |
+| struttura, punto vuoto | doppio clic | nuova sezione lì, aperta nell'editor degli accordi |
+| sezione della struttura | trascina | da battuta a battuta, anche senza griglia visibile e oltre la fine delle altre clip (`ChartService.snapStart`); Alt libero |
+| `+` sotto le tracce | clic | menu: traccia audio vuota o batteria (traccia MIDI con una clip di 4 battute), struttura del pezzo |
 | modalità inviluppo | clic / trascina su una clip | aggiunge un punto all'inviluppo della clip più in alto sotto il puntatore e lo sposta; su un punto lo sposta. Il punto resta dentro la clip e si aggancia (10 px) ai bordi di tutte le clip e ai punti degli inviluppi delle altre clip, in verticale a 0 dB (6 px); Alt per lo spostamento libero |
 | modalità inviluppo | trascina maniglia | piega il segmento (doppio clic: lo raddrizza) |
 | modalità inviluppo | clic destro su un punto | lo elimina |
@@ -154,7 +156,7 @@ pure in `edits.ts`:
   Non sulle clip bloccate.
 - `pasteClips`: nuove clip (id nuovi) da `at`, la riga più alta sulla traccia indicata; una clip
   la cui riga non ha una traccia del suo tipo (audio/MIDI) va su una traccia nuova come quella
-  d'origine (`copyName`). Le sorgenti mancanti tornano nel montaggio. Un passo di annulla.
+  d'origine (`copyName`); le sezioni vanno sempre sulla struttura, che nasce se manca. Le sorgenti mancanti tornano nel montaggio. Un passo di annulla.
 - **Incolla** (`EditService.paste`): Ctrl+V incolla al playhead, sulla traccia più alta delle clip
   selezionate o, senza selezione, su quella d'origine; dal menu delle tracce *Incolla qui* nel
   punto e sulla traccia del clic destro, *Incolla alla testina* come Ctrl+V. Le clip incollate

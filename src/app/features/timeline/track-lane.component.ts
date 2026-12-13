@@ -4,6 +4,7 @@ import { AudioLibraryService } from '../../core/audio/audio-library.service';
 import { rangePeak } from '../../core/audio/peaks';
 import { MAX_GAIN, clipGainAt, gainAt, gainToDb } from '../../core/montage/envelope';
 import {
+  ChartClip,
   Clip,
   MidiClip,
   Track,
@@ -12,6 +13,7 @@ import {
   clipRate,
   fileName,
   isAudioClip,
+  isChartClip,
   isMidiClip,
   isMidiTrack,
   isProcessed,
@@ -21,7 +23,8 @@ import {
   trackVolume,
   meterLabel,
 } from '../../core/montage/montage.model';
-import { asGridClip, midiTempo } from '../../core/montage/midi';
+import { asGridClip, chartBarTime, chartBeatTime, ownTempo } from '../../core/montage/chart';
+import { isKnownChord } from '../../core/montage/chart-text';
 import { ProcessedAudioService } from '../../core/audio/processed-audio.service';
 import { Tempo, meterName } from '../../core/audio/tempo';
 import { anchorOf, barAt, barMeter, barTime } from '../../core/audio/tempo-map';
@@ -79,6 +82,12 @@ const HIGH_NOTE = 82;
 /** Room (px) the clip names may take beyond the view: they stay pinned to its left edge anyway. */
 const NAME_ROOM = 1000;
 
+/** Text sizes (px) of the sections: chords, remarks. */
+const CHORD_SIZE = 15;
+const REMARK_SIZE = 11;
+/** Narrowest a chord is condensed to fit before the next one (fraction of its width), else it is left out. */
+const CONDENSED = 0.6;
+
 /**
  * Lane of a track: its clips with the waveform of their source (one row per channel) and the
  * name of the file at the bottom left of each clip, with its details in a tooltip.
@@ -90,7 +99,7 @@ const NAME_ROOM = 1000;
     <canvas #canvas></canvas>
     @for (name of names(); track name.id) {
       <!-- as wide as the clip: the name sticks to the left edge of the view while the clip runs past it, and stays inside the clip -->
-      <div class="clip-name" [style.left.px]="name.left" [style.width.px]="name.width">
+      <div class="clip-name" [class.section]="name.section" [style.left.px]="name.left" [style.width.px]="name.width">
         <span [matTooltip]="name.summary" matTooltipShowDelay="400">{{ name.text }}</span>
       </div>
     }
@@ -142,6 +151,15 @@ const NAME_ROOM = 1000;
       color: var(--mat-sys-on-surface);
       background: color-mix(in srgb, var(--mat-sys-surface) 60%, transparent);
       pointer-events: auto;
+    }
+    /* the name of a section, over its chords */
+    .clip-name.section {
+      top: 3px;
+      bottom: auto;
+    }
+    .clip-name.section span {
+      font: var(--mat-sys-label-large);
+      color: var(--mat-sys-tertiary);
     }
     .clip-lock {
       --mat-icon-button-state-layer-size: 20px;
@@ -197,7 +215,7 @@ export class TrackLaneComponent {
   }
 
   /** Name of the file of each clip in view (only of the clips whose audio is there). */
-  protected readonly names = computed(() => {
+  protected readonly names = computed<{ id: string; left: number; width: number; text: string; summary: string; section?: boolean }[]>(() => {
     const width = this.size().width;
     const sources = this.montages.montage().sources;
     return this.track().clips.flatMap((clip) => {
@@ -208,6 +226,19 @@ export class TrackLaneComponent {
         const right = Math.min(span.x1, width + NAME_ROOM);
         const text = this.i18n.t('midi.clipLabel', { bpm: Math.round(clip.bpm * 10) / 10, meter: meterLabel(clip), bars: clip.bars });
         return [{ id: clip.id, left, width: right - left, text, summary: text }];
+      }
+      if (isChartClip(clip)) {
+        const span = this.clipSpan(clip);
+        if (span.x1 <= 0 || span.x0 >= width) return [];
+        const left = Math.max(span.x0, -NAME_ROOM);
+        const right = Math.min(span.x1, width + NAME_ROOM);
+        const text = clip.name || this.i18n.t('chart.unnamed');
+        const label = this.i18n.t(clip.barStarts ? 'chart.labelVariable' : 'midi.clipLabel', {
+          bpm: Math.round(clip.bpm * 10) / 10,
+          meter: meterLabel(clip),
+          bars: clip.bars,
+        });
+        return [{ id: clip.id, left, width: right - left, text, summary: `${text} · ${label}`, section: true }];
       }
       if (!this.library.ready(clip.sourceId)) return [];
       const span = this.clipSpan(clip);
@@ -311,8 +342,8 @@ export class TrackLaneComponent {
     for (let i = clips.length - 1; i >= 0; i--) {
       const clip = clips[i];
       const span = this.clipSpan(clip);
-      // the grid of a MIDI clip is its tempo: nothing to stretch
-      if (isMidiClip(clip)) {
+      // the grid of a MIDI clip is its tempo, the one of a section is a copy: nothing to stretch
+      if (!isAudioClip(clip)) {
         if (x >= span.x0 && x <= span.x1) return undefined;
         continue;
       }
@@ -452,6 +483,10 @@ export class TrackLaneComponent {
         this.drawMidiClip(ctx, colors, clip, selected, size);
         continue;
       }
+      if (isChartClip(clip)) {
+        this.drawSection(ctx, colors, clip, selected, size);
+        continue;
+      }
       const source = this.library.ready(clip.sourceId);
       if (!source) {
         this.drawPlaceholder(ctx, colors, clip, size);
@@ -518,7 +553,8 @@ export class TrackLaneComponent {
       }
     }
     ctx.globalAlpha = 1;
-    if (this.timeline.beatGrid()) for (const clip of this.track().clips) this.drawBeats(ctx, colors, clip, size.width, size.height);
+    // a section shows its bars already
+    if (this.timeline.beatGrid()) for (const clip of this.track().clips) if (!isChartClip(clip)) this.drawBeats(ctx, colors, clip, size.width, size.height);
     this.drawRecording(ctx, colors, size);
     this.drawEnvelopeGuides(ctx, colors, size.width, size.height);
     this.drawMarks(ctx, colors, size.width, size.height);
@@ -570,6 +606,90 @@ export class TrackLaneComponent {
       ctx.fillRect(Math.round(x), top + (1 - level) * (height - mark), width, mark);
     }
     ctx.globalAlpha = alpha;
+  }
+
+  /**
+   * Section of the structure: its bar lines, the chords on their beats (% for a bar like the one before, unknown
+   * symbols in the error color) and the remarks of the bars under them.
+   */
+  private drawSection(ctx: CanvasRenderingContext2D, colors: CanvasColors, clip: ChartClip, selected: boolean, size: { width: number; height: number }): void {
+    const { x0, x1 } = this.clipSpan(clip);
+    if (x1 < 0 || x0 > size.width) return;
+    const left = Math.max(0, Math.floor(x0));
+    const right = Math.min(size.width, Math.ceil(x1));
+    ctx.save();
+    ctx.fillStyle = colors.envelope;
+    ctx.globalAlpha = selected ? 0.24 : 0.1;
+    ctx.fillRect(left, 1, right - left, size.height - 2);
+    ctx.globalAlpha = 1;
+    ctx.strokeStyle = colors.envelope;
+    ctx.lineWidth = selected ? 2 : 1;
+    if (clip.locked) ctx.setLineDash(LOCKED_DASH);
+    ctx.strokeRect(Math.round(x0) + 0.5, 1.5, Math.round(x1 - x0) - 1, size.height - 3);
+    ctx.setLineDash([]);
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.rect(left, 0, right - left, size.height);
+    ctx.clip();
+    const family = colors.font.split('px ')[1];
+    const chordY = size.height / 2 + 4;
+    const perBar = clip.beatsPerBar;
+    const chords = Array.from({ length: clip.bars }, () => [] as { beat: number; symbol: string }[]);
+    for (const c of clip.chords) chords[Math.floor(c.beat / perBar)]?.push({ beat: c.beat % perBar, symbol: c.symbol });
+    const remarks = new Map((clip.notes ?? []).map((n) => [n.bar, n.text]));
+    const same = (a: (typeof chords)[number], b: (typeof chords)[number]) => a.length === b.length && a.every((c, i) => c.beat === b[i].beat && c.symbol === b[i].symbol);
+    const bars = Array.from({ length: clip.bars + 1 }, (_, bar) => this.timeline.timeToX(chartBarTime(clip, bar)));
+    for (let bar = 0; bar < clip.bars; bar++) {
+      const from = bars[bar];
+      const to = bars[bar + 1];
+      if (to < 0 || from > size.width) continue;
+      if (bar && to - from >= 4) {
+        ctx.globalAlpha = 0.5;
+        const x = Math.round(from) + 0.5;
+        ctx.beginPath();
+        ctx.moveTo(x, size.height * 0.36);
+        ctx.lineTo(x, size.height - 2);
+        ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+      ctx.textBaseline = 'middle';
+      ctx.font = `500 ${CHORD_SIZE}px ${family}`;
+      const own = chords[bar];
+      if (bar && own.length && same(own, chords[bar - 1])) {
+        if (to - from >= CHORD_SIZE * 1.5) {
+          ctx.fillStyle = colors.text;
+          ctx.textAlign = 'center';
+          ctx.fillText('%', (from + to) / 2, chordY);
+        }
+      } else {
+        ctx.textAlign = 'left';
+        own.forEach((chord, i) => {
+          const x = this.timeline.timeToX(chartBeatTime(clip, bar * perBar + chord.beat)) + 5;
+          const next = own[i + 1];
+          const room = (next ? this.timeline.timeToX(chartBeatTime(clip, bar * perBar + next.beat)) : to) - x - 3;
+          if (room < ctx.measureText(chord.symbol).width * CONDENSED) return;
+          ctx.fillStyle = isKnownChord(chord.symbol) ? colors.beat : colors.error;
+          ctx.fillText(chord.symbol, x, chordY, room);
+        });
+      }
+      const remark = remarks.get(bar);
+      if (!remark) continue;
+      // up to the bar of the next one
+      let until = bar + 1;
+      while (until < clip.bars && !remarks.has(until)) until++;
+      const room = bars[until] - from - 8;
+      if (room < REMARK_SIZE * 2) continue;
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(from, 0, bars[until] - from - 2, size.height);
+      ctx.clip();
+      ctx.fillStyle = colors.text;
+      ctx.textAlign = 'left';
+      ctx.font = `italic ${REMARK_SIZE}px ${family}`;
+      ctx.fillText(remark, from + 5, size.height - 10);
+      ctx.restore();
+    }
+    ctx.restore();
   }
 
   /**
@@ -729,9 +849,9 @@ export class TrackLaneComponent {
     ctx.restore();
   }
 
-  /** Bar grid of a clip, from the tempo of its source (a MIDI clip: its own steady tempo). */
+  /** Bar grid of a clip, from the tempo of its source (a MIDI clip: its own). */
   private drawBeats(ctx: CanvasRenderingContext2D, colors: CanvasColors, clip: TrackClip, width: number, height: number): void {
-    const tempo = isMidiClip(clip) ? midiTempo(clip) : this.tempos.sourceTempo(clip.sourceId);
+    const tempo = isAudioClip(clip) ? this.tempos.sourceTempo(clip.sourceId) : ownTempo(clip);
     if (!tempo) return;
     const x0 = Math.max(0, this.timeline.timeToX(clip.start));
     const x1 = Math.min(width, this.timeline.timeToX(clip.start + this.timeline.clipLength(clip)));

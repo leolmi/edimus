@@ -225,6 +225,8 @@
   </div>
   @if (timeline.midiEditorClipId()) {
     <app-drum-editor />
+  } @else if (timeline.chartEditorClipId()) {
+    <app-chart-editor />
   }
   @if (!montages.isEmpty()) {
     <!-- always present (fixed height): selecting a clip does not move the tracks -->

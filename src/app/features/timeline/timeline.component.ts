@@ -26,10 +26,12 @@ import { OnsetCurve, Tempo, beatsPerBar, snapToOnsets } from '../../core/audio/t
 import { barMeter, meanBpm, pinBar } from '../../core/audio/tempo-map';
 import { TempoService } from '../../core/audio/tempo.service';
 import { DocumentService } from '../../core/document.service';
+import { ChartService } from '../../core/chart.service';
 import { EditService } from '../../core/edit.service';
 import { formatDuration } from '../../core/format';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../core/i18n/translate.pipe';
+import { chartClips } from '../../core/montage/chart';
 import { moveClips, trimClip, withSourceTempo } from '../../core/montage/edits';
 import { ShellPort } from '../../core/platform/shell.port';
 import { EnvelopePoint, MAX_GAIN, curveThroughMidpoint, insertPoint, movePoint, setCurve } from '../../core/montage/envelope';
@@ -48,8 +50,12 @@ import {
   beatUnit,
   copyName,
   fileName,
+  clipKind,
+  isAudioClip,
+  isChartTrack,
   isMidiClip,
   isMidiTrack,
+  trackKind,
   midiClipLength,
   toSource,
   trackPan,
@@ -85,9 +91,9 @@ function withClipEnvelope(montage: Montage, clipId: string, points: EnvelopePoin
 function moveClip(montage: Montage, clipId: string, trackIndex: number, start: number, newTrack?: Track): Montage {
   const clip = montage.tracks.flatMap((t) => t.clips).find((c) => c.id === clipId);
   if (!clip) return montage;
-  // MIDI clips only on MIDI tracks, audio clips only on audio tracks
+  // each kind of clip only on its tracks
   const target = montage.tracks[trackIndex];
-  if (target && isMidiTrack(target) !== isMidiClip(clip)) return montage;
+  if (target && trackKind(target) !== clipKind(clip)) return montage;
   const tracks = montage.tracks.map((track, index) => {
     const clips = track.clips.filter((c) => c.id !== clipId);
     if (index === trackIndex) clips.push({ ...clip, start });
@@ -143,6 +149,7 @@ export class TimelineComponent {
   protected readonly playback = inject(PlaybackService);
   protected readonly documents = inject(DocumentService);
   protected readonly edits = inject(EditService);
+  protected readonly charts = inject(ChartService);
   private readonly library = inject(AudioLibraryService);
   private readonly tempos = inject(TempoService);
   private readonly dialogs = inject(MatDialog);
@@ -453,9 +460,12 @@ export class TimelineComponent {
         let delta = Math.max(-earliest, time - gesture.pointerTime);
         if (!event.altKey) {
           const length = (clip: TrackClip) => this.timeline.clipLength(clip);
-          // the edges of the other clips win over the beat grid (Alt: free)
-          const edge = snapToEdges(from, group, delta, length, EDGE_SNAP / this.timeline.pxPerSec());
-          if (edge !== null) delta += edge;
+          const section = chartClips(from).some((c) => c.id === gesture.clipId);
+          // a section goes from bar to bar, also past the end of the music; for the others the edges of the clips win over
+          // the beat grid (Alt: free)
+          const edge = section ? null : snapToEdges(from, group, delta, length, EDGE_SNAP / this.timeline.pxPerSec());
+          if (section) delta = Math.max(-earliest, this.charts.snapStart(gesture.clipStart + delta, group) - gesture.clipStart);
+          else if (edge !== null) delta += edge;
           // with the beat grid shown the clip moves beat by beat
           else if (this.timeline.beatGrid()) {
             const start = snapToBeats(from, gesture.clipId, gesture.clipStart + delta, gesture.clipStart, time, {
@@ -467,13 +477,15 @@ export class TimelineComponent {
             delta = Math.max(-earliest, start - gesture.clipStart);
           }
         }
-        const rows = Math.round((event.clientY - gesture.pointerY) / gesture.rowHeight);
+        // the sections have one track only
+        const still = isChartTrack(from.tracks[gesture.trackIndex]);
+        const rows = still ? 0 : Math.round((event.clientY - gesture.pointerY) / gesture.rowHeight);
         if (group.size > 1) {
           // the group changes track only while all its clips stay on existing tracks
           const rowsOf = from.tracks.flatMap((t, i) => (t.clips.some((c) => group.has(c.id)) ? [i] : []));
           let shift = Math.min(from.tracks.length - 1 - Math.max(...rowsOf), Math.max(-Math.min(...rowsOf), rows));
-          // and each clip lands on a track of its kind (MIDI or audio)
-          if (rowsOf.some((i) => isMidiTrack(from.tracks[i]) !== isMidiTrack(from.tracks[i + shift]))) shift = 0;
+          // and each clip lands on a track of its kind
+          if (rowsOf.some((i) => trackKind(from.tracks[i]) !== trackKind(from.tracks[i + shift]))) shift = 0;
           return this.montages.preview(moveClips(from, group, delta, shift));
         }
         const start = gesture.clipStart + delta;
@@ -486,7 +498,7 @@ export class TimelineComponent {
       }
       case 'trim': {
         const length = (clip: TrackClip) => this.timeline.clipLength(clip);
-        const sourceLength = isMidiClip(gesture.clip) ? 0 : this.timeline.sourceLength(gesture.clip);
+        const sourceLength = !isAudioClip(gesture.clip) ? 0 : this.timeline.sourceLength(gesture.clip);
         return this.montages.preview(
           trimClip(gesture.from, gesture.clip.id, gesture.edge, Math.max(0, time), length, sourceLength),
         );
@@ -690,7 +702,9 @@ export class TimelineComponent {
     if (event.button !== 0) return;
     event.preventDefault();
     (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
-    this.resizing = { pointerY: event.clientY, height: this.settings.trackHeight(), rows: index + 1 };
+    // the structure track keeps its height
+    const rows = this.montages.montage().tracks.slice(0, index + 1).filter((t) => !isChartTrack(t)).length;
+    this.resizing = { pointerY: event.clientY, height: this.settings.trackHeight(), rows };
   }
 
   protected onResizeMove(event: PointerEvent): void {
@@ -778,6 +792,14 @@ export class TimelineComponent {
 
   /** Double click on a clip: speed and pitch dialog; on an envelope bend handle: straight segment. */
   protected onLaneDoubleClick(event: MouseEvent, lane: TrackLaneComponent): void {
+    // structure: a section opens in the chord editor (read only while locked), an empty spot gets a new section
+    if (isChartTrack(lane.track())) {
+      const x = event.clientX - this.lanes().nativeElement.getBoundingClientRect().left;
+      const hit = lane.clipAt(x);
+      if (hit) this.timeline.chartEditorClipId.set(hit.clip.id);
+      else this.charts.addSection(Math.max(0, this.timeline.xToTime(x)));
+      return;
+    }
     // MIDI track: a clip opens in the note editor (read only while locked), an empty spot gets a new clip
     if (isMidiTrack(lane.track()) && !this.timeline.envelopeMode()) {
       const x = event.clientX - this.lanes().nativeElement.getBoundingClientRect().left;
@@ -795,7 +817,7 @@ export class TimelineComponent {
       return;
     }
     const hit = lane.clipAt(event.clientX - this.lanes().nativeElement.getBoundingClientRect().left);
-    if (hit?.zone === 'body' && !isMidiClip(hit.clip)) void this.edits.editTiming(hit.clip.id);
+    if (hit?.zone === 'body' && isAudioClip(hit.clip)) void this.edits.editTiming(hit.clip.id);
   }
 
   /** State before the track volume being dragged, for one undo step per gesture. */
@@ -1072,6 +1094,7 @@ export class TimelineComponent {
   /** Color of the source of the track's first clip (the clips of each source share a color). */
   protected colorOf(track: Track): string | null {
     const montage = this.montages.montage();
+    if (isChartTrack(track)) return this.theme.colors().envelope;
     // as its clips (see TrackLaneComponent.drawMidiClip)
     if (isMidiTrack(track)) return sourceColors(montage.sources.length + montage.tracks.filter(isMidiTrack).indexOf(track), this.theme.colors().dark).clipBorder;
     const sourceId = audioClips(track)[0]?.sourceId;
@@ -1091,6 +1114,7 @@ export class TimelineComponent {
   }
 
   protected readonly fileName = fileName;
+  protected readonly isChartTrack = isChartTrack;
 
   private scrollToLeft(time: number, view: number, content: number): number {
     const range = this.scrollWidth() - view;

@@ -1,5 +1,5 @@
 import { curveThroughMidpoint, withFade } from './envelope';
-import { Clip, Montage, audioClips, isMidiClip, toSource } from './montage.model';
+import { Clip, Montage, audioClips, isAudioClip, toSource } from './montage.model';
 
 type ClipLength = (clip: Clip) => number;
 
@@ -57,7 +57,7 @@ export function applyCrossfade(montage: Montage, crossfade: Crossfade): Montage 
     ...montage,
     tracks: montage.tracks.map((track) =>
       track.clips.some((c) => c.id === outClip.id || c.id === inClip.id)
-        ? { ...track, clips: track.clips.map((c) => (isMidiClip(c) ? c : c.id === outClip.id ? fade(c, false) : c.id === inClip.id ? fade(c, true) : c)) }
+        ? { ...track, clips: track.clips.map((c) => (!isAudioClip(c) ? c : c.id === outClip.id ? fade(c, false) : c.id === inClip.id ? fade(c, true) : c)) }
         : track,
     ),
   };

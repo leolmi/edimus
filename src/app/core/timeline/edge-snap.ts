@@ -1,4 +1,4 @@
-import { Montage, TrackClip, isMidiClip, toTimeline } from '../montage/montage.model';
+import { Montage, TrackClip, isAudioClip, toTimeline } from '../montage/montage.model';
 
 /**
  * Timeline times other things align to: start and end of the clips not in `exclude`, and the
@@ -15,7 +15,7 @@ export function snapAnchors(montage: Montage, length: (clip: TrackClip) => numbe
 
 /** Timeline times of the envelope points of a clip, `length` long (the ones hidden by a trim do not count). */
 export function envelopeAnchors(clip: TrackClip, length: number): number[] {
-  if (isMidiClip(clip)) return [];
+  if (!isAudioClip(clip)) return [];
   const end = clip.start + length;
   return (clip.envelope ?? []).map((point) => toTimeline(clip, point.time)).filter((time) => time > clip.start && time < end);
 }

@@ -173,7 +173,7 @@ function call(method, params = {}, instance, timeout = CALL_TIMEOUT) {
 // MCP server
 
 const server = new McpServer(
-  { name: 'edimus', version: '1.19.0' },
+  { name: 'edimus', version: '1.20.0' },
   {
     instructions:
       'edimus is a non-destructive audio montage editor running on this PC. Read the resource ' +
@@ -519,6 +519,46 @@ appTool(
     bars: z.number().int().min(1).max(2000).optional(),
     swing: z.number().min(0).max(1).optional().describe('Delays the off-beat sixteenths (2nd and 4th of each quarter): 0 straight, 1 triplet position (eighth-note shuffle: write it with resolution 12)'),
     humanize: z.number().min(0).max(1).optional().describe('Small deterministic variations of timing (up to ±12 ms) and velocity (±12) at 1'),
+  },
+);
+appTool(
+  'get_chart',
+  'Read the structure of the piece',
+  'The structure track: sections (intro, A, B…) with their chords and remarks, written by the user or with set_chart; it does not play. ' +
+    'For each section its place, tempo and meter, the text and every chord with bar and beat (from 1, inside the section), length in beats and timeline seconds. ' +
+    'Read it before composing bass, drums or anything on the harmony of the piece.',
+  {},
+  { readOnlyHint: true },
+);
+appTool(
+  'set_chart',
+  'Write the structure of the piece',
+  'Creates or changes sections of the structure track (made when missing, one per montage), as one undo step. With clipId changes a section ' +
+    '(only what is given), without adds one: by default right after the last section, on its grid; the first one takes the grid of the earliest clip with a known tempo. ' +
+    'text: bars separated by |, % repeats the bar before, the chords of a bar share it evenly (6/8: "Dm7 G7" = 3+3 eighths), for other divisions one chord or / (hold) for every beat ' +
+    '("Dm7 / / G7" in 4/4), "quoted text" is a remark on its bar, N.C. no chord. The text sets the number of bars. ' +
+    'Example: Bm9 | % | A13 "build" | % | Dm7 G7 | F#7(b13). Returns the sections written. Delete, move, split and duplicate them with delete_clip, move_clip, split, duplicate_clips.',
+  {
+    sections: z
+      .array(
+        z.object({
+          clipId: z.string().optional().describe('Section to change; without it a new one'),
+          name: z.string().optional().describe('Like Intro, A, Bridge'),
+          text: z.string().optional().describe('The chords (see above), replacing the ones there'),
+          bars: z.number().int().min(1).max(2000).optional().describe('Length of a section without text (default 4)'),
+          start: z
+            .number()
+            .min(0)
+            .optional()
+            .describe('Timeline seconds. A new section goes on the nearest bar line of the grid it follows, exactly there when bpm is given too'),
+          gridFrom: z.string().optional().describe('Clip (audio, MIDI or section) to copy tempo, meter and bar lines from, variable tempo included'),
+          bpm: z.number().min(20).max(400).optional().describe('Steady tempo of its own (in x/8 it counts eighths)'),
+          beatsPerBar: z.number().int().min(1).max(16).optional(),
+          beatUnit: z.union([z.literal(4), z.literal(8)]).optional().describe('6/8 is beatsPerBar 6, beatUnit 8'),
+        }),
+      )
+      .describe('In time order'),
+    replace: z.boolean().optional().describe('true: the sections there are removed first (the whole structure written anew)'),
   },
 );
 appTool(

@@ -1,6 +1,6 @@
 {
   "name": "edimus",
-  "version": "1.19.0",
+  "version": "1.20.0",
   "scripts": {
     "ng": "ng",
     "setup": "neu update --latest && npm run licenses",
@@ -14,6 +14,7 @@
     "mcp:install": "npm --prefix mcp install",
     "mcp:test": "node mcp/test-client.mjs",
     "mcp:test:midi": "node mcp/test-midi.mjs",
+    "mcp:test:chart": "node mcp/test-chart.mjs",
     "mcp:build": "npm --prefix mcp run build",
     "release": "node scripts/release.mjs"
   },

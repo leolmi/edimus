@@ -4,6 +4,7 @@ import { firstValueFrom } from 'rxjs';
 import { ClipTiming, ClipTimingData, ClipTimingDialogComponent } from '../features/timeline/clip-timing-dialog.component';
 import { MarkerDialogComponent, MarkerDialogData } from '../features/timeline/marker-dialog.component';
 import { MidiClipDialogComponent, MidiClipDialogData, MidiClipTiming } from '../features/timeline/midi-clip-dialog.component';
+import { editChart, retimeChart } from './montage/chart';
 import { retimeMidiClip, withMidiClip } from './montage/midi';
 import { TempoDialogComponent, TempoDialogData, TempoDialogResult } from '../features/timeline/tempo-dialog.component';
 import { TrackFile, TrackFilesData, TrackFilesDialogComponent } from '../features/timeline/track-files-dialog.component';
@@ -24,7 +25,7 @@ import { addMarker, removeMarker, renameMarker, sortedMarkers, withMarkers } fro
 import { formatDuration } from './format';
 import { EffectPreset, EffectType, EffectValue, addEffect, applyPreset, moveEffect, newEffect, removeEffect, setEffectBypass, setEffectParams } from './effects/effects';
 import { INSTRUMENT_KITS } from './instruments/kit';
-import { Clip, Montage, TrackClip, TrackInput, audioClips, beatUnit, clipRate, isMidiClip, toSource, toTimeline } from './montage/montage.model';
+import { Clip, Montage, TrackClip, TrackInput, audioClips, beatUnit, clipRate, isAudioClip, isChartClip, isMidiClip, toSource, toTimeline } from './montage/montage.model';
 import { nextAnchorShift } from './timeline/edge-snap';
 import { MontageService } from './montage/montage.service';
 import { TimelineService, TrackPanelTab } from './timeline/timeline.service';
@@ -69,6 +70,8 @@ export class EditService {
           clips.push({ id: clip.id, label, bpm: clip.bpm, confidence: 1 });
           return;
         }
+        // a section of the structure follows the others
+        if (!isAudioClip(clip)) return;
         const tempo = this.tempos.sourceTempo(clip.sourceId);
         if (!tempo) return;
         clips.push({ id: clip.id, label, bpm: meanBpm(tempo) * clipRate(clip), confidence: tempo.confidence });
@@ -315,19 +318,32 @@ export class EditService {
     this.montages.update((m) => setClipTiming(m, clipId, rate, pitch, sourceLength, mode));
   }
 
-  /** Tempo, meter and bars of a MIDI clip, from its dialog: the notes keep their beats; one undo step. */
+  /** Tempo, meter and bars of a MIDI clip or of a section, from its dialog: the notes keep their beats, the chords their bars; one undo step. */
   async editMidiClip(clipId: string): Promise<void> {
     if (this.locked()) return;
     const track = this.montages.montage().tracks.find((t) => t.clips.some((c) => c.id === clipId));
     const clip = track?.clips.find((c) => c.id === clipId);
-    if (!track || !clip || !isMidiClip(clip)) return;
-    const data: MidiClipDialogData = { name: track.name, bpm: clip.bpm, beatsPerBar: clip.beatsPerBar, beatUnit: beatUnit(clip), bars: clip.bars };
+    if (!track || !clip || isAudioClip(clip)) return;
+    const section = isChartClip(clip);
+    const data: MidiClipDialogData = {
+      name: (section && clip.name) || track.name,
+      ...(section ? { section: { variable: !!clip.barStarts } } : {}),
+      // a tempo copied from audio has many decimals
+      bpm: Math.round(clip.bpm * 100) / 100,
+      beatsPerBar: clip.beatsPerBar,
+      beatUnit: beatUnit(clip),
+      bars: clip.bars,
+    };
     const ref = this.dialogs.open<MidiClipDialogComponent, MidiClipDialogData, MidiClipTiming>(MidiClipDialogComponent, { data, autoFocus: 'dialog' });
     const result = await firstValueFrom(ref.afterClosed());
     if (!result || (['bpm', 'beatsPerBar', 'beatUnit', 'bars'] as const).every((k) => result[k] === data[k])) return;
+    // an untouched tempo stays the exact one
+    const { bpm, ...rest } = result;
+    const change = bpm === data.bpm ? rest : result;
+    if (section) return this.montages.update((m) => editChart(m, clipId, (c) => retimeChart(c, change)));
     this.montages.update((m) => {
       const current = m.tracks.flatMap((t) => t.clips).find((c) => c.id === clipId);
-      return current && isMidiClip(current) ? withMidiClip(m, retimeMidiClip(current, result)) : m;
+      return current && isMidiClip(current) ? withMidiClip(m, retimeMidiClip(current, change)) : m;
     });
   }
 

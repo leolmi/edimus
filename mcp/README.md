@@ -65,6 +65,7 @@ Con più finestre aperte l'AI le vede con `list_instances` e sceglie con `select
 | Clip e tracce | `move_clip`, `duplicate_clips`, `trim_clip`, `split`, `delete_clip`, `delete_range`, `crop`, `set_track`, `delete_track` |
 | Effetti | `list_effects`, `set_effects` |
 | Tracce MIDI (batteria e basso) | `list_instruments`, `add_midi_track`, `set_midi_clip`, `get_pattern`, `set_pattern`, `show_note_editor`, `import_midi`, `export_midi` (griglia testuale o eventi, per il basso righe di note con `=` per tenerle; `show_note_editor` apre la clip nell'editor delle note; import ed export di file `.mid`, vedi [docs/instruments.md](../docs/instruments.md)) |
+| Struttura del pezzo | `get_chart`, `set_chart` (sezioni, accordi e annotazioni come testo, con battuta, battito e secondi di ogni accordo; vedi [docs/structure.md](../docs/structure.md)) |
 | Ingressi | `list_inputs` (dispositivi per l’ingresso di `set_track`) |
 | Volume | `set_envelope`, `fade`, `crossfade` |
 | Velocità e tempo | `set_clip_timing`, `set_tempo`, `set_bar_map`, `align_tempo` |
@@ -87,4 +88,4 @@ La guida per l'AI (modello dati, unità, ricette) è in [guide.mjs](guide.mjs), 
 
 ## Collaudo
 
-Con edimus aperto: `node test-client.mjs` esegue una sequenza completa di strumenti (apertura, modifica, fade, allineamento tempo, analisi, snapshot, salvataggio, export). `node test-midi.mjs` collauda le tracce MIDI: traccia di batteria, clip, pattern a griglia e a eventi, linea di basso, swing, crescita della clip, errori, taglio, salvataggio ed export (in `%TEMP%\edimus-test`).
+Con edimus aperto: `node test-client.mjs` esegue una sequenza completa di strumenti (apertura, modifica, fade, allineamento tempo, analisi, snapshot, salvataggio, export). `node test-midi.mjs` collauda le tracce MIDI: traccia di batteria, clip, pattern a griglia e a eventi, linea di basso, swing, crescita della clip, errori, taglio, salvataggio ed export (in `%TEMP%\edimus-test`). `node test-chart.mjs --instance <id>` collauda la struttura del pezzo: scarta il montaggio aperto in quell'istanza.

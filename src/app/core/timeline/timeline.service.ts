@@ -1,7 +1,8 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { AudioLibraryService } from '../audio/audio-library.service';
 import type { TrackOptions } from '../audio/rhythm';
-import { Clip, TrackClip, clipRate, isMidiClip, midiClipLength } from '../montage/montage.model';
+import { chartLength } from '../montage/chart';
+import { Clip, TrackClip, clipRate, isChartClip, isChartTrack, isMidiClip, midiClipLength } from '../montage/montage.model';
 import { MontageService } from '../montage/montage.service';
 
 const MIN_PX_PER_SEC = 0.05;
@@ -61,17 +62,24 @@ export class TimelineService {
   readonly envelopeMode = signal(false);
   /** MIDI clip open in the note editor (panel under the tracks), null when closed. */
   readonly midiEditorClipId = signal<string | null>(null);
+  /** Section of the structure open in the chord editor (panel under the tracks, in place of the note editor), null when closed. */
+  readonly chartEditorClipId = signal<string | null>(null);
   /** Selected time range (seconds), across all the tracks. */
   readonly range = signal<{ start: number; end: number } | null>(null);
 
-  /** End of the last clip of the montage (seconds). */
-  readonly duration = computed(() => {
+  /** End of the last clip that plays (seconds): where the playback and the export end. The structure track does not count. */
+  readonly duration = computed(() => this.endOf(false));
+  /** End of the last clip, sections of the structure included (seconds): what the view shows. */
+  private readonly contentEnd = computed(() => this.endOf(true));
+
+  private endOf(structure: boolean): number {
     let end = 0;
     for (const track of this.montages.montage().tracks) {
+      if (!structure && isChartTrack(track)) continue;
       for (const clip of track.clips) end = Math.max(end, clip.start + this.clipLength(clip));
     }
     return end;
-  });
+  }
 
   /**
    * Extent kept during a drag (see `holdExtent`): trimming or moving the last clip shortens the
@@ -91,7 +99,7 @@ export class TimelineService {
    */
   readonly extent = computed(() =>
     Math.max(
-      Math.max(this.duration(), this.playhead(), this.recordingClip()?.end ?? 0) * 1.05,
+      Math.max(this.contentEnd(), this.playhead(), this.recordingClip()?.end ?? 0) * 1.05,
       this.viewWidth() / this.pxPerSec(),
       this.heldExtent(),
     ),
@@ -113,10 +121,11 @@ export class TimelineService {
 
   /**
    * Length of a clip on the timeline: its source portion divided by its speed, or the rest of the source when 0;
-   * for a MIDI clip, its bars at its tempo.
+   * for a MIDI clip or a section of the structure, its bars at its tempo.
    */
   clipLength(clip: TrackClip): number {
     if (isMidiClip(clip)) return midiClipLength(clip);
+    if (isChartClip(clip)) return chartLength(clip);
     if (clip.duration > 0) return clip.duration / clipRate(clip);
     const source = this.library.ready(clip.sourceId);
     return source ? Math.max(0, source.buffer.duration - clip.offset) / clipRate(clip) : 0;
@@ -177,7 +186,7 @@ export class TimelineService {
       this.setScroll(range.start + span / 2 - width / 2 / this.pxPerSec());
       return;
     }
-    const duration = this.duration();
+    const duration = this.contentEnd();
     if (duration <= 0 || width <= 0) return;
     this.pxPerSec.set(Math.min(MAX_PX_PER_SEC, Math.max(MIN_PX_PER_SEC, width / (duration * 1.02))));
     this.scroll.set(0);

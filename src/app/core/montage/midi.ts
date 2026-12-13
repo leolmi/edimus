@@ -1,5 +1,5 @@
 import type { Tempo } from '../audio/tempo';
-import { Clip, MidiClip, MidiNote, Montage, TrackClip, beatLength, beatUnit, isMidiClip, midiClipLength } from './montage.model';
+import { MidiClip, MidiNote, Montage, beatLength, beatUnit, midiClipLength } from './montage.model';
 
 /** Limits of the tempo of a MIDI clip (BPM). */
 export const MIN_MIDI_BPM = 20;
@@ -11,13 +11,6 @@ const clamp = (value: number, min: number, max: number) => Math.min(max, Math.ma
 
 /** Steady tempo of a MIDI clip, in the time of the clip (seconds from its start): its grid starts on a downbeat. */
 export const midiTempo = (clip: MidiClip): Tempo => ({ bpm: clip.bpm, offset: 0, confidence: 1, beatsPerBar: clip.beatsPerBar });
-
-/**
- * A MIDI clip seen as an audio clip whose source time is the time from its start (see `midiTempo`):
- * the grid code (snap, alignment) works on both.
- */
-export const asGridClip = (clip: TrackClip): Clip =>
-  isMidiClip(clip) ? { id: clip.id, sourceId: '', start: clip.start, offset: 0, duration: midiClipLength(clip), locked: clip.locked } : clip;
 
 /** Seconds of a bar of a MIDI clip. */
 export const barLength = (clip: MidiClip) => clip.beatsPerBar * beatLength(clip);
