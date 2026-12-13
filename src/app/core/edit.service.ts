@@ -23,6 +23,7 @@ import type { CopiedNotes } from './montage/midi';
 import { addMarker, removeMarker, renameMarker, sortedMarkers, withMarkers } from './montage/markers';
 import { formatDuration } from './format';
 import { EffectPreset, EffectType, EffectValue, addEffect, applyPreset, moveEffect, newEffect, removeEffect, setEffectBypass, setEffectParams } from './effects/effects';
+import { INSTRUMENT_KITS } from './instruments/kit';
 import { Clip, Montage, TrackClip, TrackInput, audioClips, beatUnit, clipRate, isMidiClip, toSource, toTimeline } from './montage/montage.model';
 import { nextAnchorShift } from './timeline/edge-snap';
 import { MontageService } from './montage/montage.service';
@@ -774,6 +775,15 @@ export class EditService {
   /** Sets the audio input of a track (none: the one of the Settings). */
   setTrackInput(trackId: string, input: TrackInput | undefined): void {
     this.montages.updateTrack(trackId, ({ input: _, ...track }) => (input ? { ...track, input } : track));
+  }
+
+  /** Changes the kit that plays a MIDI track, within its kind of instrument: the notes stay. */
+  setTrackKit(trackId: string, kit: string): void {
+    this.montages.updateTrack(trackId, (track) =>
+      track.instrument && track.instrument.kit !== kit && INSTRUMENT_KITS[track.instrument.type].includes(kit)
+        ? { ...track, instrument: { ...track.instrument, kit } }
+        : track,
+    );
   }
 
   addEffect(trackId: string, type: EffectType): void {

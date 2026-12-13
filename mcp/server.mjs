@@ -442,7 +442,7 @@ appTool(
   { from: z.number().min(0), to: z.number().min(0) },
   { destructiveHint: true },
 );
-appTool('set_track', 'Track properties', 'Renames, mutes or solos a track (mute and solo exclude each other: switching one on switches the other off), sets the volume (dB) and the pan of the whole track, or the audio input it records from.', {
+appTool('set_track', 'Track properties', 'Renames, mutes or solos a track (mute and solo exclude each other: switching one on switches the other off), sets the volume (dB) and the pan of the whole track, the audio input it records from, or for a MIDI track the kit that plays it (the notes stay).', {
   trackId: z.string(),
   name: z.string().optional(),
   muted: z.boolean().optional(),
@@ -457,6 +457,7 @@ appTool('set_track', 'Track properties', 'Renames, mutes or solos a track (mute 
     .nullable()
     .optional()
     .describe('Audio input the track records from; null = the input chosen in the Settings'),
+  kit: z.string().optional().describe('MIDI tracks: kit id, of the same kind of instrument (list_instruments), e.g. sneakybass instead of growly'),
 });
 appTool('list_inputs', 'List audio inputs', 'Audio input devices of the PC (id and name), for the input of set_track.', {}, { readOnlyHint: true });
 appTool(
@@ -485,7 +486,7 @@ appTool(
   'list_instruments',
   'List instruments',
   'Virtual instruments of the MIDI tracks: the drum kits with their pieces (short name used in the grid and events, General MIDI note, ' +
-    'other notes playing the same piece, choke groups); the basses with their range of notes (sounding pitch, C4 = 60; they play one note at a time); ' +
+    'other notes playing the same piece, choke groups); the basses, electric and double bass, with their range of notes (sounding pitch, C4 = 60; they play one note at a time); ' +
     'the symbols of the grids and the resolutions allowed.',
   {},
   { readOnlyHint: true },
@@ -498,7 +499,7 @@ appTool(
   {
     instrument: z.enum(['drums', 'bass']).optional().describe('Default drums'),
     name: z.string().optional().describe('Default: Drums / Bass, in the language of the app'),
-    kit: z.string().optional().describe('Kit id of the instrument; default the first of list_instruments (virtuosity, growly)'),
+    kit: z.string().optional().describe('Kit id of the instrument; default the first of list_instruments (virtuosity, growly: electric bass; double basses: meatbass, sneakybass)'),
   },
 );
 appTool(

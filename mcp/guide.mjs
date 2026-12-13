@@ -51,7 +51,8 @@ stereo mix, which is rendered by \`export\`.
   >0 slow start, <0 fast start).
 
 - **MIDI track** (\`kind: "midi"\`) — holds notes instead of audio, played by a virtual
-  \`instrument\` (\`{type: "drums" | "bass", kit}\`, kits from \`list_instruments\`).
+  \`instrument\` (\`{type: "drums" | "bass", kit}\`, kits from \`list_instruments\`;
+  \`set_track\` {trackId, kit} changes the kit, the notes stay).
   Volume, pan, effects, mute and solo work as for audio tracks; the export includes it.
 - **MIDI clip** (\`kind: "midi"\`, only on MIDI tracks) — \`start\` (timeline seconds, always a
   downbeat), its own steady \`bpm\` and meter (\`beatsPerBar\`, \`beatUnit\` 4 or 8), a whole number
@@ -100,7 +101,10 @@ stereo mix, which is rendered by \`export\`.
   start of the earliest clip).
 
 ## Bass: composing in words
-1. \`add_midi_track\` {instrument: "bass"}, then a clip with \`set_midi_clip\`: same start, bpm and meter
+0. Kits: \`growly\` electric bass (default; rock, funk, pop), \`meatbass\` double bass, warm with a clear attack
+   (walking lines, swing), \`sneakybass\` double bass played very softly, dark and mellow (ballads, quiet jazz).
+   For jazz prefer a double bass.
+1. \`add_midi_track\` {instrument: "bass", kit}, then a clip with \`set_midi_clip\`: same start, bpm and meter
    as the drum clip it plays with (its bar lines must match).
 2. \`set_pattern\` with a grid whose rows are **notes** (sounding pitch, C4 = 60; the bass reads from
    E1 = 28, its low open string; range in \`list_instruments\`), the highest on top; \`=\` holds the

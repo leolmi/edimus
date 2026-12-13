@@ -33,7 +33,7 @@ Track {
   clips: TrackClip[];        // TrackClip = Clip | MidiClip; tracce midi: solo MidiClip
 }
 
-Instrument { type: 'drums' | 'bass'; kit: string /* id del kit, es. 'virtuosity', 'growly' */ }
+Instrument { type: 'drums' | 'bass'; kit: string /* id del kit, es. 'virtuosity', 'growly', 'sneakybass' */ }
 
 MidiClip {
   kind: 'midi';           // distingue le clip MIDI da quelle audio (isMidiClip)
@@ -120,7 +120,8 @@ public/instruments/<tipo>/<kit>/        (tipo: drums, bass)
 ```
 
 - La cartella del kit dipende dal suo tipo (`KITS` in `core/instruments/kit.ts`: `virtuosity` →
-  `drums`, `growly` → `bass`); i kit di ogni tipo sono in `INSTRUMENT_KITS` (il primo è il predefinito).
+  `drums`, `growly`, `meatbass` e `sneakybass` → `bass`); i kit di ogni tipo sono in `INSTRUMENT_KITS` (il primo è il predefinito).
+  Il nome mostrato nell'interfaccia è `kit.<id>` in i18n.
 - **Kit intonati** (`pitched: true`): `notes` contiene solo le note campionate; ogni nota di `range`
   suona la campionata più vicina (a pari distanza quella sopra) a velocità `2^(semitoni/12)`
   (`kitVoice`). Le note durano `len` e si spengono con una dissolvenza di `release` secondi.
@@ -172,6 +173,30 @@ node scripts/build-basskit.mjs <cartella Growlybass> [--layers 4] [--rr 2] [--ma
   reale. Tiene 4 strati di velocity e 2 varianti, toglie il silenzio prima dell'attacco, taglia a
   −60 dB (al massimo 5 s) e applica un solo guadagno a tutto lo strumento.
 - Estensione suonata (`range`): A0 (21)–G4 (67); `release` 0,06 s. Risultato: 112 file mono, ~4,5 MB.
+
+### Contrabbassi Meatbass e Sneakybass
+
+Ricavati da [Meatbass](https://github.com/sfzinstruments/karoryfer.meatbass) 1.001 e
+[Sneakybass](https://github.com/sfzinstruments/karoryfer.sneakybass) 1.000 (CC0, Karoryfer Samples):
+lo stesso contrabbasso Otto Rubner del 1958, pizzicato, con lo script `scripts/build-uprightkit.mjs`:
+
+```
+node scripts/build-uprightkit.mjs meatbass|sneakybass <cartella della libreria> [--max 5] [--bitrate 64]
+```
+
+| | Suono | Note campionate | Strati × varianti | File |
+|---|---|---|---|---|
+| `meatbass` | caldo, attacco definito | 14, ogni 3 semitoni da A0 a C4 | 4 × 2 | 112, ~2,8 MB |
+| `sneakybass` | scuro e morbido, suonato pianissimo, attacco più lento (~25 ms) | 37, ogni semitono da C1 a C4 | 1 × 4 | 148, ~3,4 MB |
+
+- Delle librerie originali (non nel repository) servono solo la cartella dei pizzicati
+  (`Samples/pizz`, `Samples/pluck`) e `LICENSE`. I nomi dei file di Sneakybass sono un'ottava sopra.
+- Lo script misura l'intonazione di ogni nota e la corregge (fino a ~60 cent sulle corde gravi), compensa
+  il 70% delle differenze di volume tra le note (Sneakybass cala molto salendo), toglie il rumore
+  delle dita prima dell'attacco, taglia a −55 dB (al massimo 5 s) e applica un solo guadagno a tutto lo
+  strumento, scelto perché i tre bassi suonino ugualmente forti.
+- Con un solo strato la velocity di Sneakybass cambia solo il volume (fino a −12 dB), non il timbro.
+- Estensione suonata come quella di Growly (A0–G4): cambiando basso nessuna nota si perde. `release` 0,08 s.
 
 ## Riproduzione ed export
 
@@ -304,6 +329,7 @@ E1:   x=== ..x= .... .... | x=== ..x= .... ....
 |---|---|
 | `list_instruments` | kit disponibili: batterie con pezzi (nome breve, nota, note alias, gruppi di choke), bassi con estensione; simboli delle due griglie e risoluzioni (il `kit.json` senza decodificare i campioni: `InstrumentService.info`) |
 | `add_midi_track` | nuova traccia MIDI vuota: `instrument` `drums` (default) o `bass`, `kit` (default il primo del tipo), nome "Batteria"/"Basso" nella lingua dell'app |
+| `set_track` | con `kit` cambia il kit di una traccia MIDI, tra quelli del suo tipo di strumento (le note restano) |
 | `set_midi_clip` | con `trackId` crea una clip vuota (di default dopo l'ultima della traccia, con il suo tempo e metro, altrimenti 120 BPM 4/4; 4 battute); con `clipId` cambia inizio, tempo, metro (`beatsPerBar`, `beatUnit` 4 o 8), battute, swing, humanize (le note restano nei loro battiti) |
 | `get_pattern` | schema di una clip in griglia (tutte le battute o `fromBar`..`toBar`; risoluzione a scelta) o in eventi |
 | `set_pattern` | scrive uno schema in griglia o in eventi (vedi *Scrittura*); `replace`, `overwrite` o `merge`, `repeat` |
@@ -323,6 +349,8 @@ richieste musicali (sincopi, ghost note, fill, swing) in modifiche.
   ha il sottomenu degli strumenti (*Batteria*, *Basso*). La traccia nasce con una clip vuota di 4
   battute, aperta nell'editor: con tempo, metro e inizio della prima clip MIDI del montaggio, se c'è,
   altrimenti a 120 BPM 4/4 in 0.
+- **Scelta del kit**: menu *Strumento* nella scheda Info del pannello della traccia, con i kit del suo tipo
+  (`EditService.setTrackKit`): le note restano, il suono cambia anche durante la riproduzione.
 - **Nuova clip**: doppio clic in un punto vuoto di una traccia MIDI. La clip (4 battute, meno se
   la successiva è più vicina) prende tempo e metro della clip che la precede (o della prima) e
   parte sulla sua griglia delle battute, mai sopra di essa; senza clip, 120 BPM 4/4 dove si è
@@ -389,7 +417,7 @@ richieste musicali (sincopi, ghost note, fill, swing) in modifiche.
    forti; griglia delle battute della clip). ✔
 3. Strumenti MCP e guida: da qui si compone a parole. ✔
 4. Traccia di batteria dal "+", clip con doppio clic ed editor delle note. ✔
-5. Import/export `.mid` (✔ batteria e basso), basso (✔: kit Growly, note con `len`, editor e griglia
+5. Import/export `.mid` (✔ batteria e basso), basso (✔: kit Growly e contrabbassi Meatbass e Sneakybass, note con `len`, editor e griglia
    MCP), altri strumenti (da fare).
 
 ## Tempo e allineamento

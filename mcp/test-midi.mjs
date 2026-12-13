@@ -138,6 +138,10 @@ check('bass events: E1 = 28 held a beat', first?.name === 'E1' && first?.note ==
 await callTool('set_pattern', { clipId: bassId, events: [{ bar: 2, beat: 1, note: 'F#1', len: 2 }], fromBar: 2, toBar: 2 });
 const bar2 = await callTool('get_pattern', { clipId: bassId, fromBar: 2, toBar: 2 });
 check('bass replace: bar 2 holds only F#1', String(bar2).includes('F#1:') && !String(bar2).includes('E1:'));
+// another bass on the same track: the notes stay
+const upright = await callTool('set_track', { trackId: bassTrackId, kit: 'sneakybass' });
+check('set_track: another bass kit', JSON.stringify(upright).includes('sneakybass'));
+await callTool('set_track', { trackId: bassTrackId, kit: 'virtuosity' }, true);
 // drums and bass through a .mid: back on a drum track and a bass track
 await callTool('export_midi', { path: `${samples}/mcp-midi-bass.mid`, trackIds: [trackId, bassTrackId], overwrite: true });
 const bassExported = notesOf(await callTool('get_state'), bassTrackId);

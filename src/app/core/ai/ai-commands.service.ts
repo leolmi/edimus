@@ -109,7 +109,7 @@ const LOCKED_COMMANDS = new Set([
 
 /** set_track changing only mute and solo: how the montage is heard, allowed while locked. */
 const onlyListening = (p: Params) =>
-  p['name'] === undefined && p['volumeDb'] === undefined && p['pan'] === undefined && p['input'] === undefined;
+  p['name'] === undefined && p['volumeDb'] === undefined && p['pan'] === undefined && p['input'] === undefined && p['kit'] === undefined;
 
 const FADE_CURVES = { linear: 0, exponential: 4, logarithmic: -4, smooth: 2 } as const;
 
@@ -351,6 +351,12 @@ export class AiCommandsService {
       // mute and solo exclude each other, as in the window: switching one on switches the other off
       if (p['muted'] && p['solo']) throw new Error('A track cannot be muted and soloed together');
       const input = p['input'] !== undefined ? await this.trackInput(p['input'] as Params | null) : track.input;
+      const kit = p['kit'] !== undefined ? String(p['kit']) : undefined;
+      if (kit !== undefined) {
+        if (!track.instrument) throw new Error('Only MIDI tracks have an instrument kit');
+        const { type } = track.instrument;
+        if (!INSTRUMENT_KITS[type].includes(kit)) throw new Error(`Unknown ${type} kit ${kit}; kits: ${INSTRUMENT_KITS[type].join(', ')} (see list_instruments)`);
+      }
       this.montages.updateTrack(track.id, (t) => ({
         ...t,
         name: p['name'] !== undefined ? String(p['name']) : t.name,
@@ -359,6 +365,8 @@ export class AiCommandsService {
         volume: p['volumeDb'] !== undefined ? (Number(p['volumeDb']) === 0 ? undefined : fromDb(Number(p['volumeDb']))) : t.volume,
         pan: p['pan'] !== undefined ? Math.max(-1, Math.min(1, Number(p['pan']) / 100)) || undefined : t.pan,
         input,
+        // the same object when the kit stays: the playback goes on without scheduling again
+        instrument: t.instrument && kit !== undefined && kit !== t.instrument.kit ? { ...t.instrument, kit } : t.instrument,
       }), onlyListening(p));
       return this.trackState(this.track(track.id));
     },

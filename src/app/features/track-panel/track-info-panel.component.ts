@@ -9,8 +9,9 @@ import { RecordingService } from '../../core/audio/recording.service';
 import { TrackInputService, channelChoices, channelsLabel, sameChannels } from '../../core/audio/track-input';
 import { EditService } from '../../core/edit.service';
 import { formatDuration } from '../../core/format';
-import { InstrumentService } from '../../core/instruments/instrument.service';
+import { INSTRUMENT_KITS } from '../../core/instruments/kit';
 import { I18nService } from '../../core/i18n/i18n.service';
+import type { TranslationKey } from '../../core/i18n/it';
 import { TranslatePipe } from '../../core/i18n/translate.pipe';
 import { Track, audioClips, isMidiTrack } from '../../core/montage/montage.model';
 import { MontageService } from '../../core/montage/montage.service';
@@ -48,6 +49,16 @@ const DEFAULT_CHANNELS = '';
       </app-field>
 
       @let midi = isMidiTrack(track);
+      @if (kits(); as kits) {
+        <app-field class="wide">
+          <span fieldLabel>{{ 'trackInfo.instrument' | t }}</span>
+          <mat-select [value]="track.instrument?.kit" [disabled]="locked" (selectionChange)="edits.setTrackKit(track.id, $event.value)">
+            @for (kit of kits; track kit.id) {
+              <mat-option [value]="kit.id">{{ kit.label | t }}</mat-option>
+            }
+          </mat-select>
+        </app-field>
+      }
       <!-- a MIDI track plays an instrument: nothing to record -->
       @if (recorder.available && !midi) {
         <h3>{{ 'input.title' | t }}</h3>
@@ -125,9 +136,6 @@ const DEFAULT_CHANNELS = '';
 
       <h3>{{ 'trackInfo.contents' | t }}</h3>
       <table class="facts">
-        @if (midi) {
-          <tr><td>{{ 'trackInfo.instrument' | t }}</td><td>{{ instrumentLabel(track) }}</td></tr>
-        }
         <tr><td>{{ 'trackInfo.clips' | t }}</td><td>{{ track.clips.length }}</td></tr>
         <tr><td>{{ 'trackInfo.length' | t }}</td><td>{{ extent() }}</td></tr>
         <tr><td>{{ 'trackInfo.state' | t }}</td><td>{{ stateLabel(track) | t }}</td></tr>
@@ -236,13 +244,18 @@ export class TrackInfoPanelComponent {
   private readonly inputs = inject(TrackInputService);
   private readonly settings = inject(SettingsService);
   private readonly i18n = inject(I18nService);
-  private readonly instruments = inject(InstrumentService);
 
   protected readonly defaultChannels = DEFAULT_CHANNELS;
 
   protected readonly track = computed(() => {
     const id = this.timeline.selectedTrackId();
     return this.montages.montage().tracks.find((t) => t.id === id) ?? null;
+  });
+
+  /** Kits that can play a MIDI track (the ones of its kind of instrument), null for an audio track. */
+  protected readonly kits = computed(() => {
+    const type = this.track()?.instrument?.type;
+    return type ? INSTRUMENT_KITS[type].map((id) => ({ id, label: `kit.${id}` as TranslationKey })) : null;
   });
 
   /** Only whether there is a track: the monitor is not reopened by every edit of the track. */
@@ -421,13 +434,6 @@ export class TrackInfoPanelComponent {
   }
 
   protected readonly isMidiTrack = isMidiTrack;
-
-  /** Instrument of a MIDI track: its kind and the name of its kit (the id until the kit is loaded). */
-  protected instrumentLabel(track: Track): string {
-    const kit = track.instrument?.kit ?? '';
-    const name = this.instruments.ready(kit)?.kit.name ?? kit;
-    return `${this.i18n.t(track.instrument?.type === 'bass' ? 'midi.bass' : 'midi.drums')} · ${name}`;
-  }
 
   protected envelopePoints(track: Track): number {
     return audioClips(track).reduce((n, c) => n + (c.envelope?.length ?? 0), 0);

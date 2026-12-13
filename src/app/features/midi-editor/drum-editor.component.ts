@@ -6,6 +6,7 @@ import {
   computed,
   effect,
   inject,
+  linkedSignal,
   signal,
   untracked,
   viewChild,
@@ -21,10 +22,10 @@ import { I18nService } from '../../core/i18n/i18n.service';
 import { TranslationKey } from '../../core/i18n/it';
 import { TranslatePipe } from '../../core/i18n/translate.pipe';
 import { autoResolution, gridResolutions, rowName, rowOrder } from '../../core/instruments/drum-grid';
-import { InstrumentService } from '../../core/instruments/instrument.service';
+import { InstrumentService, KitState } from '../../core/instruments/instrument.service';
 import { DrumKit, kitNotes, kitPiece, noteName } from '../../core/instruments/kit';
 import { clipBeats, copyNotes, editNotes, noteKey, pasteNotes, setHit, withMidiClip } from '../../core/montage/midi';
-import { MidiClip, MidiNote, Montage, Track, beatLength, beatUnit, isMidiClip, isMidiTrack, meterLabel } from '../../core/montage/montage.model';
+import { InstrumentType, MidiClip, MidiNote, Montage, Track, beatLength, beatUnit, isMidiClip, isMidiTrack, meterLabel } from '../../core/montage/montage.model';
 import { EditService } from '../../core/edit.service';
 import { MontageService } from '../../core/montage/montage.service';
 import { TimelineService } from '../../core/timeline/timeline.service';
@@ -392,10 +393,15 @@ export class DrumEditorComponent {
     const kit = this.target()?.track.instrument?.kit;
     return kit ? this.instruments.kits()[kit] : undefined;
   });
-  protected readonly kit = computed<DrumKit | null>(() => {
-    const state = this.kitState();
-    return state?.status === 'ready' ? state.loaded.kit : null;
-  });
+  /** The kit of the track; while another one of the same kind loads, the one before: the rows and the scroll stay. */
+  protected readonly kit = linkedSignal<{ state: KitState | undefined; type?: InstrumentType }, DrumKit | null>({
+    source: () => ({ state: this.kitState(), type: this.target()?.track.instrument?.type }),
+    computation: ({ state, type }, previous) => {
+      if (state?.status === 'ready') return state.loaded.kit;
+      const before = previous?.value;
+      return before && state?.status !== 'error' && (before.instrument ?? 'drums') === type ? before : null;
+    },
+  }).asReadonly();
   protected readonly kitError = computed(() => {
     const state = this.kitState();
     return state?.status === 'error' ? state.error : '';
