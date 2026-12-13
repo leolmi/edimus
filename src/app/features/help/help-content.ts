@@ -145,7 +145,7 @@ const IT: HelpContent = {
         {
           title: 'Ripetere un intervallo (loop)',
           text: [
-            'Seleziona un intervallo trascinando su un’area vuota delle tracce, poi attiva il pulsante loop: l’ascolto ripete l’intervallo senza pause. Se il cursore è fuori dall’intervallo, l’ascolto parte dal suo inizio.',
+            'Seleziona un intervallo trascinando su un’area vuota delle tracce, poi attiva il pulsante loop: l’ascolto ripete l’intervallo senza pause. Se il cursore è prima dell’intervallo, l’ascolto parte da lì e, una volta entrato, resta nel loop; se è oltre la fine, parte dall’inizio dell’intervallo.',
             'Per ripetere esattamente una clip: clic destro sulla clip > Seleziona l’intervallo della clip. L’intervallo va dall’inizio alla fine della clip (o delle clip selezionate) e il cursore si mette al suo inizio.',
           ],
         },
@@ -756,7 +756,7 @@ const EN: HelpContent = {
         {
           title: 'Repeating a range (loop)',
           text: [
-            'Select a range by dragging on an empty area of the tracks, then switch on the loop button: playback repeats the range without gaps. When the playhead is outside the range, playback starts from its beginning.',
+            'Select a range by dragging on an empty area of the tracks, then switch on the loop button: playback repeats the range without gaps. When the playhead is before the range, playback starts from there and, once inside, stays in the loop; when it is past the end, it starts from the beginning of the range.',
             'To repeat exactly a clip: right click on the clip > Select the range of the clip. The range goes from the start to the end of the clip (or of the selected clips) and the playhead moves to its start.',
           ],
         },

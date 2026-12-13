@@ -108,7 +108,7 @@ export class PlaybackService {
 
   /**
    * Starts playing from `from` (default: the playhead; from the start when it is at the end).
-   * In loop, a playhead outside the range starts from the range start.
+   * In loop, a playhead before the range plays up to it and then repeats it; past its end, it starts from the range start.
    */
   play(from = this.position()): void {
     const duration = this.timeline.duration();
@@ -120,8 +120,8 @@ export class PlaybackService {
     const when = ctx.currentTime + 0.03;
     const range = this.loopRange();
     if (range) {
-      if (from < range.start || from >= range.end) from = range.start;
-      // this pass up to the end of the range, and the next whole one already queued
+      if (from >= range.end) from = range.start;
+      // this pass up to the end of the range (with the lead-in, when starting before it), and the next whole one already queued
       const next = when + (range.end - from);
       this.mixes = [
         this.mixer.schedule(ctx, this.bus!, from, when, range.end, this.tap),

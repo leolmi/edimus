@@ -224,8 +224,9 @@ che vicino agli estremi si ferma all'inizio o alla fine), loop, stop, play/pausa
 corrente/durata.
 
 **Loop** (`PlaybackService.loop`, attivo solo con un intervallo selezionato): la riproduzione
-ripete l'intervallo. Se il playhead è fuori dall'intervallo parte dal suo inizio, se è dentro
-parte da lì e al primo giro arriva alla fine. Ogni giro è un mix schedulato fino alla fine
+ripete l'intervallo. Se il playhead è prima dell'intervallo o dentro, parte da lì e al primo giro
+arriva alla fine, poi resta nel loop (così si può ascoltare la rincorsa); se è oltre la fine, parte
+dall'inizio dell'intervallo. Ogni giro è un mix schedulato fino alla fine
 dell'intervallo (`MixService.schedule(…, until)`), con il giro successivo già accodato per
 non avere pause; cambiare loop o intervallo durante l'ascolto rischedula. Per ripetere esattamente
 una clip, il suo menu ha *Seleziona l'intervallo della clip* (`EditService.selectClipRange`):
