@@ -35,13 +35,17 @@ export class UpdateService {
   /** The user asked for the running check (possibly started at startup): told its outcome. */
   private asked = false;
 
-  /** At startup: completes the last update and, with the setting on, looks for a newer version. */
+  /** At startup: completes the last update and offers ffmpeg when missing. */
   async startup(): Promise<void> {
     if (!this.platform.canUpdate) return;
     const done = await this.updater.finish().catch(() => null);
     if (done) this.documents.notify({ key: 'update.installed', params: { version: done.to } });
     if (await this.updater.ffmpegMissing().catch(() => false)) await this.offerFfmpeg();
-    if (this.settings.checkUpdates()) setTimeout(() => void this.check(false), STARTUP_DELAY);
+  }
+
+  /** Last step of the startup, after the other offers: with the setting on, looks for a newer version. */
+  startupCheck(): void {
+    if (this.platform.canUpdate && this.settings.checkUpdates()) setTimeout(() => void this.check(false), STARTUP_DELAY);
   }
 
   /** ffmpeg is not in the folder of the app (first start of a downloaded app): asks to download it. */

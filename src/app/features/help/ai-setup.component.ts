@@ -1,6 +1,6 @@
 import { Clipboard } from '@angular/cdk/clipboard';
 import { NgTemplateOutlet } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, booleanAttribute, computed, inject, input, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatExpansionModule } from '@angular/material/expansion';
@@ -19,10 +19,12 @@ import { TranslatePipe } from '../../core/i18n/translate.pipe';
   selector: 'app-ai-setup',
   imports: [NgTemplateOutlet, MatButtonModule, MatCheckboxModule, MatExpansionModule, MatIconModule, MatProgressBarModule, MatTooltipModule, TranslatePipe],
   template: `
-      <p class="state" [class.on]="ai.connected()">
-        <mat-icon>{{ ai.connected() ? 'link' : 'link_off' }}</mat-icon>
-        {{ (ai.connected() ? 'aiSetup.connected' : 'aiSetup.disconnected') | t }}
-      </p>
+      @if (!offer()) {
+        <p class="state" [class.on]="ai.connected()">
+          <mat-icon>{{ ai.connected() ? 'link' : 'link_off' }}</mat-icon>
+          {{ (ai.connected() ? 'aiSetup.connected' : 'aiSetup.disconnected') | t }}
+        </p>
+      }
       <p>{{ 'aiSetup.intro' | t }}</p>
 
       @if (loading()) {
@@ -33,7 +35,7 @@ import { TranslatePipe } from '../../core/i18n/translate.pipe';
         <h3>{{ 'aiSetup.auto' | t }}</h3>
         <p class="hint">{{ 'aiSetup.autoHint' | t }}</p>
         <div class="clients">
-          @for (client of clients(); track client.id) {
+          @for (client of shown(); track client.id) {
             @let result = resultOf(client.id);
             <div class="client">
               <mat-checkbox [disabled]="!client.detected || busy()" [checked]="selected().has(client.id)" (change)="toggle(client.id)">
@@ -62,14 +64,16 @@ import { TranslatePipe } from '../../core/i18n/translate.pipe';
           <p class="hint restart">{{ 'aiSetup.restart' | t }}</p>
         }
 
-        <mat-expansion-panel class="manual">
-          <mat-expansion-panel-header>{{ 'aiSetup.manual' | t }}</mat-expansion-panel-header>
-          <p class="hint">Claude Code</p>
-          <ng-container *ngTemplateOutlet="snippet; context: { $implicit: claudeCode() }" />
-          <p class="hint">{{ 'aiSetup.jsonHint' | t }}</p>
-          <ng-container *ngTemplateOutlet="snippet; context: { $implicit: json() }" />
-          <p class="hint">{{ 'aiSetup.otherHint' | t: { command: commandLine() } }}</p>
-        </mat-expansion-panel>
+        @if (!offer()) {
+          <mat-expansion-panel class="manual">
+            <mat-expansion-panel-header>{{ 'aiSetup.manual' | t }}</mat-expansion-panel-header>
+            <p class="hint">Claude Code</p>
+            <ng-container *ngTemplateOutlet="snippet; context: { $implicit: claudeCode() }" />
+            <p class="hint">{{ 'aiSetup.jsonHint' | t }}</p>
+            <ng-container *ngTemplateOutlet="snippet; context: { $implicit: json() }" />
+            <p class="hint">{{ 'aiSetup.otherHint' | t: { command: commandLine() } }}</p>
+          </mat-expansion-panel>
+        }
       }
 
       <ng-template #snippet let-text>
@@ -163,10 +167,14 @@ export class AiSetupComponent {
   private readonly setup = inject(AiHostPort);
   private readonly clipboard = inject(Clipboard);
 
+  /** In the offer of the first start: only the clients found, without connection state and manual setup. */
+  readonly offer = input(false, { transform: booleanAttribute });
+
   protected readonly loading = signal(true);
   protected readonly busy = signal(false);
   protected readonly server = signal<ServerCommand | null>(null);
   protected readonly clients = signal<AiClient[]>([]);
+  protected readonly shown = computed(() => (this.offer() ? this.clients().filter((c) => c.detected) : this.clients()));
   protected readonly selected = signal(new Set<AiClientId>());
   protected readonly results = signal<SetupResult[]>([]);
   protected readonly copied = signal<string | null>(null);

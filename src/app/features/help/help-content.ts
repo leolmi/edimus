@@ -408,6 +408,7 @@ const IT: HelpContent = {
           title: 'Assistente AI (MCP)',
           text: [
             'Un assistente AI (Claude, Cursor, Copilot, Gemini…) può aprire, ascoltare, modificare e salvare il montaggio. La scheda Assistente AI di questo Aiuto lo configura automaticamente e mostra se un assistente è collegato.',
+            'Al primo avvio (o al primo dopo l’aggiornamento che introduce la proposta), se trova assistenti installati e nessuno è già configurato, edimus propone di collegarli: lo chiede una volta sola e non registra nulla senza conferma.',
           ],
         },
       ],
@@ -1012,6 +1013,7 @@ const EN: HelpContent = {
           title: 'AI assistant (MCP)',
           text: [
             'An AI assistant (Claude, Cursor, Copilot, Gemini…) can open, listen to, edit and save the montage. The AI assistant tab of this Help sets it up automatically and shows whether an assistant is connected.',
+            'At the first start (or the first one after the update that brings this offer), if it finds installed assistants and none is configured yet, edimus offers to connect them: it asks only once and registers nothing without confirmation.',
           ],
         },
       ],

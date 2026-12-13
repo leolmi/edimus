@@ -114,7 +114,8 @@ comandi della sezione [Sviluppo](#sviluppo) e ottenere lo stesso programma.
 
 **Assistente AI**
 - Server [MCP](https://modelcontextprotocol.io) incluso (`edimus-mcp.exe`), registrato con un clic
-  in Claude Code, Claude Desktop, Cursor, VS Code, Windsurf, Gemini CLI e Codex CLI.
+  in Claude Code, Claude Desktop, Cursor, VS Code, Windsurf, Gemini CLI e Codex CLI: edimus lo
+  propone al primo avvio, o si fa dall'Aiuto.
 - L'AI vede lo stato del montaggio e un'immagine della timeline, analizza livelli, silenzi e
   battiti, e usa gli stessi comandi dell'interfaccia. Dettagli in [mcp/README.md](mcp/README.md).
 

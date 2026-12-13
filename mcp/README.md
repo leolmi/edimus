@@ -17,7 +17,8 @@ Node.js né `npm install`. Da exe, `launch_edimus` avvia l'`edimus.exe` della st
 ## Registrazione
 
 **Automatica**: nell'app, la scheda *Assistente AI* dell'Aiuto (pulsante **?** o F1) trova i client installati e registra il server in quelli
-scelti (i file modificati vengono prima copiati in `<file>.bak-edimus`):
+scelti (i file modificati vengono prima copiati in `<file>.bak-edimus`). Al primo avvio l'app
+lo propone da sola, una volta, se trova dei client e nessuno è già configurato:
 
 | Client | Dove |
 |---|---|

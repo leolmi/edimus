@@ -503,7 +503,8 @@ export const en: Record<TranslationKey, string> = {
   'aiSetup.done': 'configured',
   'aiSetup.failed': 'failed',
   'aiSetup.restart':
-    'Restart the assistants configured and keep edimus open: it connects by itself within a few seconds (the connection state is at the top of this tab). Then ask, for example: “match the tempo of the second track to the first one”.',
+    'Restart the assistants configured and keep edimus open: it connects by itself within a few seconds (the connection state is at the top of the AI assistant tab of the Help). Then ask, for example: “match the tempo of the second track to the first one”.',
+  'aiSetup.later': 'You can also do it later from the Help (F1), AI assistant tab.',
   'aiSetup.manual': 'Manual setup',
   'aiSetup.jsonHint': 'Claude Desktop, Cursor, Windsurf, Gemini CLI (in VS Code the key is "servers"):',
   'aiSetup.otherHint': 'Other MCP clients: stdio server started with {command}.',

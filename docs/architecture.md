@@ -212,6 +212,10 @@ AI ──stdio──▶ edimus-mcp.exe | node mcp/server.mjs ──WebSocket 127
   aggiungendo una voce al loro file di configurazione, dopo averne fatto un backup
   (elenco in [mcp/README.md](../mcp/README.md)). Il dialog offre anche i comandi per la
   configurazione manuale.
+- Al primo avvio (per chi ha già l'app, il primo dopo l'aggiornamento) `AiOfferService` propone la stessa registrazione (`AiOfferDialogComponent`), una
+  volta sola (chiave `aiOffered` dello storage, scritta prima di chiedere) e solo se trova dei
+  client e nessuno avvia già questo server; mai dai sorgenti né nel web. Le domande dell'avvio
+  vanno in fila (`App.startup`): ffmpeg mancante, assistente AI, controllo aggiornamenti.
 - `AiCommandsService` esegue ogni comando con gli stessi servizi della UI: ogni modifica è un
   passo di annulla visibile nella finestra.
 - Aggiungere una funzione per l'AI significa toccare: `ai-commands.service.ts` (esecuzione),
@@ -242,7 +246,7 @@ funziona ma l'installazione è bloccata.
   `release/manifest.json` (`version`, `minFfmpeg` e `ffmpeg` da `config` di `package.json`,
   nome, dimensione e SHA-256 dello zip). `npm run release` (GitHub CLI, `gh auth login`) li
   pubblica come release `v<versione>` del repository. Le release stanno fuori dalla storia git.
-- **Controllo** (`UpdateService`): all'avvio, dopo 3 s e con l'impostazione attiva, o con
+- **Controllo** (`UpdateService`): all'avvio, 3 s dopo le altre domande e con l'impostazione attiva, o con
   *Verifica ora* nelle Impostazioni. `NeutralinoUpdater.latest` legge
   `api.github.com/repos/<repo>/releases/latest` (repository nelle impostazioni, predefinito
   `leolmi/edimus`) e il manifest con `curl.exe` (i download di GitHub non ammettono CORS). Una

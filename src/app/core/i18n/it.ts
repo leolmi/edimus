@@ -502,7 +502,8 @@ export const it = {
   'aiSetup.done': 'configurato',
   'aiSetup.failed': 'non riuscito',
   'aiSetup.restart':
-    'Riavvia gli assistenti configurati e lascia aperto edimus: si collega da solo in pochi secondi (lo stato del collegamento è in cima a questa scheda). Poi chiedi, per esempio: “allinea il tempo della seconda traccia alla prima”.',
+    'Riavvia gli assistenti configurati e lascia aperto edimus: si collega da solo in pochi secondi (lo stato del collegamento è in cima alla scheda Assistente AI dell’Aiuto). Poi chiedi, per esempio: “allinea il tempo della seconda traccia alla prima”.',
+  'aiSetup.later': 'Puoi farlo anche in seguito dall’Aiuto (F1), scheda Assistente AI.',
   'aiSetup.manual': 'Configurazione manuale',
   'aiSetup.jsonHint': 'Claude Desktop, Cursor, Windsurf, Gemini CLI (in VS Code la chiave è "servers"):',
   'aiSetup.otherHint': 'Altri client MCP: server stdio avviato con {command}.',

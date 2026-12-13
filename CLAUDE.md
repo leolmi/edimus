@@ -68,7 +68,7 @@ src/app/
     edit.service.ts     comandi di editing per UI e AI (selezione, playhead, dialoghi tempo/velocità)
     document.service.ts nuovo/apri/salva/esporta/chiudi con controllo modifiche non salvate
     midi-files.service.ts import/export dei file .mid (MCP import_midi, export_midi)
-    ai/                 bridge WebSocket verso mcp/server.mjs ed esecuzione dei comandi
+    ai/                 bridge WebSocket verso mcp/server.mjs ed esecuzione dei comandi; proposta di collegamento al primo avvio (AiOfferService)
     i18n/               it.ts / en.ts + pipe `t`
     settings, theme-colors, instance, drop-target, ...
   features/             componenti UI: timeline (lane, ruler, clip-bar, dialoghi, pannello "Segna gli 1"), track-panel (pannello laterale della traccia: schede Info ed Effetti), effects (scheda degli effetti), midi-editor (editor delle note della batteria e del basso, sotto le tracce), export, rename, settings,

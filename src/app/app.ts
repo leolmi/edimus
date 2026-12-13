@@ -11,6 +11,7 @@ import { ExportService } from './core/audio/export.service';
 import { MixService } from './core/audio/mix.service';
 import { I18nService } from './core/i18n/i18n.service';
 import { AiBridgeService } from './core/ai/ai-bridge.service';
+import { AiOfferService } from './core/ai/ai-offer.service';
 import { PlaybackService } from './core/audio/playback.service';
 import { RecordingService } from './core/audio/recording.service';
 import { DocumentService } from './core/document.service';
@@ -71,14 +72,23 @@ export class App {
   /** Started with the app: connects this window to the MCP server when it runs. */
   private readonly ai = inject(AiBridgeService);
   private readonly dialogs = inject(MatDialog);
+  private readonly updates = inject(UpdateService);
+  private readonly aiOffer = inject(AiOfferService);
 
   constructor() {
-    void inject(UpdateService).startup();
+    void this.startup();
     // the width of the window (the toolbar spans it) decides how much of the toolbar fits
     const host = inject(ElementRef<HTMLElement>).nativeElement;
     const observer = new ResizeObserver(() => this.width.set(host.clientWidth));
     observer.observe(host);
     inject(DestroyRef).onDestroy(() => observer.disconnect());
+  }
+
+  /** What the app may ask at startup, one thing at a time. */
+  private async startup(): Promise<void> {
+    await this.updates.startup();
+    await this.aiOffer.startup();
+    this.updates.startupCheck();
   }
 
   /** Width of the window: the toolbar follows it. */
