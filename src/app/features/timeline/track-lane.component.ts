@@ -85,8 +85,10 @@ const NAME_ROOM = 1000;
 /** Text sizes (px) of the sections: chords, remarks. */
 const CHORD_SIZE = 15;
 const REMARK_SIZE = 11;
-/** Narrowest a chord is condensed to fit before the next one (fraction of its width), else it is left out. */
+/** Narrowest a chord is condensed to fit before the next one (fraction of its width). */
 const CONDENSED = 0.6;
+/** Font size (px) of the chords with little room. */
+const SMALL_CHORD_SIZE = 11;
 
 /**
  * Lane of a track: its clips with the waveform of their source (one row per channel) and the
@@ -667,9 +669,15 @@ export class TrackLaneComponent {
           const x = this.timeline.timeToX(chartBeatTime(clip, bar * perBar + chord.beat)) + 5;
           const next = own[i + 1];
           const room = (next ? this.timeline.timeToX(chartBeatTime(clip, bar * perBar + next.beat)) : to) - x - 3;
-          if (room < ctx.measureText(chord.symbol).width * CONDENSED) return;
+          if (room < 4) return;
+          const fits = (text: string) => ctx.measureText(text).width * CONDENSED <= room;
+          ctx.font = `500 ${CHORD_SIZE}px ${family}`;
+          // little room: smaller, then cut short (a chord never goes missing without a sign)
+          let label = chord.symbol;
+          if (!fits(label)) ctx.font = `500 ${SMALL_CHORD_SIZE}px ${family}`;
+          for (let n = label.length - 1; n >= 0 && !fits(label); n--) label = `${chord.symbol.slice(0, n)}…`;
           ctx.fillStyle = isKnownChord(chord.symbol) ? colors.beat : colors.error;
-          ctx.fillText(chord.symbol, x, chordY, room);
+          ctx.fillText(label, x, chordY, room);
         });
       }
       const remark = remarks.get(bar);
