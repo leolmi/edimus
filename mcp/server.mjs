@@ -173,7 +173,7 @@ function call(method, params = {}, instance, timeout = CALL_TIMEOUT) {
 // MCP server
 
 const server = new McpServer(
-  { name: 'edimus', version: '1.21.1' },
+  { name: 'edimus', version: '1.22.1' },
   {
     instructions:
       'edimus is a non-destructive audio montage editor running on this PC. Read the resource ' +

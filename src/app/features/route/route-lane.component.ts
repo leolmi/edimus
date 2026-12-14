@@ -29,8 +29,8 @@ const END = 8;
 /** Distance (px) of the end of the line from the last part, and reach of the pointer on stops and end. */
 const END_GAP = 22;
 const GRAB = 12;
-/** Width (px) of the bends of a line going back. */
-const BEND = 16;
+/** How far (px) a line going back runs past the two ends before it turns: clear of the name over the stop. */
+const TURN = 12;
 /** Pointer movement (px) that turns a click on the end of the line into a drag. */
 const DRAG = 4;
 /** Seconds before and after a jump while its line is lit. */
@@ -204,7 +204,7 @@ export class RouteLaneComponent {
       ctx.setLineDash([1, 6]);
       ctx.beginPath();
       ctx.moveTo(end.x - END_GAP + 4, end.y);
-      if (drag?.moved) ctx.bezierCurveTo(end.x + BEND, end.y, end.x + BEND, at.y, at.x, at.y);
+      if (drag?.moved) ctx.lineTo(at.x, at.y);
       else ctx.lineTo(end.x - END, end.y);
       ctx.stroke();
       ctx.setLineDash([]);
@@ -260,7 +260,7 @@ export class RouteLaneComponent {
     }
   }
 
-  /** The dotted line from the end of a stretch to the start of the next one: back on a line below, or ahead on the same one. */
+  /** The dotted line from the end of a stretch to the start of the next one: back on a line below, or ahead on the same one. Straight: the dots say it is a jump. */
   private drawJump(ctx: CanvasRenderingContext2D, from: RouteSpan, to: RouteSpan, now: number | null): void {
     const colors = this.theme.colors();
     const clampX = (px: number) => Math.min(this.size().width + 60, Math.max(-60, px));
@@ -277,14 +277,14 @@ export class RouteLaneComponent {
     ctx.setLineDash([1, 7]);
     ctx.beginPath();
     ctx.moveTo(x1, y1);
-    if (from.row === to.row) {
-      ctx.bezierCurveTo(x1 + BEND, y1 + ROW / 3, x2 - BEND, y1 + ROW / 3, x2, y2);
-    } else {
+    if (from.row !== to.row) {
       const middle = (y1 + y2) / 2;
-      ctx.bezierCurveTo(x1 + BEND, y1, x1 + BEND, middle, x1, middle);
-      ctx.lineTo(x2, middle);
-      ctx.bezierCurveTo(x2 - BEND, middle, x2 - BEND, y2, x2, y2);
+      ctx.lineTo(x1 + TURN, y1);
+      ctx.lineTo(x1 + TURN, middle);
+      ctx.lineTo(x2 - TURN, middle);
+      ctx.lineTo(x2 - TURN, y2);
     }
+    ctx.lineTo(x2, y2);
     ctx.stroke();
     ctx.restore();
   }
