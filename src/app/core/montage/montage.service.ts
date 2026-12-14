@@ -55,15 +55,17 @@ export class MontageService {
     const path = this.path();
     return path ? baseName(path) : null;
   });
-  /** Name chosen by the user and not yet applied to the file (applied by the next save). */
+  /** Title of its own, saved in the montage; null when the title is the file name. */
+  readonly title = signal<string | null>(null);
+  /** Name chosen by the user and not yet saved (applied by the next save). */
   readonly pendingName = signal<string | null>(null);
-  /** Name shown: the chosen one, or the file name; null for a new montage never named. */
-  readonly displayName = computed(() => this.pendingName() ?? this.fileName());
+  /** Name shown: the chosen one, the title, or the file name; null for a new montage never named. */
+  readonly displayName = computed(() => this.pendingName() ?? this.title() ?? this.fileName());
   readonly isEmpty = computed(() => this.montage().tracks.length === 0);
   readonly dirty = computed(
     () =>
       (this.montage() !== this.saved() && !(this.saved() === null && this.isEmpty())) ||
-      (this.path() !== null && this.pendingName() !== null && this.pendingName() !== this.fileName()),
+      (this.path() !== null && this.pendingName() !== null),
   );
   /** A new, untouched montage: opening something can replace it in this instance. */
   readonly pristine = computed(() => this.path() === null && this.isEmpty() && !this.dirty());
@@ -83,7 +85,9 @@ export class MontageService {
   }
 
   /** Starts over with a new, empty montage. */
-  reset(montage: Montage = emptyMontage(), path: string | null = null): void {
+  reset(opened: Montage = emptyMontage(), path: string | null = null): void {
+    const { title, ...montage } = opened;
+    this.title.set(title ?? null);
     this.montage.set(montage);
     this.path.set(path);
     this.saved.set(path ? montage : null);
@@ -257,15 +261,22 @@ export class MontageService {
 
   /** Chooses a new name, applied to the file by the next save (null: back to the file name). */
   rename(name: string | null): void {
-    this.pendingName.set(name && name !== this.fileName() ? name : null);
+    this.pendingName.set(name && name !== (this.title() ?? this.fileName()) ? name : null);
   }
 
-  /** Saves to the given path (adding the montage extension when missing). */
+  /**
+   * Saves to the given path (adding the montage extension when missing). The title chosen by the
+   * user stays when the file has another name.
+   */
   async saveAs(path: string): Promise<string> {
     if (!isMontageFile(path)) path = `${path}.${MONTAGE_EXTENSION}`;
     const montage = this.montage();
-    await writeMontage(this.files, path, this.withLengths(montage));
+    const chosen = this.pendingName() ?? this.title();
+    const title = chosen === baseName(path) ? null : chosen;
+    const { version, ...content } = this.withLengths(montage);
+    await writeMontage(this.files, path, { version, ...(title ? { title } : {}), ...content });
     this.path.set(path);
+    this.title.set(title);
     this.saved.set(montage);
     this.pendingName.set(null);
     return path;

@@ -74,7 +74,7 @@ const IT: HelpContent = {
           title: 'Nuovo, salva, salva con nome, rinomina',
           keys: ['Ctrl+N', 'Ctrl+S', 'Ctrl+Shift+S'],
           text: [
-            'Il primo salvataggio chiede il nome del montaggio. Per rinominarlo clicca sul titolo nella barra in alto. Il pallino accanto al titolo indica modifiche non salvate.',
+            'Il primo salvataggio chiede il nome del montaggio, se non gliel’hai già dato, e lo propone come nome del file. Se al file dai un nome diverso, il titolo che hai scelto resta. Per rinominare il montaggio clicca sul titolo nella barra in alto: al salvataggio cambia nome anche il file, a meno che titolo e file non abbiano già nomi diversi (allora cambia solo il titolo). “Salva con nome” parte dal nome del file: il titolo segue il nuovo nome, oppure resta se è diverso da quello del file. Il pallino accanto al titolo indica modifiche non salvate.',
             'Se sposti il file .edimus insieme ai file audio (stessa struttura di cartelle), i percorsi vengono ritrovati da soli.',
           ],
         },
@@ -726,7 +726,7 @@ const EN: HelpContent = {
           title: 'New, save, save as, rename',
           keys: ['Ctrl+N', 'Ctrl+S', 'Ctrl+Shift+S'],
           text: [
-            'The first save asks for the name of the montage. To rename it click the title in the top bar. The dot next to the title means unsaved changes.',
+            'The first save asks for the name of the montage, unless you already gave it one, and proposes it as the file name. If you give the file another name, the title you chose stays. To rename the montage click the title in the top bar: the next save renames the file too, unless title and file already have different names (then only the title changes). “Save as” starts from the file name: the title follows the new name, or stays when it differs from the file name. The dot next to the title means unsaved changes.',
             'If you move the .edimus file together with the audio files (same folder structure), the paths are found again by themselves.',
           ],
         },

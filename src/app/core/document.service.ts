@@ -192,8 +192,9 @@ export class DocumentService {
   }
 
   /**
-   * Saves over the montage file, renaming it first when a new name was chosen. The first save
-   * asks the name (unless already chosen) and then where to save.
+   * Saves over the montage file, renaming it first when a new name was chosen (unless the montage
+   * has a title of its own: then only the title changes). The first save asks the name (unless
+   * already chosen) and then where to save.
    */
   async save(): Promise<boolean> {
     const path = this.montages.path();
@@ -201,12 +202,14 @@ export class DocumentService {
       if (!this.montages.pendingName()) {
         const name = await this.askName(true);
         if (!name) return false;
+        // the name proposed and left as it was is not a title: it follows the name given to the file
+        if (name === this.proposedName()) return this.saveAs(name);
         this.montages.rename(name);
       }
       return this.saveAs();
     }
     const pending = this.montages.pendingName();
-    if (!pending) return this.write(path);
+    if (!pending || this.montages.title()) return this.write(path);
     const renamed = `${dirName(path)}/${pending}.${fileExtension(path)}`;
     const taken = await this.files.exists(renamed);
     if (taken && renamed.toLowerCase() !== path.toLowerCase()) {
@@ -245,20 +248,27 @@ export class DocumentService {
   }
 
   private async askName(firstSave: boolean): Promise<string | undefined> {
-    const firstSource = this.montages.montage().sources[0]?.path;
-    const name = this.montages.displayName() ?? (firstSource ? baseName(firstSource) : this.i18n.t('montage.new'));
+    const kind = firstSave ? 'firstSave' : this.montages.title() ? 'title' : 'file';
     const ref = this.dialogs.open<RenameDialogComponent, RenameDialogData, string>(RenameDialogComponent, {
-      data: { name, firstSave },
+      data: { name: this.proposedName(), kind },
     });
     return firstValueFrom(ref.afterClosed());
   }
 
-  async saveAs(): Promise<boolean> {
-    const current = this.montages.path();
+  /** Name of the montage, or the one to propose when it has none: its first file, or the default title. */
+  private proposedName(): string {
     const firstSource = this.montages.montage().sources[0]?.path;
-    const name = this.montages.displayName() ?? (firstSource ? baseName(firstSource) : undefined);
-    const folder = current ? dirName(current) : firstSource ? dirName(firstSource) : undefined;
-    const defaultPath = folder && name ? `${folder}/${name}.${MONTAGE_EXTENSION}` : (current ?? undefined);
+    return this.montages.displayName() ?? (firstSource ? baseName(firstSource) : this.i18n.t('montage.new'));
+  }
+
+  /**
+   * Asks where to save, proposing a name next to the montage file or its first source (in no folder
+   * without them): the one just chosen, else that of the file, also when the title is another.
+   */
+  async saveAs(name = this.montages.pendingName() ?? this.montages.fileName() ?? this.proposedName()): Promise<boolean> {
+    const near = this.montages.path() ?? this.montages.montage().sources[0]?.path;
+    const file = `${name}.${MONTAGE_EXTENSION}`;
+    const defaultPath = near ? `${dirName(near)}/${file}` : file;
     const path = await this.files.showSaveDialog(
       this.i18n.t('dialog.save.title'),
       [

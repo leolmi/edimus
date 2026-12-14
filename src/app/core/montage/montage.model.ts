@@ -267,6 +267,11 @@ export function audibleTracks(montage: Montage): Track[] {
 /** Non-destructive montage: tracks composed from references to the original files. */
 export interface Montage {
   version: number;
+  /**
+   * Title given by the user, only in the file and only when it is not the file name (see
+   * `MontageService.title`: the montage being edited never has it, or an undo would take it back).
+   */
+  title?: string;
   /** Output channels of the mixdown. */
   channels: 1 | 2;
   sources: AudioSource[];

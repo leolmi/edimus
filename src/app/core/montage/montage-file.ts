@@ -41,7 +41,14 @@ function parseMontage(text: string, path: string): Montage {
   // 7 → 8 the piano and its pedal, 8 → 9 the trumpet (the versions before would play them with the drums): nothing to convert
   if (montage.version >= 2 && montage.version < MONTAGE_VERSION) montage = { ...montage, version: MONTAGE_VERSION };
   if (montage.version !== MONTAGE_VERSION) throw new Error(`Unsupported montage format: ${path}`);
-  return withValidMarkers(withValidChart(withValidEffects(withValidMidi(montage))));
+  return withValidTitle(withValidMarkers(withValidChart(withValidEffects(withValidMidi(montage)))));
+}
+
+/** The title as a text with something in it, or none. */
+function withValidTitle(montage: Montage): Montage {
+  const { title, ...rest } = montage;
+  const valid = typeof title === 'string' ? title.trim() : '';
+  return valid ? { ...rest, title: valid } : rest;
 }
 
 /** Markers with a time and a name only (a hand-edited file may hold anything). */

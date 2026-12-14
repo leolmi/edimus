@@ -6,20 +6,20 @@ import { FieldComponent } from '../../shared/controls/field.component';
 
 export interface RenameDialogData {
   name: string;
-  /** The montage was never saved: the dialog is the first step of the first save. */
-  firstSave: boolean;
+  /** What the name is for: first step of the first save, the file (and its title), or only a title that is not the file name. */
+  kind: 'firstSave' | 'file' | 'title';
 }
 
 /** Characters not allowed in file names (Windows rules, the strictest). */
 const INVALID = /[\\/:*?"<>|]/;
 const RESERVED = /^(con|prn|aux|nul|com\d|lpt\d)$/i;
 
-/** Name of the montage (= name of its .edimus file). Closes with the name, or nothing when cancelled. */
+/** Name of the montage: its title and, unless the two differ, its .edimus file. Closes with the name, or nothing when cancelled. */
 @Component({
   selector: 'app-rename-dialog',
   imports: [FieldComponent, MatButtonModule, MatDialogModule, TranslatePipe],
   template: `
-    <h2 mat-dialog-title>{{ (data.firstSave ? 'rename.firstSaveTitle' : 'rename.title') | t }}</h2>
+    <h2 mat-dialog-title>{{ (firstSave ? 'rename.firstSaveTitle' : 'rename.title') | t }}</h2>
     <mat-dialog-content class="content">
       <app-field class="field">
         <span fieldLabel>{{ 'rename.label' | t }}</span>
@@ -31,18 +31,20 @@ const RESERVED = /^(con|prn|aux|nul|com\d|lpt\d)$/i;
           (keydown.enter)="confirm()"
           (focus)="input.select()"
         />
-        <span fieldSuffix>.edimus</span>
+        @if (data.kind !== 'title') {
+          <span fieldSuffix>.edimus</span>
+        }
         @if (error(); as key) {
           <span fieldHint class="error">{{ key | t }}</span>
         } @else {
-          <span fieldHint>{{ (data.firstSave ? 'rename.firstSaveHint' : 'rename.hint') | t }}</span>
+          <span fieldHint>{{ hint | t }}</span>
         }
       </app-field>
     </mat-dialog-content>
     <mat-dialog-actions align="end">
       <button mat-button mat-dialog-close>{{ 'common.cancel' | t }}</button>
       <button mat-flat-button [disabled]="!!error()" (click)="confirm()">
-        {{ (data.firstSave ? 'rename.continue' : 'rename.confirm') | t }}
+        {{ (firstSave ? 'rename.continue' : 'rename.confirm') | t }}
       </button>
     </mat-dialog-actions>
   `,
@@ -64,6 +66,8 @@ export class RenameDialogComponent {
   private readonly dialog = inject(MatDialogRef<RenameDialogComponent, string>);
 
   protected readonly name = signal(this.data.name);
+  protected readonly firstSave = this.data.kind === 'firstSave';
+  protected readonly hint = ({ firstSave: 'rename.firstSaveHint', file: 'rename.hint', title: 'rename.titleHint' } as const)[this.data.kind];
 
   protected readonly error = computed(() => {
     const name = this.name().trim();

@@ -5,10 +5,16 @@ Tipi in `src/app/core/montage/montage.model.ts`, `envelope.ts`, `src/app/core/au
 ## Montage
 
 ```ts
-Montage { version: 8; channels: 1 | 2; sources: AudioSource[]; tracks: Track[]; markers?: Marker[] }
+Montage { version: 9; title?: string; channels: 1 | 2; sources: AudioSource[]; tracks: Track[]; markers?: Marker[] }
 Marker { id: string; time: number; name: string }
 ```
 
+- `title`: titolo scelto dall'utente, presente solo nel file e solo se diverso dal nome del file
+  (altrimenti il titolo è il nome del file). Durante la modifica sta in `MontageService.title`, fuori
+  dal montaggio, così annulla e ripeti non lo toccano. Il primo salvataggio propone il titolo come
+  nome del file; rinominare cambia nome anche al file, tranne quando il montaggio ha un titolo suo
+  (cambia solo quello). Salva con nome propone il nome del file (o quello appena scelto e non ancora
+  salvato): il titolo uguale al nome del file segue il nuovo nome, quello diverso resta.
 - `channels`: canali del mix esportato.
 - `markers`: punti con nome della timeline (`time` in secondi di timeline), in ordine di tempo;
   assente quando non ce ne sono. All'apertura si scartano quelli senza tempo o nome validi.

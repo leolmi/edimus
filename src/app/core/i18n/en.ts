@@ -118,6 +118,7 @@ export const en: Record<TranslationKey, string> = {
   'rename.firstSaveTitle': 'Montage name',
   'rename.label': 'Name',
   'rename.hint': 'The file is renamed by the next save',
+  'rename.titleHint': 'Only the title changes: the file keeps its name',
   'rename.firstSaveHint': 'Then choose the folder where to save it',
   'rename.confirm': 'Rename',
   'rename.continue': 'Continue…',

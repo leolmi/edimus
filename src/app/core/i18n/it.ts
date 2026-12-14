@@ -116,6 +116,7 @@ export const it = {
   'rename.firstSaveTitle': 'Nome del montaggio',
   'rename.label': 'Nome',
   'rename.hint': 'Il file verrà rinominato al prossimo salvataggio',
+  'rename.titleHint': 'Cambia solo il titolo: il file mantiene il suo nome',
   'rename.firstSaveHint': 'Poi scegli la cartella in cui salvarlo',
   'rename.confirm': 'Rinomina',
   'rename.continue': 'Continua…',
