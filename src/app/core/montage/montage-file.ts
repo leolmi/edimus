@@ -139,7 +139,7 @@ export async function writeMontage(files: FileSystemPort, path: string, montage:
       fingerprint: (await fileFingerprint(files, source.path)) ?? source.fingerprint,
     })),
   );
-  await files.writeText(path, JSON.stringify({ ...montage, sources }, null, 2));
+  await files.writeText(path, JSON.stringify({ ...montage, sources }));
 }
 
 /**
@@ -161,7 +161,7 @@ async function writeBundle(files: FileSystemPort, path: string, montage: Montage
     const fingerprint = (await fileFingerprint(files, source.path)) ?? source.fingerprint;
     sources.push({ ...source, path: entry, relativePath: undefined, fingerprint });
   }
-  entries[BUNDLE_MONTAGE] = strToU8(JSON.stringify({ ...montage, sources }, null, 2));
+  entries[BUNDLE_MONTAGE] = strToU8(JSON.stringify({ ...montage, sources }));
   await files.writeBinary(path, zipSync(entries).buffer as ArrayBuffer);
 }
 

@@ -13,7 +13,7 @@ il basso, il pianoforte con il suo pedale, la tromba e l'import/export `.mid` di
 - **Note, non audio.** Il montaggio salva le note e l'app le suona. Tutto resta modificabile, a
   mano e dall'AI, e non si crea nessun file audio. Il modello resta non distruttivo.
 - **Contenuto MIDI, formato JSON.** Gli eventi sono quelli del MIDI (nota, velocity, durata),
-  scritti nel `.edimus` come JSON leggibile. I file `.mid` serviranno solo per import ed export.
+  scritti nel `.edimus` come JSON. I file `.mid` serviranno solo per import ed export.
 - **Lo strumento è una proprietà della traccia.** Una traccia `midi` con strumento `drums` è la
   batteria; il basso userà la stessa traccia con un altro strumento.
 - **Tempo musicale.** Le note sono in battiti e non in secondi, così un cambio di tempo le sposta

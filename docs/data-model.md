@@ -202,8 +202,8 @@ Tempo e mappa di un file audio, per riusarli in altri montaggi (`core/audio/bar-
 
 ## File `.edimus`
 
-JSON indentato del `Montage`, con `relativePath` e `fingerprint` aggiunti a ogni sorgente al
-salvataggio (`montage-file.ts`). Le clip con `duration` 0 (fino alla fine della sorgente) vengono
+JSON compatto del `Montage` (senza a capo né rientri: occupa circa un terzo), con `relativePath` e
+`fingerprint` aggiunti a ogni sorgente al salvataggio (`montage-file.ts`). Le clip con `duration` 0 (fino alla fine della sorgente) vengono
 scritte con la durata esplicita (`MontageService.withLengths`): stesso suono, ma un montaggio
 aperto senza i suoi file sa dove finiscono le clip (segnaposto nella timeline). Una versione diversa da `MONTAGE_VERSION` viene rifiutata: un cambio
 incompatibile del formato richiede di incrementarla e prevedere la migrazione in `readMontage`.
