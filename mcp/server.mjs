@@ -354,15 +354,24 @@ appTool(
     quality: z.number().min(0).max(10).optional().describe('ogg vorbis 0–10'),
     normalize: z.boolean().optional().describe('Peak at -1 dBFS'),
     trailingSilence: z.number().min(0).optional().describe('Seconds of silence appended after the end of the montage'),
+    route: z.string().optional().describe('trackId of a setlist (see set_route): the whole piece along it; default the montage as it is'),
     overwrite: z.boolean().optional(),
   },
 );
 
 // --- transport and history -------------------------------------------------------------------
-appTool('play', 'Play', 'Plays the montage from `from` (default: playhead), stopping at `to` if given.', {
-  from: z.number().min(0).optional(),
-  to: z.number().min(0).optional(),
-});
+appTool(
+  'play',
+  'Play',
+  'Plays the montage from `from` (default: playhead), stopping at `to` if given. `mode` sets how it is played, also from then on: ' +
+    '"normal", "loop" (the selected range over and over) or the trackId of a setlist, whose route is followed (see set_route); get_state tells it as playMode.',
+  {
+    from: z.number().min(0).optional().describe('Timeline seconds, also along a setlist'),
+    to: z.number().min(0).optional().describe('Not along a setlist'),
+    mode: z.string().optional().describe('normal, loop or the trackId of a setlist'),
+    pass: z.number().int().min(1).optional().describe('Along a setlist: the pass to start in (default: the one of the playhead)'),
+  },
+);
 appTool('stop', 'Stop', 'Stops the playback (playhead stays where it is).', {});
 appTool('seek', 'Move playhead', 'Moves the playhead to a timeline time.', { time: z.number().min(0) });
 appTool(
@@ -479,6 +488,10 @@ appTool(
   },
 );
 appTool('list_effects', 'List effects', 'Effect types with their parameters (id, unit, range, default) and presets, for set_effects.', {}, { readOnlyHint: true });
+appTool('move_track', 'Reorder the tracks', 'Moves a track to another place of the list (only how they are shown: the sound does not change).', {
+  trackId: z.string(),
+  index: z.number().int().min(0).describe('New place, 0 = the first track'),
+});
 appTool('delete_track', 'Delete track', 'Removes a track with its clips.', { trackId: z.string() }, { destructiveHint: true });
 
 // --- MIDI tracks and virtual instruments ----------------------------------------------------------
@@ -559,6 +572,20 @@ appTool(
       )
       .describe('In time order'),
     replace: z.boolean().optional().describe('true: the sections there are removed first (the whole structure written anew)'),
+  },
+);
+appTool(
+  'set_route',
+  'Write a setlist',
+  'Creates (without trackId) or changes a setlist: a track telling in which order the sections of the structure are played, so every part is written once ' +
+    'and repeated as the piece wants. `route` is text: names of the sections or their first letters when they tell them apart, also with no spaces, e.g. ' +
+    '"AAPB | AAPBC | AAPB" with sections A, A, Ponte, B, C. A repeated name takes its sections in time order (A2 is the second A, #3 the third section of all); ' +
+    '| starts a pass over. What comes before the first section (a count-in) plays once at the beginning. Returns passes, length and the place of every step. ' +
+    'Listen with play {mode: trackId}, export with export {route: trackId}. A montage may have more than one.',
+  {
+    trackId: z.string().optional().describe('Setlist to change; without it a new one'),
+    route: z.string().optional().describe('The route (see above); a new one without it plays every section once'),
+    name: z.string().optional(),
   },
 );
 appTool(

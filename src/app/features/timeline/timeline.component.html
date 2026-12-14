@@ -10,12 +10,30 @@
   />
 </div>
 
-<div class="tracks" (wheel)="onWheel($event)">
+<div
+  class="tracks"
+  (wheel)="onWheel($event)"
+  cdkDropList
+  cdkDropListLockAxis="y"
+  [cdkDropListDisabled]="edits.locked() || recorder.state() !== 'idle'"
+  (cdkDropListDropped)="onTrackDropped($event)"
+>
   @for (track of montages.montage().tracks; track track.id; let index = $index) {
     @let source = sourceOf(track);
     @let chart = isChartTrack(track);
-    <!-- files dropped on the structure make new tracks -->
-    <div class="track" [class.chart]="chart" [attr.data-drop-track]="chart ? 'new' : track.id">
+    @let route = isRouteTrack(track);
+    <!-- tracks with a sound: the structure and the setlists are only written -->
+    @let sound = !chart && !route;
+    <!-- dragged by its name to another place (the copy under the pointer stays here, where its styles are);
+         files dropped on a track without sound make new tracks -->
+    <div
+      class="track"
+      [class.chart]="chart"
+      [style.height.px]="route ? routeHeight(track) : null"
+      [attr.data-drop-track]="sound ? track.id : 'new'"
+      cdkDrag
+      cdkDragPreviewContainer="parent"
+    >
       <div
         class="header"
         [class.selected]="timeline.selectedTrackId() === track.id"
@@ -58,6 +76,7 @@
           <div class="header-main">
             <div class="name-row">
               <div
+                cdkDragHandle
                 class="name"
                 role="button"
                 tabindex="0"
@@ -65,7 +84,7 @@
                 (keydown.enter)="edits.showPanel(track.id, 'info')"
               >
                 <mat-icon [style.color]="source?.status === 'error' ? null : colorOf(track)">{{
-                  source?.status === 'error' ? 'error' : chart ? 'queue_music' : track.kind === 'midi' ? 'music_note' : 'audio_file'
+                  source?.status === 'error' ? 'error' : chart ? 'queue_music' : route ? 'route' : track.kind === 'midi' ? 'music_note' : 'audio_file'
                 }}</mat-icon>
                 <!-- the whole name in a tooltip, only when it is cut (checked as the pointer enters, before the tooltip opens) -->
                 <span
@@ -97,7 +116,25 @@
               </button>
             </div>
             <!-- the details of the files are on the clips (tooltip of their name) and in the track details -->
-            @if (!track.clips.length) {
+            @if (route) {
+              <div class="route-row">
+                <button
+                  mat-icon-button
+                  class="small"
+                  [class.active]="routes.mode() === track.id"
+                  [disabled]="!routes.plan(track.id) || recorder.busy()"
+                  (click)="routes.mode.set(routes.mode() === track.id ? 'normal' : track.id)"
+                  [matTooltip]="'route.follow' | t"
+                >
+                  <mat-icon>conversion_path</mat-icon>
+                </button>
+                <button mat-icon-button class="small" [disabled]="edits.locked()" (click)="routeDialogs.edit(track.id)" [matTooltip]="'route.edit' | t">
+                  <mat-icon>edit</mat-icon>
+                </button>
+                @let text = routeLabel(track);
+                <span class="info" [title]="text">{{ text || ('route.empty' | t) }}</span>
+              </div>
+            } @else if (!track.clips.length) {
               <span class="info">{{
                 (chart ? 'chart.empty' : track.kind === 'midi' ? 'track.emptyMidi' : recorder.available ? 'track.empty' : 'track.emptyNoRecord') | t
               }}</span>
@@ -119,8 +156,8 @@
             } @else if (chart) {
               <span class="info">{{ (track.clips.length === 1 ? 'chart.sectionsOne' : 'chart.sections') | t: { n: track.clips.length } }}</span>
             }
-            <!-- the structure is written, not played: nothing to mix -->
-            @if (!chart) {
+            <!-- written, not played: nothing to mix -->
+            @if (sound) {
                 <div class="mix-row">
                   <!-- square toggles: mute, solo, effects panel, recording -->
                   <div class="toggles">
@@ -209,12 +246,12 @@
                 />
               }
             </div>
-            @if (!chart) {
+            @if (sound) {
               <app-track-meter class="track-meter" [trackId]="track.id" [stereo]="isStereo(track)" />
             }
           }
-          <!-- bottom edge of the header: changes the height of all the tracks (the structure keeps its own) -->
-          @if (!chart) {
+          <!-- bottom edge of the header: changes the height of all the tracks (the structure and the setlists keep their own) -->
+          @if (sound) {
           <div
             class="height-handle"
             [matTooltip]="'track.resize' | t"
@@ -227,6 +264,9 @@
           ></div>
         }
       </div>
+      @if (route) {
+        <app-route-lane class="lane" [track]="track" />
+      } @else {
       <app-track-lane
         #lane
         class="lane"
@@ -240,6 +280,7 @@
         (pointerup)="onLaneUp($event)"
         (pointercancel)="onLaneUp($event)"
       />
+      }
       @if (loading().has(track.id)) {
         @let progress = loading().get(track.id) ?? null;
         <div class="lane-loader">
@@ -275,6 +316,9 @@
         <!-- one structure per montage: once there, a new section after the last one -->
         <button mat-menu-item (click)="charts.addSection()" [matTooltip]="'chart.addHint' | t" matTooltipPosition="right">
           <mat-icon>queue_music</mat-icon>{{ (charts.exists() ? 'chart.addSection' : 'chart.add') | t }}
+        </button>
+        <button mat-menu-item [disabled]="!routes.sections().length" (click)="routes.add()">
+          <mat-icon>route</mat-icon>{{ 'route.add' | t }}
         </button>
         <mat-divider />
         <button mat-menu-item (click)="documents.importMidiDialog()" [matTooltip]="'midiFile.importHint' | t" matTooltipPosition="right">

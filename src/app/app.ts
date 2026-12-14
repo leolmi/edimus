@@ -19,6 +19,8 @@ import { EditService } from './core/edit.service';
 import { formatDuration, formatPrecise } from './core/format';
 import { TranslatePipe } from './core/i18n/translate.pipe';
 import { MontageService } from './core/montage/montage.service';
+import { rowAt, toMontageTime } from './core/montage/route';
+import { RouteService } from './core/route.service';
 import { MAX_VOLUME_DB, SettingsService } from './core/settings.service';
 import { TimelineService } from './core/timeline/timeline.service';
 import { UpdateService } from './core/update.service';
@@ -65,6 +67,7 @@ export class App {
   protected readonly montages = inject(MontageService);
   protected readonly timeline = inject(TimelineService);
   protected readonly playback = inject(PlaybackService);
+  protected readonly routes = inject(RouteService);
   protected readonly recorder = inject(RecordingService);
   protected readonly documents = inject(DocumentService);
   protected readonly edits = inject(EditService);
@@ -135,6 +138,20 @@ export class App {
   protected readonly clock = computed(() => formatPrecise(this.playback.position()));
   /** Length of the montage: up to the end of its last clip. */
   protected readonly length = computed(() => formatDuration(this.timeline.duration()));
+
+  /** Icon of the play mode in use. */
+  protected readonly modeIcon = computed(() => (this.routes.active() ? 'route' : this.routes.mode() === 'loop' ? 'repeat' : 'arrow_right_alt'));
+  /** Along a setlist: pass, time from the beginning of the route and its length. */
+  protected readonly routeStatus = computed(() => {
+    const plan = this.routes.active();
+    if (!plan) return null;
+    const now = this.playback.routeTime();
+    return {
+      pass: now === null ? '–' : `${rowAt(plan, now) + 1}/${plan.rows}`,
+      time: now === null ? '–' : formatDuration(now),
+      length: formatDuration(plan.duration),
+    };
+  });
 
   /** Length of the mix without its leading and trailing silences, with its span in the tooltip. */
   protected readonly audible = computed(() => {
@@ -236,10 +253,10 @@ export class App {
         return this.playback.toggle();
       case 'Home':
         event.preventDefault();
-        return this.playback.seek(0);
+        return this.playback.seek(0, 0);
       case 'End':
         event.preventDefault();
-        return this.playback.seek(this.timeline.duration());
+        return this.seekEnd();
       case 'ArrowLeft':
       case 'ArrowRight':
         if (!this.timeline.selectedClipIds().length) return;
@@ -264,6 +281,13 @@ export class App {
       case 'Escape':
         return this.edits.clearSelection();
     }
+  }
+
+  /** The end of what is played: the montage, or the setlist followed. */
+  private seekEnd(): void {
+    const plan = this.routes.active();
+    if (plan) this.playback.seek(toMontageTime(plan, plan.duration), plan.duration);
+    else this.playback.seek(this.timeline.duration());
   }
 
   private documentCommand(code: string, shift: boolean): (() => unknown) | undefined {

@@ -14,7 +14,7 @@ e vanno lette prima di toccare l'area corrispondente:
 | [docs/timeline.md](docs/timeline.md) | vista multitraccia: disegno su canvas, gesti, scorciatoie, griglia delle battute e marcatura |
 | [docs/effects.md](docs/effects.md) | effetti di traccia: pannello, controlli, elenco degli effetti con parametri e preset (va aggiornato con `EFFECTS`) |
 | [docs/instruments.md](docs/instruments.md) | tracce MIDI e strumenti virtuali (batteria, basso, pianoforte e tromba: modello, kit, riproduzione, strumenti MCP, editor delle note, import/export `.mid`; mancano altri strumenti): modello, kit di campioni, griglia, strumenti MCP, interfaccia |
-| [docs/structure.md](docs/structure.md) | struttura del pezzo (traccia delle sezioni con accordi e annotazioni, non suona): modello, griglia copiata, testo degli accordi, pannello, strumenti MCP |
+| [docs/structure.md](docs/structure.md) | struttura del pezzo (traccia delle sezioni con accordi e annotazioni, non suona): modello, griglia copiata, testo degli accordi, pannello, strumenti MCP; scalette (l'ordine in cui suonare le sezioni) |
 | [mcp/README.md](mcp/README.md) | server MCP che permette a un'AI di pilotare l'app aperta |
 | [WISHLIST.md](WISHLIST.md) | idee valutate e rimandate (non implementarle senza richiesta) |
 
@@ -57,6 +57,7 @@ src/app/
       midi.ts             clip MIDI: lettura, taglio a battute, colpi con swing e humanize
       pedal.ts            pedale del pianoforte: pressioni in battiti, cambio, note tenute
       chart.ts            struttura del pezzo: sezioni, griglia copiata, taglio a battute
+      route.ts            scalette: percorso tra le sezioni disteso nel tempo, montaggio srotolato, testo
       chart-text.ts       accordi come testo: lettura con segnalazioni, scrittura
       midi-file.ts        file .mid: lettura, divisione in clip per tempo e metro, scrittura
       montage.service.ts  stato corrente immutabile + undo/redo, dirty, path
@@ -72,12 +73,13 @@ src/app/
     timeline/           TimelineService: zoom, scroll, selezione, modalità (inviluppo, griglia, marcatura)
     edit.service.ts     comandi di editing per UI e AI (selezione, playhead, dialoghi tempo/velocità)
     document.service.ts nuovo/apri/salva/esporta/chiudi con controllo modifiche non salvate
+    route.service.ts    modo di ascolto e scalette
     chart.service.ts    sezioni nuove e loro griglia, aggancio alle battute
     midi-files.service.ts import/export dei file .mid (MCP import_midi, export_midi)
     ai/                 bridge WebSocket verso mcp/server.mjs ed esecuzione dei comandi; proposta di collegamento al primo avvio (AiOfferService)
     i18n/               it.ts / en.ts + pipe `t`
     settings, theme-colors, instance, drop-target, ...
-  features/             componenti UI: timeline (lane, ruler, clip-bar, dialoghi, pannello "Segna gli 1"), track-panel (pannello laterale della traccia: schede Info ed Effetti), effects (scheda degli effetti), midi-editor (editor delle note della batteria e del basso, sotto le tracce), chart-editor (editor degli accordi della struttura, stesso posto), export, rename, settings,
+  features/             componenti UI: timeline (lane, ruler, clip-bar, dialoghi, pannello "Segna gli 1"), track-panel (pannello laterale della traccia: schede Info ed Effetti), effects (scheda degli effetti), midi-editor (editor delle note della batteria e del basso, sotto le tracce), chart-editor (editor degli accordi della struttura, stesso posto), route (scalette: binario e dialogo del percorso), export, rename, settings,
                         help (Aiuto: guida, come fare, assistente AI, info e licenze)
   shared/               componenti riusabili (scale-slider; controls/: manopola, fader, interruttore, selettore, indicatore)
 src/platform/           implementazioni delle porte: neutralino/ (ffmpeg, dialoghi, drop, reveal);

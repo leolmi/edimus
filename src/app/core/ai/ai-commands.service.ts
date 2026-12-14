@@ -26,6 +26,7 @@ import {
   fileName,
   isMontageFile,
   isProcessed,
+  isSoundTrack,
   toSource,
   toTimeline,
   trackPan,
@@ -42,6 +43,7 @@ import {
   isChartTrack,
   isMidiClip,
   isMidiTrack,
+  isRouteTrack,
   trackKind,
 } from '../montage/montage.model';
 import { InstrumentService } from '../instruments/instrument.service';
@@ -77,6 +79,9 @@ import { PlatformInfo } from '../platform/platform-info';
 import { linkStem } from '../link-import.service';
 import { AlignOptions, alignTempo } from '../montage/tempo-align';
 import { sortedMarkers, withMarkers } from '../montage/markers';
+import { moveTrack } from '../montage/edits';
+import { parseRoute, rowAt, routeText, toMontageTime } from '../montage/route';
+import { RouteService } from '../route.service';
 import { TimelineService } from '../timeline/timeline.service';
 
 type Params = Record<string, unknown>;
@@ -118,6 +123,8 @@ const LOCKED_COMMANDS = new Set([
   'set_pattern',
   'import_midi',
   'set_chart',
+  'set_route',
+  'move_track',
 ]);
 
 /** set_track changing only mute and solo: how the montage is heard, allowed while locked. */
@@ -125,7 +132,7 @@ const onlyListening = (p: Params) =>
   p['name'] === undefined && p['volumeDb'] === undefined && p['pan'] === undefined && p['input'] === undefined && p['kit'] === undefined;
 
 /** A clip sent to a track of another kind. */
-const ONE_KIND = 'Each kind of clip goes on its own tracks only: audio clips, MIDI clips, sections of the structure';
+const ONE_KIND = 'Each kind of clip goes on its own tracks only: audio clips, MIDI clips, sections of the structure (none on a setlist)';
 
 const FADE_CURVES = { linear: 0, exponential: 4, logarithmic: -4, smooth: 2 } as const;
 
@@ -149,6 +156,7 @@ export class AiCommandsService {
   private readonly instruments = inject(InstrumentService);
   private readonly midiFiles = inject(MidiFilesService);
   private readonly charts = inject(ChartService);
+  private readonly routes = inject(RouteService);
   private readonly exporter = inject(ExportService);
   private readonly devices = inject(AudioDevicesService);
   private readonly links = inject(LinkImportPort);
@@ -235,14 +243,31 @@ export class AiCommandsService {
         quality: (p['quality'] as number) ?? 6,
         normalize: !!p['normalize'],
         trailingSilence: (p['trailingSilence'] as number | undefined) || undefined,
+        route: p['route'] !== undefined ? this.routeTrack(String(p['route'])).id : undefined,
       };
       await this.exporter.export(path, options);
-      return { exported: path, duration: round(this.timeline.duration() + this.mixer.tail() + (options.trailingSilence ?? 0)), options };
+      return { exported: path, duration: round(this.exporter.length(options)), options };
     },
 
     // --- transport and history
     play: async (p) => {
       clearTimeout(this.stopTimer);
+      if (p['mode'] !== undefined) {
+        const mode = String(p['mode']);
+        if (mode === 'loop' && !this.timeline.range()) throw new Error('loop repeats the selected range: set it first with select {from, to}');
+        this.routes.mode.set(mode === 'normal' || mode === 'loop' ? mode : this.routeTrack(mode).id);
+      }
+      const plan = this.routes.active();
+      if (plan) {
+        if (p['to'] !== undefined) throw new Error('to does not apply along a setlist: use stop, or mode "normal"');
+        const pass = p['pass'] !== undefined ? Math.round(Number(p['pass'])) : undefined;
+        const row = plan.spans.find((s) => s.row + 1 === pass);
+        if (pass !== undefined && !row) throw new Error(`The setlist has ${plan.rows} passes`);
+        const start = p['from'] !== undefined ? Number(p['from']) : (row?.from ?? this.playback.position());
+        this.playback.play(start, row?.at);
+        return { playing: true, mode: plan.trackId, ...this.routePosition() };
+      }
+      if (p['pass'] !== undefined) throw new Error('pass applies along a setlist only: give its trackId as mode');
       const from = p['from'] !== undefined ? Number(p['from']) : this.playback.position();
       this.playback.play(from);
       if (p['to'] !== undefined) {
@@ -367,8 +392,8 @@ export class AiCommandsService {
       const track = this.track(String(p['trackId']));
       // mute and solo exclude each other, as in the window: switching one on switches the other off
       if (p['muted'] && p['solo']) throw new Error('A track cannot be muted and soloed together');
-      if (isChartTrack(track) && Object.keys(p).some((k) => k !== 'trackId' && k !== 'name' && p[k] !== undefined)) {
-        throw new Error('The structure track does not play: only its name can be set');
+      if (!isSoundTrack(track) && Object.keys(p).some((k) => k !== 'trackId' && k !== 'name' && p[k] !== undefined)) {
+        throw new Error('The structure and the setlists have no sound of their own: only their name can be set here (the route with set_route)');
       }
       const input = p['input'] !== undefined ? await this.trackInput(p['input'] as Params | null) : track.input;
       const kit = p['kit'] !== undefined ? String(p['kit']) : undefined;
@@ -392,7 +417,7 @@ export class AiCommandsService {
     },
     set_effects: async (p) => {
       const track = this.track(String(p['trackId']));
-      if (isChartTrack(track)) throw new Error('The structure track does not play: it has no effects');
+      if (!isSoundTrack(track)) throw new Error('The structure and the setlists have no sound of their own: no effects');
       // ids kept for the effects of the same type in the same position (their values merge)
       const current = track.effects ?? [];
       const given = ((p['effects'] as Partial<TrackEffect>[]) ?? []).map((e, i) => {
@@ -416,6 +441,11 @@ export class AiCommandsService {
         ),
         presets: d.presets.map((p) => ({ name: p.name.replace('fx.preset.', ''), params: p.params })),
       })),
+    move_track: async (p) => {
+      const track = this.track(String(p['trackId']));
+      this.montages.update((m) => moveTrack(m, track.id, Math.round(Number(p['index']))));
+      return { tracks: this.montages.montage().tracks.map((t) => ({ id: t.id, name: t.name })) };
+    },
     delete_track: async (p) => {
       const track = this.track(String(p['trackId']));
       this.montages.removeTrack(track.id);
@@ -565,10 +595,40 @@ export class AiCommandsService {
         clips = [...clips.filter((c) => c.id !== clip.id), clip].sort((a, b) => a.start - b.start);
       });
       const track = chartTrack(montage);
+      // a structure written anew has other sections: the setlists go on with the ones of the same name
+      const before = chartClips(montage);
+      const renewed = (route: string[]) => {
+        const { route: next, unknown } = parseRoute(clips, routeText(before, route));
+        return unknown ? route : next;
+      };
       this.montages.update((m) =>
-        track ? { ...m, tracks: m.tracks.map((t) => (t.id === track.id ? { ...t, clips } : t)) } : addChartClips(m, clips, this.i18n.t('chart.track')),
+        track
+          ? {
+              ...m,
+              tracks: m.tracks.map((t) => (t.id === track.id ? { ...t, clips } : p['replace'] && t.route?.length ? { ...t, route: renewed(t.route) } : t)),
+            }
+          : addChartClips(m, clips, this.i18n.t('chart.track')),
       );
       return this.chartState(new Set(touched));
+    },
+    set_route: async (p) => {
+      const sections = this.routes.sections();
+      if (!sections.length) throw new Error('A setlist goes along the sections of the structure: write them first with set_chart');
+      const given = p['trackId'] !== undefined ? this.routeTrack(String(p['trackId'])) : undefined;
+      let route: string[] | undefined;
+      if (p['route'] !== undefined) {
+        const read = parseRoute(sections, String(p['route']));
+        if (read.unknown) {
+          const names = sections.map((s, i) => `#${i + 1} ${s.name || '(no name)'}`).join(', ');
+          throw new Error(`No section is called "${read.unknown}". Sections: ${names}`);
+        }
+        if (!read.route.length) throw new Error('The route has no sections');
+        route = read.route;
+      }
+      const name = p['name'] !== undefined ? String(p['name']) : undefined;
+      if (!given) return this.trackState(this.track(this.routes.add(route, name)));
+      this.montages.updateTrack(given.id, (t) => ({ ...t, name: name ?? t.name, route: route ?? t.route }));
+      return this.trackState(this.track(given.id));
     },
 
     // --- volume
@@ -872,6 +932,9 @@ export class AiCommandsService {
       audible: heard && { start: round(heard.start), end: round(heard.end), duration: round(heard.end - heard.start) },
       playhead: round(this.playback.position()),
       playing: this.playback.playing(),
+      // normal, loop (the selected range), or the track of the setlist followed
+      playMode: this.routes.mode() === 'loop' ? 'loop' : (this.routes.active()?.trackId ?? 'normal'),
+      ...(this.routes.active() ? this.routePosition() : {}),
       selection: this.selection(),
       canUndo: this.montages.canUndo(),
       canRedo: this.montages.canRedo(),
@@ -950,7 +1013,27 @@ export class AiCommandsService {
     };
   }
 
+  /** Along the setlist followed: pass (from 1) and time from the beginning of the route. */
+  private routePosition() {
+    const plan = this.routes.active();
+    const now = this.playback.routeTime();
+    if (!plan || now === null) return { playhead: round(this.playback.position()) };
+    return { playhead: round(toMontageTime(plan, now)), pass: rowAt(plan, now) + 1, routeTime: round(now) };
+  }
+
   private trackState(track: Track) {
+    if (isRouteTrack(track)) {
+      const plan = this.routes.plan(track.id);
+      return {
+        id: track.id,
+        name: track.name,
+        kind: 'route',
+        route: routeText(this.routes.sections(), track.route ?? []),
+        passes: plan?.rows ?? 0,
+        duration: round(plan?.duration ?? 0),
+        steps: (plan?.steps ?? []).map((s) => ({ section: s.section.name, clipId: s.section.id, pass: s.row + 1, start: round(s.at), from: round(s.from), to: round(s.to) })),
+      };
+    }
     // nothing about sound: it does not play
     if (isChartTrack(track)) return { id: track.id, name: track.name, kind: 'chart', clips: track.clips.map((c) => this.clipState(c.id)) };
     return {
@@ -1273,6 +1356,12 @@ export class AiCommandsService {
     throw new Error(`Track ${id} not found. Tracks: ${ids.join(', ') || 'none'} (see get_state)`);
   }
 
+  private routeTrack(id: string): Track {
+    const track = this.track(id);
+    if (!isRouteTrack(track)) throw new Error(`Track ${id} is not a setlist. Setlists: ${this.routes.tracks().map((t) => `${t.id} (${t.name})`).join(', ') || 'none (make one with set_route)'}`);
+    return track;
+  }
+
   private strings(p: Params, key: string): string[] {
     const value = p[key];
     if (!Array.isArray(value) || !value.length) throw new Error(`${key} must be a non-empty list`);
@@ -1405,7 +1494,7 @@ export class AiCommandsService {
     ctx.drawImage(ruler, header, 0, ruler.width / ratio, rulerHeight);
     let y = rulerHeight;
     rows.forEach((row, i) => {
-      const lane = row.querySelector<HTMLCanvasElement>('app-track-lane canvas');
+      const lane = row.querySelector<HTMLCanvasElement>('app-track-lane canvas, app-route-lane canvas');
       const name = row.querySelector('.name span')?.textContent ?? '';
       ctx.fillStyle = style.color || '#000';
       ctx.fillText(name, 8, y + 18);

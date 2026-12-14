@@ -11,6 +11,7 @@ import {
   untracked,
   viewChild,
 } from '@angular/core';
+import { CdkDrag, CdkDragDrop, CdkDragHandle, CdkDropList } from '@angular/cdk/drag-drop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
 import { MatDividerModule } from '@angular/material/divider';
@@ -27,12 +28,14 @@ import { barMeter, meanBpm, pinBar } from '../../core/audio/tempo-map';
 import { TempoService } from '../../core/audio/tempo.service';
 import { DocumentService } from '../../core/document.service';
 import { ChartService } from '../../core/chart.service';
+import { RouteService } from '../../core/route.service';
 import { EditService } from '../../core/edit.service';
 import { formatDuration } from '../../core/format';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../core/i18n/translate.pipe';
 import { chartClips } from '../../core/montage/chart';
-import { moveClips, trimClip, withSourceTempo } from '../../core/montage/edits';
+import { routeText } from '../../core/montage/route';
+import { moveClips, moveTrack, trimClip, withSourceTempo } from '../../core/montage/edits';
 import { ShellPort } from '../../core/platform/shell.port';
 import { EnvelopePoint, MAX_GAIN, curveThroughMidpoint, insertPoint, movePoint, setCurve } from '../../core/montage/envelope';
 import { KnobComponent } from '../../shared/controls/knob.component';
@@ -55,6 +58,8 @@ import {
   isChartTrack,
   isMidiClip,
   isMidiTrack,
+  isRouteTrack,
+  isSoundTrack,
   trackKind,
   midiClipLength,
   toSource,
@@ -72,6 +77,8 @@ import { TimelineService } from '../../core/timeline/timeline.service';
 import { sourceColors } from '../../core/source-colors';
 import { ThemeColorsService } from '../../core/theme-colors.service';
 import { EffectChainComponent } from '../effects/effect-chain.component';
+import { RouteDialogService } from '../route/route-dialog.service';
+import { RouteLaneComponent, routeLaneHeight } from '../route/route-lane.component';
 import { RulerComponent } from './ruler.component';
 import { ClipHit, TrackLaneComponent } from './track-lane.component';
 
@@ -124,6 +131,9 @@ const MIN_BEAT = 60 / 400;
 @Component({
   selector: 'app-timeline',
   imports: [
+    CdkDrag,
+    CdkDragHandle,
+    CdkDropList,
     MatButtonModule,
     MatIconModule,
     MatMenuModule,
@@ -136,6 +146,7 @@ const MIN_BEAT = 60 / 400;
     KnobComponent,
     TrackMeterComponent,
     TrackLaneComponent,
+    RouteLaneComponent,
     EffectChainComponent,
   ],
   templateUrl: './timeline.component.html',
@@ -150,6 +161,8 @@ export class TimelineComponent {
   protected readonly documents = inject(DocumentService);
   protected readonly edits = inject(EditService);
   protected readonly charts = inject(ChartService);
+  protected readonly routes = inject(RouteService);
+  protected readonly routeDialogs = inject(RouteDialogService);
   private readonly library = inject(AudioLibraryService);
   private readonly tempos = inject(TempoService);
   private readonly dialogs = inject(MatDialog);
@@ -245,7 +258,6 @@ export class TimelineComponent {
         pointerTime: number;
         pointerX: number;
         pointerY: number;
-        rowHeight: number;
         /** Track created when the clip is dragged on the empty strips (same id for the whole gesture). */
         newTrack: Track;
       }
@@ -437,7 +449,6 @@ export class TimelineComponent {
       pointerTime: this.timeAt(event),
       pointerX: event.clientX,
       pointerY: event.clientY,
-      rowHeight: (target.parentElement as HTMLElement).offsetHeight,
       newTrack: {
         id: crypto.randomUUID(),
         name: copyName(lane.track().name, from.tracks.map((t) => t.name)),
@@ -479,7 +490,7 @@ export class TimelineComponent {
         }
         // the sections have one track only
         const still = isChartTrack(from.tracks[gesture.trackIndex]);
-        const rows = still ? 0 : Math.round((event.clientY - gesture.pointerY) / gesture.rowHeight);
+        const rows = still ? 0 : this.trackIndexAt(event.clientY) - gesture.trackIndex;
         if (group.size > 1) {
           // the group changes track only while all its clips stay on existing tracks
           const rowsOf = from.tracks.flatMap((t, i) => (t.clips.some((c) => group.has(c.id)) ? [i] : []));
@@ -691,6 +702,29 @@ export class TimelineComponent {
 
   protected readonly formatTime = formatDuration;
 
+  /** Track at a height of the window (the tracks may have different heights); the number of tracks below the last one. */
+  private trackIndexAt(y: number): number {
+    const rows = [...this.lanes().nativeElement.closest('.tracks')!.querySelectorAll(':scope > .track')];
+    const index = rows.findIndex((row) => y < row.getBoundingClientRect().bottom);
+    return index < 0 ? rows.length : index;
+  }
+
+  /** A track dragged to another place. */
+  protected onTrackDropped(event: CdkDragDrop<unknown>): void {
+    const track = this.montages.montage().tracks[event.previousIndex];
+    if (track) this.montages.update((m) => moveTrack(m, track.id, event.currentIndex));
+  }
+
+  protected routeHeight(track: Track): number {
+    return routeLaneHeight(this.routes.plan(track.id));
+  }
+
+  /** The route of a setlist as text, with its length. */
+  protected routeLabel(track: Track): string {
+    const plan = this.routes.plan(track.id);
+    return plan ? `${formatDuration(plan.duration)} · ${routeText(this.routes.sections(), track.route ?? [])}` : '';
+  }
+
   /** Track height being dragged from the bottom edge of a header. */
   private resizing?: { pointerY: number; height: number; rows: number };
 
@@ -702,8 +736,8 @@ export class TimelineComponent {
     if (event.button !== 0) return;
     event.preventDefault();
     (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
-    // the structure track keeps its height
-    const rows = this.montages.montage().tracks.slice(0, index + 1).filter((t) => !isChartTrack(t)).length;
+    // the structure and the setlists keep their height
+    const rows = this.montages.montage().tracks.slice(0, index + 1).filter(isSoundTrack).length;
     this.resizing = { pointerY: event.clientY, height: this.settings.trackHeight(), rows };
   }
 
@@ -956,7 +990,7 @@ export class TimelineComponent {
     if (this.montages.refusesLocked({ tracks: [track.id] })) return;
     const choice = await this.shell.ask(
       this.i18n.t('track.remove'),
-      this.i18n.t('track.removeConfirm', { name: track.name, n: track.clips.length }),
+      this.i18n.t(isRouteTrack(track) ? 'route.removeConfirm' : 'track.removeConfirm', { name: track.name, n: track.clips.length }),
     );
     if (choice === 'yes') this.montages.removeTrack(track.id);
   }
@@ -1094,7 +1128,7 @@ export class TimelineComponent {
   /** Color of the source of the track's first clip (the clips of each source share a color). */
   protected colorOf(track: Track): string | null {
     const montage = this.montages.montage();
-    if (isChartTrack(track)) return this.theme.colors().envelope;
+    if (isChartTrack(track) || isRouteTrack(track)) return this.theme.colors().envelope;
     // as its clips (see TrackLaneComponent.drawMidiClip)
     if (isMidiTrack(track)) return sourceColors(montage.sources.length + montage.tracks.filter(isMidiTrack).indexOf(track), this.theme.colors().dark).clipBorder;
     const sourceId = audioClips(track)[0]?.sourceId;
@@ -1115,6 +1149,7 @@ export class TimelineComponent {
 
   protected readonly fileName = fileName;
   protected readonly isChartTrack = isChartTrack;
+  protected readonly isRouteTrack = isRouteTrack;
 
   private scrollToLeft(time: number, view: number, content: number): number {
     const range = this.scrollWidth() - view;

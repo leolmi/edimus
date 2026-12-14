@@ -24,6 +24,7 @@ import {
   isAudioFile,
   isMontageFile,
 } from './montage/montage.model';
+import { RouteService } from './route.service';
 import { MontageService } from './montage/montage.service';
 import { RecentFilesService } from './recent-files.service';
 import { SourceFilesService } from './montage/source-files.service';
@@ -47,6 +48,7 @@ const errorMessage = (err: unknown) => String((err as { message?: string })?.mes
 export class DocumentService {
   private readonly montages = inject(MontageService);
   private readonly i18n = inject(I18nService);
+  private readonly routes = inject(RouteService);
   private readonly dialogs = inject(MatDialog);
   private readonly exporter = inject(ExportService);
   private readonly mixer = inject(MixService);
@@ -294,7 +296,9 @@ export class DocumentService {
       quality: 6,
       normalize: false,
     };
-    const ref = this.dialogs.open(ExportDialogComponent, { data: initial, autoFocus: 'dialog' });
+    // what is being listened to, unless told otherwise
+    const data: ExportOptions = { ...initial, route: this.routes.active()?.trackId };
+    const ref = this.dialogs.open(ExportDialogComponent, { data, autoFocus: 'dialog' });
     const options = await firstValueFrom(ref.afterClosed());
     if (!options) return;
     this.exportOptions = options;

@@ -145,7 +145,7 @@ const IT: HelpContent = {
         {
           title: 'Ripetere un intervallo (loop)',
           text: [
-            'Seleziona un intervallo trascinando su un’area vuota delle tracce, poi attiva il pulsante loop: l’ascolto ripete l’intervallo senza pause. Se il cursore è prima dell’intervallo, l’ascolto parte da lì e, una volta entrato, resta nel loop; se è oltre la fine, parte dall’inizio dell’intervallo.',
+            'Seleziona un intervallo trascinando su un’area vuota delle tracce, poi scegli Ripeti l’intervallo selezionato dal pulsante del modo di ascolto, in basso a destra: l’ascolto ripete l’intervallo senza pause. Se il cursore è prima dell’intervallo, l’ascolto parte da lì e, una volta entrato, resta nel loop; se è oltre la fine, parte dall’inizio dell’intervallo.',
             'Per ripetere esattamente una clip: clic destro sulla clip > Seleziona l’intervallo della clip. L’intervallo va dall’inizio alla fine della clip (o delle clip selezionate) e il cursore si mette al suo inizio.',
           ],
         },
@@ -216,6 +216,7 @@ const IT: HelpContent = {
             'Il pulsante i (o un clic sul nome) apre a destra il pannello della traccia sulla scheda Info: nome (Invio per confermare), ingresso audio da cui registra (solo app desktop: dispositivo, canali se la scheda ne ha più di uno, livello dal vivo con Prova l’ingresso (il microfono resta aperto solo finché è acceso), misura della latenza per quel dispositivo; senza scelta vale quello predefinito delle Impostazioni), contenuto della traccia e il pulsante File della traccia…, che apre l’elenco dei file usati con formato, durata, dimensione, tempo e il pulsante per mostrarli in Esplora risorse. La scheda Effetti dello stesso pannello ha la catena degli effetti.',
             'Ogni clip mostra in basso a sinistra il nome del suo file; passandoci sopra, un suggerimento ne riporta le caratteristiche (formato, frequenza, canali, bitrate, durata, tempo). Quando la clip esce a sinistra dalla vista il nome scorre restando dentro la clip.',
             'Trascinando il bordo inferiore di un’intestazione cambia l’altezza di tutte le tracce (fino a tre volte quella iniziale); un doppio clic sul bordo torna all’altezza iniziale.',
+            'Per cambiare l’ordine delle tracce trascina una traccia, prendendola per il nome, sopra o sotto le altre.',
           ],
         },
         {
@@ -241,6 +242,16 @@ const IT: HelpContent = {
             'Gli accordi si scrivono come testo nel pannello sotto le tracce (doppio clic sulla sezione): | separa le battute, % ripete quella prima, N.C. vuol dire nessun accordo, "testo" tra virgolette è un’annotazione. Più accordi in una battuta se la dividono in parti uguali; per altre divisioni scrivi un accordo o una / per ogni battito, per esempio Dm7 / / G7 in 4/4. Una battuta che non torna è segnalata e la timeline resta com’era finché non la correggi; una sigla non riconosciuta è solo evidenziata.',
             'La prima sezione copia tempo, metro e battute dalla clip selezionata (o dalla prima del montaggio), anche quando il tempo è variabile; le altre continuano da quella prima. Se poi cambi il tempo o le battute della clip, nel pannello scegli Prendi le battute da. Per un cambio di metro fai una sezione nuova e cambiane il metro dal pulsante del tempo.',
             'Le sezioni si spostano (di battuta in battuta, Alt per muoverle liberamente), allungano, dividono, copiano e bloccano come le clip MIDI. L’assistente AI le legge e le scrive: così può comporre basso, batteria e pianoforte sugli accordi.',
+          ],
+        },
+        {
+          title: 'Scaletta (in che ordine suonare le sezioni)',
+          text: [
+            'Con una scaletta ogni parte del pezzo si scrive una volta sola: la scaletta dice in che ordine suonare le sezioni della struttura, per esempio AAPB | AAPBC | AAPB. Si aggiunge con il pulsante + sotto le tracce > Scaletta (serve la struttura); un montaggio può averne più di una.',
+            'È disegnata come un binario: una linea per ogni giro, con una fermata all’inizio di ogni sezione e il tratteggio che torna indietro dove ricomincia il giro dopo. Durante l’ascolto il tratto già percorso si colora. Un clic su una fermata, o in un punto della linea, parte da lì in quel giro.',
+            'Per costruire il percorso trascina il cerchio con il + in fondo alla linea sulla sezione che deve seguire (o fai clic e sceglila da un elenco); il clic destro su una fermata la ripete, ne aggiunge una dopo o la toglie. Oppure scrivilo: Scrivi il percorso… (la matita sulla traccia) accetta nomi o iniziali delle sezioni. Un nome ripetuto prende le sue sezioni nell’ordine: con due A, AA sono la prima e la seconda; A2 è direttamente la seconda.',
+            'Per ascoltarla scegli la scaletta dal pulsante del modo di ascolto, in basso a destra (Normale, Ripeti l’intervallo selezionato, le scalette). Da una parte all’altra si passa senza pause e senza tagliare piatti e riverberi. In basso si leggono il giro e il tempo dall’inizio del percorso; l’orologio grande resta il punto del montaggio. Quello che viene prima della prima sezione (il quattro) suona solo all’inizio.',
+            'In Esporta audio si sceglie cosa esportare: il montaggio com’è o una scaletta.',
           ],
         },
         {
@@ -565,11 +576,11 @@ const IT: HelpContent = {
     },
     {
       title: 'Ascoltare in loop un passaggio',
-      steps: ['Seleziona il passaggio trascinando su un’area vuota delle tracce.', 'Attiva il loop (in basso a destra) e premi Spazio.'],
+      steps: ['Seleziona il passaggio trascinando su un’area vuota delle tracce.', 'Dal pulsante del modo di ascolto, in basso a destra, scegli Ripeti l’intervallo selezionato e premi Spazio.'],
     },
     {
       title: 'Ascoltare in loop una clip',
-      steps: ['Clic destro sulla clip > Seleziona l’intervallo della clip.', 'Attiva il loop (in basso a destra) e premi Spazio.'],
+      steps: ['Clic destro sulla clip > Seleziona l’intervallo della clip.', 'Dal pulsante del modo di ascolto, in basso a destra, scegli Ripeti l’intervallo selezionato e premi Spazio.'],
     },
     {
       title: 'Ascoltare un montaggio senza rischiare di modificarlo',
@@ -673,6 +684,16 @@ const IT: HelpContent = {
         'Con un assistente AI collegato puoi dettarli, o chiedere: “scrivi un basso sugli accordi della struttura”.',
       ],
       note: 'La struttura non suona e non finisce nell’audio esportato.',
+    },
+    {
+      title: 'Far suonare le parti più volte senza copiarle',
+      steps: [
+        'Scrivi ogni parte una volta sola, una dopo l’altra, con una sezione della struttura per ognuna (A, A, Ponte, B…).',
+        'Premi + sotto le tracce e scegli Scaletta.',
+        'Con la matita sulla traccia scrivi il percorso, per esempio AAPB | AAPBC | AAPB, o trascina il cerchio in fondo alla linea sulla sezione che segue.',
+        'Premi Spazio: l’ascolto segue la scaletta (si sceglie dal pulsante del modo di ascolto, in basso a destra).',
+        'In Esporta audio scegli la scaletta per avere il pezzo intero.',
+      ],
     },
     {
       title: 'Usare batteria, basso, pianoforte e tromba da un file MIDI',
@@ -797,7 +818,7 @@ const EN: HelpContent = {
         {
           title: 'Repeating a range (loop)',
           text: [
-            'Select a range by dragging on an empty area of the tracks, then switch on the loop button: playback repeats the range without gaps. When the playhead is before the range, playback starts from there and, once inside, stays in the loop; when it is past the end, it starts from the beginning of the range.',
+            'Select a range by dragging on an empty area of the tracks, then choose Repeat the selected range from the play mode button, at the bottom right: playback repeats the range without gaps. When the playhead is before the range, playback starts from there and, once inside, stays in the loop; when it is past the end, it starts from the beginning of the range.',
             'To repeat exactly a clip: right click on the clip > Select the range of the clip. The range goes from the start to the end of the clip (or of the selected clips) and the playhead moves to its start.',
           ],
         },
@@ -866,6 +887,7 @@ const EN: HelpContent = {
             'The i button (or a click on the name) opens the track panel on the right on its Info tab: name (Enter to confirm), audio input it records from (desktop app only: device, channels when the card has more than one, live level with Test the input (the microphone stays open only while it is on), latency measure for that device; with no choice the default one of the Settings applies), contents of the track and the Track files… button, which lists the files used with format, length, size, tempo and the button to show them in File Explorer. The Effects tab of the same panel holds the effect chain.',
             'Each clip shows the name of its file at the bottom left; hovering it, a tooltip gives the details of the file (format, rate, channels, bitrate, length, tempo). When the clip runs out of the view on the left the name slides along, staying inside the clip.',
             'Dragging the bottom edge of a header changes the height of all the tracks (up to three times the initial one); a double click on the edge goes back to the initial height.',
+            'To change the order of the tracks drag a track, by its name, above or below the others.',
           ],
         },
         {
@@ -891,6 +913,16 @@ const EN: HelpContent = {
             'The chords are written as text in the panel under the tracks (double click the section): | separates the bars, % repeats the one before, N.C. means no chord, "text" in quotes is a remark. The chords of a bar share it evenly; for other divisions write a chord or a / for every beat, for example Dm7 / / G7 in 4/4. A bar that does not add up is pointed out and the timeline stays as it was until you correct it; a symbol not recognized is only highlighted.',
             'The first section copies tempo, meter and bars from the selected clip (or the first one of the montage), also when the tempo is variable; the others go on from the one before. If you later change the tempo or the bars of the clip, choose Take the bars from in the panel. For a change of meter make a new section and change its meter from the tempo button.',
             'The sections move (from bar to bar, Alt to move them freely), stretch, split, copy and lock like MIDI clips. The AI assistant reads and writes them: so it can compose bass, drums and piano on the chords.',
+          ],
+        },
+        {
+          title: 'Setlist (the order the sections are played in)',
+          text: [
+            'With a setlist every part of the piece is written once: the setlist tells in which order the sections of the structure are played, for example AAPB | AAPBC | AAPB. Add it with the + button under the tracks > Setlist (the structure is needed); a montage may have more than one.',
+            'It is drawn as a railway line: one line per pass, with a stop where each section starts and a dotted line going back to where the next pass starts. While playing, the part already travelled is coloured. A click on a stop, or on a point of the line, starts from there in that pass.',
+            'To build the route drag the circle with the + at the end of the line onto the section that follows (or click it and choose the section from a list); a right click on a stop repeats it, adds one after it or removes it. Or write it: Write the route… (the pencil on the track) takes names or first letters of the sections. A repeated name takes its sections in order: with two A sections, AA are the first and the second one; A2 is the second one directly.',
+            'To listen to it choose the setlist from the play mode button, at the bottom right (Normal, Repeat the selected range, the setlists). Parts follow each other without gaps and without cutting cymbals and reverbs. At the bottom you read the pass and the time from the beginning of the route; the large clock is still the point of the montage. What comes before the first section (the count-in) plays only at the beginning.',
+            'In Export audio you choose what to export: the montage as it is or a setlist.',
           ],
         },
         {
@@ -1210,11 +1242,11 @@ const EN: HelpContent = {
     },
     {
       title: 'Loop a passage',
-      steps: ['Select the passage by dragging on an empty area of the tracks.', 'Switch on the loop (bottom right) and press Space.'],
+      steps: ['Select the passage by dragging on an empty area of the tracks.', 'From the play mode button, at the bottom right, choose Repeat the selected range and press Space.'],
     },
     {
       title: 'Loop a clip',
-      steps: ['Right click on the clip > Select the range of the clip.', 'Switch on the loop (bottom right) and press Space.'],
+      steps: ['Right click on the clip > Select the range of the clip.', 'From the play mode button, at the bottom right, choose Repeat the selected range and press Space.'],
     },
     {
       title: 'Listen to a montage with no risk of changing it',
@@ -1318,6 +1350,16 @@ const EN: HelpContent = {
         'With an AI assistant connected you can dictate them, or ask: “write a bass on the chords of the structure”.',
       ],
       note: 'The structure does not play and is not in the exported audio.',
+    },
+    {
+      title: 'Play the parts several times without copying them',
+      steps: [
+        'Write every part once, one after the other, with a section of the structure for each (A, A, Bridge, B…).',
+        'Press + under the tracks and choose Setlist.',
+        'With the pencil on the track write the route, for example A A Bridge B | C, or drag the circle at the end of the line onto the section that follows.',
+        'Press Space: playback follows the setlist (chosen from the play mode button, at the bottom right).',
+        'In Export audio choose the setlist to get the whole piece.',
+      ],
     },
     {
       title: 'Use drums, bass, piano and trumpet from a MIDI file',

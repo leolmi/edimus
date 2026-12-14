@@ -7,6 +7,7 @@ import type { ExportFormat, ExportOptions } from '../../core/audio/export.servic
 import { parseTime } from '../../core/format';
 import { TranslatePipe } from '../../core/i18n/translate.pipe';
 import { AudioEnginePort } from '../../core/platform/audio-engine.port';
+import { RouteService } from '../../core/route.service';
 import { ScaleSliderComponent } from '../../shared/scale-slider.component';
 import { FieldComponent } from '../../shared/controls/field.component';
 
@@ -41,6 +42,17 @@ const SAMPLE_RATES = [22050, 32000, 44100, 48000, 88200, 96000];
   template: `
     <h2 mat-dialog-title>{{ 'export.title' | t }}</h2>
     <mat-dialog-content class="content">
+      @if (routes.tracks().length) {
+        <app-field>
+          <span fieldLabel>{{ 'export.route' | t }}</span>
+          <mat-select [value]="route()" (valueChange)="route.set($event)">
+            <mat-option value="">{{ 'export.routeNone' | t }}</mat-option>
+            @for (track of routes.tracks(); track track.id) {
+              <mat-option [value]="track.id" [disabled]="!routes.plan(track.id)">{{ track.name }}</mat-option>
+            }
+          </mat-select>
+        </app-field>
+      }
       <app-field>
         <span fieldLabel>{{ 'export.format' | t }}</span>
         <mat-select [value]="format()" (valueChange)="setFormat($event)">
@@ -169,7 +181,10 @@ export class ExportDialogComponent {
   /** The formats the audio engine of this platform can write. */
   protected readonly formats = FORMATS.filter((f) => inject(AudioEnginePort).exportFormats.includes(f.id));
   protected readonly sampleRates = SAMPLE_RATES;
+  protected readonly routes = inject(RouteService);
 
+  /** Setlist followed; empty: the montage as it is. */
+  protected readonly route = signal(this.initial.route ?? '');
   protected readonly format = signal(this.initial.format);
   protected readonly channels = signal(this.initial.channels);
   protected readonly sampleRate = signal(this.initial.sampleRate);
@@ -206,6 +221,7 @@ export class ExportDialogComponent {
       quality: this.quality(),
       normalize: this.normalize(),
       trailingSilence: this.trailingSilence() || undefined,
+      route: this.route() || undefined,
     });
   }
 }

@@ -281,7 +281,11 @@ export function swungBeat(clip: MidiClip, beat: number): number {
  */
 export function midiHits(clip: MidiClip, from = -Infinity, until = Infinity, pedal = false): MidiHit[] {
   const beat = beatLength(clip);
-  const end = clip.start + midiClipLength(clip);
+  // the beats played, when a setlist enters or leaves in the middle of the clip
+  const first = clip.played?.from ?? 0;
+  const last = clip.played?.to ?? clipBeats(clip);
+  const start = clip.start + first * beat;
+  const end = clip.start + last * beat;
   const humanize = clip.humanize ?? 0;
   const seed = seedOf(clip.id);
   const counts = new Map<number, number>();
@@ -289,13 +293,14 @@ export function midiHits(clip: MidiClip, from = -Infinity, until = Infinity, ped
   clip.notes.forEach((n, i) => {
     const index = counts.get(n.note) ?? 0;
     counts.set(n.note, index + 1);
+    if (n.beat < first - 1e-6 || n.beat >= last - 1e-6) return;
     let time = clip.start + swungBeat(clip, n.beat) * beat;
     let vel = n.vel;
     if (humanize > 0) {
       time += noise(seed + i * 2) * humanize * HUMANIZE_TIME;
       vel = Math.round(clamp(vel + noise(seed + i * 2 + 1) * humanize * HUMANIZE_VEL, 1, 127));
     }
-    time = clamp(time, clip.start, end);
+    time = clamp(time, start, end);
     if (time < from || time >= until) return;
     const hit: MidiHit = { time, note: n.note, vel, index };
     if (n.len) {

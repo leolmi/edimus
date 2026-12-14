@@ -15,6 +15,7 @@ import {
   audioClips,
   baseName,
   isAudioClip,
+  isRouteTrack,
   trackKind,
   isAudioFile,
   isMontageFile,
@@ -185,6 +186,13 @@ export class MontageService {
     return id;
   }
 
+  /** Adds a setlist at the bottom, playing `route` (ids of sections); returns its id. */
+  addRouteTrack(name: string, route: string[]): string {
+    const id = crypto.randomUUID();
+    this.update((m) => ({ ...m, tracks: [...m.tracks, { id, name, kind: 'route', route, clips: [] }] }));
+    return id;
+  }
+
   /** Points a source to another file (a missing source found again), decoding it. */
   relinkSource(sourceId: string, path: string, fingerprint?: string): void {
     this.update(
@@ -238,7 +246,7 @@ export class MontageService {
         ...m,
         tracks: m.tracks
           .map((t) => (t.clips.some((c) => removed.has(c.id)) ? { ...t, clips: t.clips.filter((c) => !removed.has(c.id)) } : t))
-          .filter((t) => t.clips.length > 0),
+          .filter((t) => t.clips.length > 0 || isRouteTrack(t)),
       }),
     );
   }

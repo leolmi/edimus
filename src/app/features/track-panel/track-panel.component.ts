@@ -5,6 +5,7 @@ import { MatTabsModule } from '@angular/material/tabs';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { EditService } from '../../core/edit.service';
 import { TranslatePipe } from '../../core/i18n/translate.pipe';
+import { isSoundTrack } from '../../core/montage/montage.model';
 import { MontageService } from '../../core/montage/montage.service';
 import { TimelineService } from '../../core/timeline/timeline.service';
 import { EffectsPanelComponent } from '../effects/effects-panel.component';
@@ -29,7 +30,7 @@ import { TrackInfoPanelComponent } from './track-info-panel.component';
         <a mat-tab-link [active]="tab() === 'info'" (click)="edits.showPanel(track.id, 'info')">
           <mat-icon>info</mat-icon>{{ 'trackPanel.info' | t }}
         </a>
-        @if (track.kind !== 'chart') {
+        @if (isSoundTrack(track)) {
           <a mat-tab-link [active]="tab() === 'fx'" [disabled]="edits.locked()" (click)="edits.showPanel(track.id, 'fx')">
             <mat-icon>tune</mat-icon>{{ 'fx.title' | t }}
           </a>
@@ -107,8 +108,12 @@ export class TrackPanelComponent {
     const id = this.timeline.selectedTrackId();
     return this.montages.montage().tracks.find((t) => t.id === id) ?? null;
   });
-  // the structure has no effects
-  protected readonly tab = computed(() => (this.track()?.kind === 'chart' ? 'info' : this.timeline.panelTab()));
+  // the structure and the setlists have no effects
+  protected readonly tab = computed(() => {
+    const track = this.track();
+    return track && !isSoundTrack(track) ? 'info' : this.timeline.panelTab();
+  });
+  protected readonly isSoundTrack = isSoundTrack;
 
   constructor() {
     // The selected track is gone (deleted, new or reopened montage): close the panel instead of leaving it empty.

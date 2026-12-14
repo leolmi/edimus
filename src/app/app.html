@@ -247,15 +247,29 @@
       <button mat-icon-button (click)="timeline.centerOn(playback.position())" [matTooltip]="'transport.center' | t">
         <mat-icon>my_location</mat-icon>
       </button>
+      <!-- how the montage is played: as it is, the range over and over, along a setlist -->
       <button
         mat-icon-button
-        [class.toggled]="playback.loop() && edits.hasRange()"
-        [disabled]="!edits.hasRange() || recorder.busy()"
-        (click)="playback.loop.set(!playback.loop())"
-        [matTooltip]="'transport.loop' | t"
+        [class.toggled]="!!routes.active() || (routes.mode() === 'loop' && edits.hasRange())"
+        [disabled]="recorder.busy()"
+        [matMenuTriggerFor]="playModes"
+        [matTooltip]="'transport.mode' | t"
       >
-        <mat-icon>repeat</mat-icon>
+        <mat-icon>{{ modeIcon() }}</mat-icon>
       </button>
+      <mat-menu #playModes="matMenu">
+        <button mat-menu-item [class.mode-on]="!routes.active() && routes.mode() !== 'loop'" (click)="routes.mode.set('normal')">
+          <mat-icon>arrow_right_alt</mat-icon>{{ 'transport.modeNormal' | t }}
+        </button>
+        <button mat-menu-item [class.mode-on]="routes.mode() === 'loop'" (click)="routes.mode.set('loop')">
+          <mat-icon>repeat</mat-icon>{{ (edits.hasRange() ? 'transport.modeLoop' : 'transport.modeLoopNoRange') | t }}
+        </button>
+        @for (track of routes.tracks(); track track.id) {
+          <button mat-menu-item [class.mode-on]="routes.mode() === track.id" [disabled]="!routes.plan(track.id)" (click)="routes.mode.set(track.id)">
+            <mat-icon>route</mat-icon>{{ track.name }}
+          </button>
+        }
+      </mat-menu>
       <button mat-icon-button [disabled]="recorder.busy()" (click)="edits.previousMarker()" [matTooltip]="'transport.previousMarker' | t">
         <mat-icon>skip_previous</mat-icon>
       </button>
@@ -267,6 +281,17 @@
       </button>
       <!-- lengths in small, the playhead in large: it is what is read while playing -->
       <div class="lengths">
+        @if (routeStatus(); as route) {
+          <!-- the clock tells the point of the montage: here where it is along the setlist -->
+          <span class="length" [matTooltip]="'route.passTooltip' | t">
+            <span class="length-label">{{ 'route.pass' | t }}</span>
+            <span class="length-value">{{ route.pass }}</span>
+          </span>
+          <span class="length" [matTooltip]="'route.timeTooltip' | t">
+            <span class="length-label">{{ 'route.time' | t }}</span>
+            <span class="length-value">{{ route.time }} / {{ route.length }}</span>
+          </span>
+        } @else {
         @let heard = audible();
         <span
           class="length audible"
@@ -284,6 +309,7 @@
           <span class="length-label">{{ 'length.effective' | t }}</span>
           <span class="length-value">{{ length() }}</span>
         </span>
+        }
       </div>
       <span class="clock">{{ clock() }}</span>
     </div>

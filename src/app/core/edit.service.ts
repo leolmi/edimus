@@ -27,6 +27,8 @@ import { EffectPreset, EffectType, EffectValue, addEffect, applyPreset, moveEffe
 import { INSTRUMENT_KITS } from './instruments/kit';
 import { Clip, Montage, TrackClip, TrackInput, audioClips, beatUnit, clipRate, isAudioClip, isChartClip, isMidiClip, toSource, toTimeline } from './montage/montage.model';
 import { nextAnchorShift } from './timeline/edge-snap';
+import { toMontageTime } from './montage/route';
+import { RouteService } from './route.service';
 import { MontageService } from './montage/montage.service';
 import { TimelineService, TrackPanelTab } from './timeline/timeline.service';
 import { I18nService } from './i18n/i18n.service';
@@ -53,6 +55,7 @@ export class EditService {
   private readonly tempos = inject(TempoService);
   private readonly library = inject(AudioLibraryService);
   private readonly i18n = inject(I18nService);
+  private readonly routes = inject(RouteService);
   private readonly shell = inject(ShellPort);
   private readonly barFiles = inject(BarFileService);
 
@@ -689,9 +692,16 @@ export class EditService {
   /**
    * Back: the playhead to the nearest marker on its left (the edges of the selected range count as
    * markers), or to the start when there is none. While playing, a marker just passed is skipped
-   * (pressing again goes further back, as on players).
+   * (pressing again goes further back, as on players). Along a setlist the stops are the starts of its sections.
    */
   previousMarker(): void {
+    const plan = this.routes.active();
+    if (plan) {
+      // along a setlist: back to the stop before, of the same pass or of the one before it
+      const now = (this.playback.routeTime() ?? 0) - (this.playback.playing() ? PASSED_MARKER : 0.001);
+      const at = Math.max(0, ...plan.steps.map((s) => s.at).filter((t) => t < now));
+      return this.playback.seek(toMontageTime(plan, at), at);
+    }
     const position = this.playback.position();
     const before = position - (this.playback.playing() ? PASSED_MARKER : 0.001);
     const range = this.timeline.range();

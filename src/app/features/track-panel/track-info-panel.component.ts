@@ -13,10 +13,12 @@ import { INSTRUMENT_KITS } from '../../core/instruments/kit';
 import { I18nService } from '../../core/i18n/i18n.service';
 import type { TranslationKey } from '../../core/i18n/it';
 import { TranslatePipe } from '../../core/i18n/translate.pipe';
-import { Track, audioClips, isChartTrack, isMidiTrack } from '../../core/montage/montage.model';
+import { Track, audioClips, isChartTrack, isMidiTrack, isRouteTrack } from '../../core/montage/montage.model';
 import { MontageService } from '../../core/montage/montage.service';
+import { RouteService } from '../../core/route.service';
 import { SettingsService } from '../../core/settings.service';
 import { TimelineService } from '../../core/timeline/timeline.service';
+import { RouteDialogService } from '../route/route-dialog.service';
 import { FieldComponent } from '../../shared/controls/field.component';
 
 /** Lowest level shown by the input meter (dB). */
@@ -50,6 +52,7 @@ const DEFAULT_CHANNELS = '';
 
       @let midi = isMidiTrack(track);
       @let chart = isChartTrack(track);
+      @let route = isRouteTrack(track);
       @if (kits(); as kits) {
         <app-field class="wide">
           <span fieldLabel>{{ 'trackInfo.instrument' | t }}</span>
@@ -60,8 +63,8 @@ const DEFAULT_CHANNELS = '';
           </mat-select>
         </app-field>
       }
-      <!-- a MIDI track plays an instrument, the structure is written: nothing to record -->
-      @if (recorder.available && !midi && !chart) {
+      <!-- a MIDI track plays an instrument, the structure and the setlists are written: nothing to record -->
+      @if (recorder.available && !midi && !chart && !route) {
         <h3>{{ 'input.title' | t }}</h3>
         <app-field class="wide">
           <span fieldLabel>{{ 'trackInput.device' | t }}</span>
@@ -137,9 +140,16 @@ const DEFAULT_CHANNELS = '';
 
       <h3>{{ 'trackInfo.contents' | t }}</h3>
       <table class="facts">
-        <tr><td>{{ (chart ? 'chart.sectionsLabel' : 'trackInfo.clips') | t }}</td><td>{{ track.clips.length }}</td></tr>
-        <tr><td>{{ 'trackInfo.length' | t }}</td><td>{{ extent() }}</td></tr>
-        @if (!chart) {
+        @if (route) {
+          @let plan = routes.plan(track.id);
+          <tr><td>{{ 'route.passes' | t }}</td><td>{{ plan?.rows ?? '—' }}</td></tr>
+          <tr><td>{{ 'chart.sectionsLabel' | t }}</td><td>{{ plan?.steps?.length ?? '—' }}</td></tr>
+          <tr><td>{{ 'route.length' | t }}</td><td>{{ plan ? formatDuration(plan.duration) : '—' }}</td></tr>
+        } @else {
+          <tr><td>{{ (chart ? 'chart.sectionsLabel' : 'trackInfo.clips') | t }}</td><td>{{ track.clips.length }}</td></tr>
+          <tr><td>{{ 'trackInfo.length' | t }}</td><td>{{ extent() }}</td></tr>
+        }
+        @if (!chart && !route) {
           <tr><td>{{ 'trackInfo.state' | t }}</td><td>{{ stateLabel(track) | t }}</td></tr>
           @if (!midi) {
             <tr><td>{{ 'trackInfo.envelope' | t }}</td><td>{{ envelopePoints(track) || '—' }}</td></tr>
@@ -147,7 +157,13 @@ const DEFAULT_CHANNELS = '';
           <tr><td>{{ 'fx.title' | t }}</td><td>{{ track.effects?.length || '—' }}</td></tr>
         }
       </table>
-      @if (!midi && !chart) {
+      @if (route) {
+        <button mat-stroked-button class="files" [disabled]="locked" (click)="routeDialogs.edit(track.id)">
+          <mat-icon>edit</mat-icon>
+          {{ 'route.edit' | t }}
+        </button>
+      }
+      @if (!midi && !chart && !route) {
         <button mat-stroked-button class="files" [disabled]="!track.clips.length" (click)="edits.showTrackFiles(track.id)">
           <mat-icon>audio_file</mat-icon>
           {{ 'trackFiles.open' | t }}
@@ -438,6 +454,10 @@ export class TrackInfoPanelComponent {
 
   protected readonly isMidiTrack = isMidiTrack;
   protected readonly isChartTrack = isChartTrack;
+  protected readonly isRouteTrack = isRouteTrack;
+  protected readonly formatDuration = formatDuration;
+  protected readonly routes = inject(RouteService);
+  protected readonly routeDialogs = inject(RouteDialogService);
 
   protected envelopePoints(track: Track): number {
     return audioClips(track).reduce((n, c) => n + (c.envelope?.length ?? 0), 0);

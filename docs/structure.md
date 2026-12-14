@@ -10,7 +10,7 @@ in `core/montage/chart-text.ts`, `core/chart.service.ts` (sezioni nuove e grigli
 
 ## Modello
 
-Traccia con `kind: 'chart'` (`isChartTrack`): una sola per montaggio, sempre la prima, senza volume,
+Traccia con `kind: 'chart'` (`isChartTrack`): una sola per montaggio (nasce come prima, poi si sposta come le altre), senza volume,
 pan, effetti, mute, solo né ingresso. Le sue clip sono `ChartClip`, una per sezione:
 
 | Campo | Significato |
@@ -85,3 +85,56 @@ non si applica finché non sono corretti. Una sigla non riconosciuta (`isKnownCh
 Spostare, dividere, duplicare, bloccare ed eliminare: gli strumenti delle clip. Di `set_track` vale solo
 `name`. Collaudo: `npm run mcp:test:chart -- --instance <id>` (apre un montaggio nuovo e **scarta** quello
 aperto in quell'istanza; `--instance web` per la versione web collegata).
+
+## Scalette
+
+Una **scaletta** dice in che ordine suonare le sezioni, così ogni parte si scrive una volta sola. È una traccia
+con `kind: 'route'` (`isRouteTrack`), senza clip né suono suo, in numero libero; `route` è l'elenco degli `id` delle
+sezioni da suonare. Una sezione che non c'è più viene saltata.
+
+Codice: `core/montage/route.ts` (funzioni pure), `core/route.service.ts` (modo di ascolto, scalette distese nel
+tempo), `features/route/` (binario e dialogo del percorso).
+
+### Percorso nel tempo
+
+`planRoute` distende il percorso in **passi** (una sezione suonata) e **tratti** (`RouteSpan`: pezzi di montaggio suonati
+senza salti), con il tempo del percorso (`at`) e il **giro** (`row`): un giro nuovo comincia ogni volta che si torna
+indietro, un salto in avanti resta sullo stesso.
+
+- Due sezioni consecutive nel montaggio si suonano di seguito come nel montaggio, spazio tra loro compreso;
+  prima di un salto vale la fine della sezione.
+- Quello che precede la prima sezione (il quattro) suona una volta, all'inizio; quello che segue l'ultima
+  suona se il percorso finisce con lei.
+
+`unroll` ne fa un montaggio lineare virtuale, mai salvato né modificato, che passa dallo stesso mix di ogni altro
+(`MixService.schedule` e `render` con `montage`): ascolto ed export coincidono e ai salti piatti, eco e riverberi
+finiscono sopra quello che segue. Una clip MIDI attraversata da un salto tiene tutte le note e ha `played`, i battiti
+da suonare (così humanize e campioni alternati non cambiano; un salto a meno di 0,1 battiti dal battito vale il
+battito); una nota tenuta finisce al salto. Una clip audio è tagliata con una dissolvenza di 10 ms.
+
+### Testo
+
+`parseRoute` / `routeText`: `AAPB | AAPBC | AAPB`. Valgono i nomi delle sezioni (maiuscole indifferenti) o le iniziali,
+quando bastano a distinguerli, anche attaccati. Un nome ripetuto prende le sue sezioni in ordine di tempo dopo
+quella scritta prima, poi ricomincia dalla prima; `A2` è la seconda A, `#3` la terza sezione. `|` o l'a capo
+ricominciano il giro.
+
+### Interfaccia
+
+- **Nuova**: `+` sotto le tracce > *Scaletta*: ogni sezione una volta, ed è subito il modo di ascolto.
+- **Binario** (`RouteLaneComponent`): una linea per giro allineata alla timeline, fermate all'inizio delle sezioni,
+  ritorni e salti tratteggiati (accesi da un secondo prima a uno dopo il salto), tratto percorso colorato. L'altezza
+  della traccia segue i giri (`routeLaneHeight`). Clic su una fermata o sulla linea: si parte da lì, in quel giro,
+  che diventa anche il punto iniziale. Il cerchio in fondo si trascina sulla sezione che segue (o clic: elenco);
+  clic destro su una fermata: ripeti, aggiungi dopo, togli. Doppio clic altrove o matita: il percorso come testo.
+- **Modo di ascolto** (`RouteService.mode`, menu nel trasporto): normale, intervallo ripetuto o una scaletta; non è
+  nel file e un altro montaggio riparte da *normale*. `PlaybackService.position` resta il punto del montaggio;
+  `routeTime` è il punto del percorso. Spostando il playhead si resta nel giro in cui si è, se passa di lì,
+  altrimenti nel primo che ci passa; da un punto fuori dal percorso l'ascolto parte dall'inizio.
+- **Export**: il dialogo propone la scaletta in ascolto (`ExportOptions.route`). La base di una registrazione resta
+  il montaggio com'è.
+
+### Strumenti MCP
+
+`set_route` crea o cambia una scaletta (testo del percorso, nome); `play` con `mode` (e `pass`) e `export` con `route` la
+seguono; `get_state` dà giri, durata e passi. `set_chart` con `replace` riporta le scalette sulle sezioni con lo stesso nome.

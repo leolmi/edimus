@@ -97,7 +97,8 @@ degli effetti (colore e sigla per tipo, `effectColor`; un clic apre il pannello)
 | traccia MIDI, punto vuoto | doppio clic | nuova clip MIDI di 4 battute lì, aperta nell'editor delle note |
 | struttura, punto vuoto | doppio clic | nuova sezione lì, aperta nell'editor degli accordi |
 | sezione della struttura | trascina | da battuta a battuta, anche senza griglia visibile e oltre la fine delle altre clip (`ChartService.snapStart`); Alt libero |
-| `+` sotto le tracce | clic | menu: traccia audio vuota o batteria (traccia MIDI con una clip di 4 battute), struttura del pezzo |
+| `+` sotto le tracce | clic | menu: traccia audio vuota o batteria (traccia MIDI con una clip di 4 battute), struttura del pezzo, scaletta |
+| nome di una traccia | trascina | sposta la traccia tra le altre (CDK drag & drop, `moveTrack`: un passo di annulla; non a montaggio bloccato); il clic apre il pannello |
 | modalità inviluppo | clic / trascina su una clip | aggiunge un punto all'inviluppo della clip più in alto sotto il puntatore e lo sposta; su un punto lo sposta. Il punto resta dentro la clip e si aggancia (10 px) ai bordi di tutte le clip e ai punti degli inviluppi delle altre clip, in verticale a 0 dB (6 px); Alt per lo spostamento libero |
 | modalità inviluppo | trascina maniglia | piega il segmento (doppio clic: lo raddrizza) |
 | modalità inviluppo | clic destro su un punto | lo elimina |
@@ -222,15 +223,19 @@ L'intervallo di tempo (`range`) è indipendente dalla selezione delle clip; la d
 incrociata usa le clip selezionate se sono almeno due, la fascia altrimenti.
 
 Trasporto (barra di stato, a destra): centra la vista sul playhead (`TimelineService.centerOn`,
-che vicino agli estremi si ferma all'inizio o alla fine), loop, stop, play/pausa, tempo
+che vicino agli estremi si ferma all'inizio o alla fine), modo di ascolto, stop, play/pausa, tempo
 corrente/durata.
 
-**Loop** (`PlaybackService.loop`, attivo solo con un intervallo selezionato): la riproduzione
+**Modo di ascolto** (`RouteService.mode`, menu): normale, loop o una delle scalette
+([structure.md](structure.md)); con una scaletta al posto delle durate si leggono il giro e il tempo del
+percorso, e *marker precedente* va alla fermata precedente.
+
+**Loop** (ha effetto solo con un intervallo selezionato): la riproduzione
 ripete l'intervallo. Se il playhead è prima dell'intervallo o dentro, parte da lì e al primo giro
 arriva alla fine, poi resta nel loop (così si può ascoltare la rincorsa); se è oltre la fine, parte
 dall'inizio dell'intervallo. Ogni giro è un mix schedulato fino alla fine
 dell'intervallo (`MixService.schedule(…, until)`), con il giro successivo già accodato per
-non avere pause; cambiare loop o intervallo durante l'ascolto rischedula. Per ripetere esattamente
+non avere pause; cambiare modo o intervallo durante l'ascolto rischedula. Per ripetere esattamente
 una clip, il suo menu ha *Seleziona l'intervallo della clip* (`EditService.selectClipRange`):
 intervallo dall'inizio alla fine della clip o delle clip selezionate, playhead al suo inizio;
 funziona anche a montaggio bloccato.

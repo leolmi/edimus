@@ -91,7 +91,8 @@ comandi della sezione [Sviluppo](#sviluppo) e ottenere lo stesso programma.
   intervallo su tutte le tracce, mute e solo per traccia; menu contestuale della clip (clic destro).
 - Lucchetto contro le modifiche accidentali: il montaggio si ascolta ma non si modifica.
 - Marker con nome sul righello (clic destro), per ritrovare e riascoltare i passaggi.
-- Altezza delle tracce regolabile trascinando il bordo inferiore dell'intestazione.
+- Altezza delle tracce regolabile trascinando il bordo inferiore dell'intestazione; ordine delle tracce
+  trascinandole per il nome.
 - Pan e misuratore di picco (stereo) per traccia; nome del file sulla clip, con i dettagli in un tooltip.
 - Aggancio alla griglia delle battute, ai bordi e ai punti d'inviluppo delle altre clip;
   spostamento fine da tastiera.
@@ -100,6 +101,8 @@ comandi della sezione [Sviluppo](#sviluppo) e ottenere lo stesso programma.
 **Ascolto**
 - Play, loop di un intervallo, cursore che resta al centro durante l'ascolto, scelta
   dell'uscita audio.
+- **Scalette**: ogni parte si scrive una volta e la scaletta dice in che ordine suonare le sezioni
+  (`AAPB | AAPBC | AAPB`), disegnata come un binario; ascolto ed export la seguono.
 - **Registrazione dall'ingresso** (microfono, scheda audio; solo app desktop) su una traccia, dal
   cursore, con il montaggio come base e la latenza misurata per allineare la ripresa; ogni traccia
   può avere il suo ingresso, con la scelta dei canali sulle schede che ne hanno più di uno.

@@ -5,7 +5,7 @@ import { sanitizeEffects } from '../effects/effects';
 import { fileFingerprint } from './fingerprint';
 import { sanitizeChartClip } from './chart';
 import { sanitizeMidiClip } from './midi';
-import { INSTRUMENT_TYPES, ChartClip, InstrumentType, MONTAGE_VERSION, MidiClip, Montage, Track, audioClips, dirName, fileName, isBundleFile, isChartTrack, toSource } from './montage.model';
+import { INSTRUMENT_TYPES, ChartClip, InstrumentType, MONTAGE_VERSION, MidiClip, Montage, Track, audioClips, dirName, fileName, isBundleFile, isChartTrack, isRouteTrack, toSource } from './montage.model';
 import { INSTRUMENT_KITS, defaultInstrument } from '../instruments/kit';
 
 /** Track of a version 1 montage: one volume envelope over the timeline. */
@@ -38,7 +38,8 @@ function parseMontage(text: string, path: string): Montage {
   if (!Array.isArray(montage.tracks) || !Array.isArray(montage.sources)) throw new Error(`Unsupported montage format: ${path}`);
   if (montage.version === 1) montage = upgradeV1(montage);
   // 2 → 3 only adds the effects, 3 → 4 the markers, 4 → 5 the track inputs, 5 → 6 the MIDI tracks, 6 → 7 the structure,
-  // 7 → 8 the piano and its pedal, 8 → 9 the trumpet (the versions before would play them with the drums): nothing to convert
+  // 7 → 8 the piano and its pedal, 8 → 9 the trumpet (the versions before would play them with the drums),
+  // 9 → 10 the setlists: nothing to convert
   if (montage.version >= 2 && montage.version < MONTAGE_VERSION) montage = { ...montage, version: MONTAGE_VERSION };
   if (montage.version !== MONTAGE_VERSION) throw new Error(`Unsupported montage format: ${path}`);
   return withValidTitle(withValidMarkers(withValidChart(withValidEffects(withValidMidi(montage)))));
@@ -70,6 +71,11 @@ function withValidMidi(montage: Montage): Montage {
     tracks: montage.tracks.map((track): Track => {
       // see withValidChart
       if (isChartTrack(track)) return track;
+      // nothing about sound; a section no longer there is left out by whoever reads the route
+      if (isRouteTrack(track)) {
+        const route = Array.isArray(track.route) ? track.route.filter((id) => typeof id === 'string') : [];
+        return { id: track.id, name: track.name, kind: 'route', route, clips: [] };
+      }
       if (track.kind !== 'midi') {
         const rest = { ...track, clips: audioClips(track) };
         delete rest.kind;
@@ -84,13 +90,13 @@ function withValidMidi(montage: Montage): Montage {
   };
 }
 
-/** One structure track at most, the first of the tracks, with valid sections only and nothing about sound. */
+/** One structure track at most (where the first one is), with valid sections only and nothing about sound. */
 function withValidChart(montage: Montage): Montage {
   const charts = montage.tracks.filter(isChartTrack);
   if (!charts.length) return montage;
   const clips = charts.flatMap((t) => t.clips.map(sanitizeChartClip)).filter((c): c is ChartClip => c !== null);
   const chart: Track = { id: charts[0].id, name: charts[0].name, kind: 'chart', clips };
-  return { ...montage, tracks: [chart, ...montage.tracks.filter((t) => !isChartTrack(t))] };
+  return { ...montage, tracks: montage.tracks.flatMap((t) => (t === charts[0] ? [chart] : isChartTrack(t) ? [] : [t])) };
 }
 
 /** The effects of the tracks checked against their descriptors (unknown types dropped, values in range). */

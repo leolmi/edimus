@@ -90,6 +90,11 @@
   background: var(--mat-sys-tertiary-container);
 }
 
+/* the play mode in use, in its menu */
+.mode-on {
+  background: var(--mat-sys-secondary-container);
+}
+
 .volume {
   flex: none;
 

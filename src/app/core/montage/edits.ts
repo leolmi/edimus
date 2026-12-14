@@ -274,6 +274,16 @@ export function removeClips(montage: Montage, clipIds: ReadonlySet<string>): Mon
   return mapClips(montage, (clip) => (clipIds.has(clip.id) ? [] : [clip]));
 }
 
+/** Moves a track to the place of another one (the ones in between shift). */
+export function moveTrack(montage: Montage, trackId: string, index: number): Montage {
+  const from = montage.tracks.findIndex((t) => t.id === trackId);
+  const to = Math.min(montage.tracks.length - 1, Math.max(0, index));
+  if (from < 0 || from === to) return montage;
+  const tracks = [...montage.tracks];
+  tracks.splice(to, 0, ...tracks.splice(from, 1));
+  return { ...montage, tracks };
+}
+
 /** Locks a clip against edits, or unlocks it. */
 export function withClipLocked(montage: Montage, clipId: string, locked: boolean): Montage {
   return mapClips(montage, (clip) => (clip.id !== clipId || !!clip.locked === locked ? [clip] : [{ ...clip, locked: locked || undefined }]));

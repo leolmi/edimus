@@ -46,6 +46,8 @@ interface ScheduledTrack {
   volume: GainNode;
   pan: Balance;
   effects: EffectChain;
+  /** Tempo its echoes follow. */
+  bpm: number;
 }
 
 /** Gains of the two sides for a pan: the side the track moves away from is lowered (-3 dB at half way), the other stays. */
@@ -186,7 +188,7 @@ export function differsOnlyLive(a: Montage, b: Montage): boolean {
   if (a.sources !== b.sources || a.channels !== b.channels || a.tracks.length !== b.tracks.length) return false;
   return a.tracks.every((t, i) => {
     const u = b.tracks[i];
-    return t.id === u.id && t.clips === u.clips && t.instrument === u.instrument && !!t.muted === !!u.muted && !!t.solo === !!u.solo && sameChain(t.effects, u.effects);
+    return t.id === u.id && t.clips === u.clips && t.instrument === u.instrument && !!t.muted === !!u.muted && !!t.solo === !!u.solo && t.route === u.route && sameChain(t.effects, u.effects);
   });
 }
 
@@ -208,7 +210,8 @@ export class MixService {
   /**
    * Schedules the montage from montage time `from` (up to `until`, default the end), played at
    * context time `when`. `tap` gives, per track, a node that also receives its output (the
-   * level meters of the playback).
+   * level meters of the playback). `montage`: the one to play instead of the current one (unrolled along a setlist);
+   * its times are the ones of `from` and `until`.
    */
   schedule(
     ctx: BaseAudioContext,
@@ -217,9 +220,10 @@ export class MixService {
     when: number,
     until = Infinity,
     tap?: (trackId: string) => AudioNode | undefined,
+    montage = this.montages.montage(),
   ): ScheduledMix {
     const mix: ScheduledMix = { sources: [], gains: [], tracks: new Map(), midi: [], from, when, until, context: ctx };
-    for (const track of audibleTracks(this.montages.montage())) {
+    for (const track of audibleTracks(montage)) {
       const pan = new Balance(ctx, trackPan(track));
       pan.output.connect(destination);
       const meter = tap?.(track.id);
@@ -228,9 +232,10 @@ export class MixService {
       volume.connect(pan.input);
       volume.gain.value = trackVolume(track);
       mix.gains.push(volume);
-      const effects = new EffectChain(ctx, track.effects ?? [], this.trackBpm(track));
+      const bpm = this.trackBpm(track);
+      const effects = new EffectChain(ctx, track.effects ?? [], bpm);
       effects.output.connect(volume);
-      mix.tracks.set(track.id, { volume, pan, effects });
+      mix.tracks.set(track.id, { volume, pan, effects, bpm });
       const input = effects.input;
       if (isMidiTrack(track)) {
         const kit = track.instrument && this.instruments.ready(track.instrument.kit);
@@ -314,7 +319,7 @@ export class MixService {
 
   /**
    * Renders the mix offline from montage time `from`, for `duration` seconds: the same sound as the playback, as
-   * a single buffer (export, base of a recording).
+   * a single buffer (export, base of a recording). `montage`: see `schedule`.
    */
   async render(
     from: number,
@@ -322,9 +327,10 @@ export class MixService {
     channels: number,
     sampleRate: number,
     onProgress?: (fraction: number) => void,
+    montage = this.montages.montage(),
   ): Promise<AudioBuffer> {
     const ctx = new OfflineAudioContext({ numberOfChannels: channels, length: Math.max(1, Math.ceil(duration * sampleRate)), sampleRate });
-    this.schedule(ctx, ctx.destination, from, 0);
+    this.schedule(ctx, ctx.destination, from, 0, Infinity, undefined, montage);
     const timer = onProgress && setInterval(() => onProgress(Math.min(1, ctx.currentTime / duration)), 200);
     return ctx.startRendering().finally(() => clearInterval(timer));
   }
@@ -336,19 +342,18 @@ export class MixService {
       if (!scheduled) continue;
       scheduled.volume.gain.setTargetAtTime(trackVolume(track), scheduled.volume.context.currentTime, 0.015);
       scheduled.pan.set(trackPan(track));
-      scheduled.effects.update(track.effects ?? [], this.trackBpm(track));
+      scheduled.effects.update(track.effects ?? [], scheduled.bpm);
     }
   }
 
   /**
    * Seconds the audible tracks keep sounding after the end of the montage: the effects, and the
-   * hits of the instruments struck near the end.
+   * hits of the instruments struck near the end. `montage`: the one played, with its `end` (see `schedule`).
    */
-  tail(): number {
-    const end = this.timeline.duration();
+  tail(montage = this.montages.montage(), end = this.timeline.duration()): number {
     return Math.max(
       0,
-      ...audibleTracks(this.montages.montage()).map((t) => effectsTail(t.effects, this.trackBpm(t)) + Math.max(0, this.midiEnd(t) - end)),
+      ...audibleTracks(montage).map((t) => effectsTail(t.effects, this.trackBpm(t)) + Math.max(0, this.midiEnd(t) - end)),
     );
   }
 

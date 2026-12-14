@@ -123,6 +123,23 @@
   height: 72px;
 }
 
+/* a track dragged to another place: the copy under the pointer, and the room it leaves */
+.track.cdk-drag-preview {
+  box-sizing: border-box;
+  box-shadow: var(--mat-sys-level3);
+  background: var(--mat-sys-surface);
+  opacity: 0.9;
+}
+
+.track.cdk-drag-placeholder {
+  opacity: 0.3;
+}
+
+.tracks.cdk-drop-list-dragging .track:not(.cdk-drag-placeholder),
+.track.cdk-drag-animating {
+  transition: transform 180ms cubic-bezier(0, 0, 0.2, 1);
+}
+
 /* loading of dropped files: over the lane, the header keeps its details */
 .lane-loader {
   position: absolute;
@@ -472,6 +489,18 @@
 
 .remove {
   margin-right: -6px;
+}
+
+/* a setlist: follow it, write it, and its route */
+.route-row {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+
+  .small {
+    flex: none;
+    margin-left: -4px;
+  }
 }
 
 /* square toggles, then the volume and pan knobs */

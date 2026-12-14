@@ -1,5 +1,7 @@
-import { Injectable, effect, inject, signal, untracked } from '@angular/core';
+import { Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
 import { MontageService } from '../montage/montage.service';
+import { RoutePlan, toMontageTime, toRouteTime } from '../montage/route';
+import { RouteService } from '../route.service';
 import { SettingsService } from '../settings.service';
 import { TimelineService } from '../timeline/timeline.service';
 import { AudioLibraryService } from './audio-library.service';
@@ -27,10 +29,24 @@ export class PlaybackService {
   private readonly mixer = inject(MixService);
   private readonly settings = inject(SettingsService);
   private readonly instruments = inject(InstrumentService);
+  private readonly routes = inject(RouteService);
 
   readonly playing = signal(false);
-  /** Playhead position (seconds). */
+  /** Playhead position (seconds of the montage, also while a setlist is followed: see `routeTime`). */
   readonly position = signal(0);
+  /** Time of the route last reached or asked: tells the passes of a section apart. */
+  private readonly routeAt = signal(0);
+  /**
+   * Position along the setlist followed: the playhead in the pass it is in (moved elsewhere, the first pass going
+   * through it). Null when no setlist is followed or it never plays that point.
+   */
+  readonly routeTime = computed<number | null>(() => {
+    const plan = this.routes.active();
+    if (!plan) return null;
+    const at = this.routeAt();
+    const position = this.position();
+    return at <= plan.duration && Math.abs(toMontageTime(plan, at) - position) < CUE_TOLERANCE ? at : toRouteTime(plan, position, at);
+  });
 
   private context?: AudioContext;
   private master?: GainNode;
@@ -39,14 +55,16 @@ export class PlaybackService {
   private busMeter?: Meter;
   /** Scheduled mixes: one, or the passes of the loop queued ahead. */
   private mixes: ScheduledMix[] = [];
-  /** Context time and montage time at the start of the playback. */
+  /** Context time and time played (of the montage, or of the route followed) at the start of the playback. */
   private startedAt = { context: 0, position: 0 };
   /** Loop of the running playback, with the context time of the last pass scheduled. */
   private looping: { start: number; end: number; lastPassAt: number } | null = null;
-  /** Repeats the selected time range (when there is one). */
-  readonly loop = signal(false);
+  /** Setlist followed by the running playback, as it was scheduled. */
+  private following: RoutePlan | null = null;
   /** Start point fixed by a click on the ruler: every stop goes back there (see stop). */
   readonly cue = signal<number | null>(null);
+  /** Pass of the setlist the start point is in (a time of the route). */
+  private cueAt = 0;
   private frame = 0;
   private pumpTimer?: ReturnType<typeof setInterval>;
 
@@ -65,16 +83,16 @@ export class PlaybackService {
         if (montage !== before && differsOnlyLive(before, montage)) {
           for (const mix of this.mixes) this.mixer.update(mix, montage);
         } else {
-          this.play(this.currentPosition());
+          this.resume();
         }
       });
     });
-    // loop switched or range changed while playing: reschedule
+    // play mode or range changed while playing: reschedule
     effect(() => {
-      this.loop();
+      this.routes.mode();
       this.timeline.range();
       untracked(() => {
-        if (this.playing()) this.play(this.currentPosition());
+        if (this.playing()) this.resume();
       });
     });
     // output device chosen in the settings
@@ -109,11 +127,17 @@ export class PlaybackService {
   /**
    * Starts playing from `from` (default: the playhead; from the start when it is at the end).
    * In loop, a playhead before the range plays up to it and then repeats it; past its end, it starts from the range start.
+   * Along a setlist it starts in the pass of `routeAt` (a time of the route, default: the one of the playhead); from the
+   * beginning of the route when the route never plays that point.
    */
-  play(from = this.position()): void {
+  play(from = this.position(), routeAt = this.routeTime() ?? this.routeAt()): void {
     const duration = this.timeline.duration();
     if (duration <= 0) return;
-    if (from >= duration) from = 0;
+    const plan = this.routes.active();
+    if (plan) {
+      from = Math.abs(toMontageTime(plan, routeAt) - from) < CUE_TOLERANCE ? routeAt : (toRouteTime(plan, from, routeAt) ?? 0);
+      if (from >= plan.duration - CUE_TOLERANCE) from = 0;
+    } else if (from >= duration) from = 0;
     this.stopNodes();
     const ctx = this.audioContext();
     void ctx.resume();
@@ -128,12 +152,14 @@ export class PlaybackService {
         this.mixer.schedule(ctx, this.bus!, range.start, next, range.end, this.tap),
       ];
       this.looping = { ...range, lastPassAt: next };
+    } else if (plan) {
+      this.mixes = [this.mixer.schedule(ctx, this.bus!, from, when, Infinity, this.tap, this.routes.played(plan).montage)];
     } else {
       this.mixes = [this.mixer.schedule(ctx, this.bus!, from, when, Infinity, this.tap)];
-      this.looping = null;
     }
+    this.following = plan;
     this.startedAt = { context: when, position: from };
-    this.position.set(from);
+    this.moveTo(from);
     this.playing.set(true);
     clearInterval(this.pumpTimer);
     this.pumpTimer = setInterval(() => {
@@ -146,8 +172,23 @@ export class PlaybackService {
 
   pause(): void {
     if (!this.playing()) return;
-    this.position.set(this.currentPosition());
+    this.moveTo(this.currentTime());
     this.halt();
+  }
+
+  /** Schedules the playback again from where it is (after an edit, or in another mode). */
+  private resume(): void {
+    const now = this.currentTime();
+    const plan = this.following;
+    if (plan) this.play(toMontageTime(plan, now), now);
+    else this.play(now);
+  }
+
+  /** Puts the playhead at a time of what is being played: the montage, or the route followed. */
+  private moveTo(time: number): void {
+    const plan = this.following;
+    if (plan) this.routeAt.set(time);
+    this.position.set(plan ? toMontageTime(plan, time) : time);
   }
 
   /**
@@ -159,25 +200,29 @@ export class PlaybackService {
     const cue = this.cue();
     if (cue !== null && Math.abs(this.position() - cue) > CUE_TOLERANCE) {
       this.position.set(cue);
+      this.routeAt.set(this.cueAt);
     } else {
       this.cue.set(null);
       this.position.set(0);
+      this.routeAt.set(0);
     }
   }
 
-  /** Fixes the start point the stops go back to. */
-  setCue(time: number): void {
+  /** Fixes the start point the stops go back to (`routeAt`: in which pass of the setlist). */
+  setCue(time: number, routeAt = this.routeAt()): void {
     this.cue.set(Math.max(0, time));
+    this.cueAt = routeAt;
   }
 
   /**
    * Moves the playhead, also past the end of the montage (where a recording can start); playback, if running,
-   * continues from there.
+   * continues from there. `routeAt`: in which pass of the setlist (default: the one it is in, when it goes through there).
    */
-  seek(time: number): void {
+  seek(time: number, routeAt = this.routeTime() ?? this.routeAt()): void {
     const position = Math.max(0, time);
-    if (this.playing()) this.play(position);
-    else this.position.set(position);
+    if (this.playing()) return this.play(position, routeAt);
+    this.routeAt.set(routeAt);
+    this.position.set(position);
   }
 
   /**
@@ -216,7 +261,7 @@ export class PlaybackService {
   /** Selected range the playback repeats, when the loop is on and the range is long enough. */
   private loopRange(): { start: number; end: number } | null {
     const range = this.timeline.range();
-    return this.loop() && range && range.end - range.start >= MIN_LOOP ? range : null;
+    return this.routes.mode() === 'loop' && range && range.end - range.start >= MIN_LOOP ? range : null;
   }
 
   private tick(): void {
@@ -231,19 +276,21 @@ export class PlaybackService {
       this.mixes.push(this.mixer.schedule(ctx, this.bus!, looping.start, next, looping.end, this.tap));
       looping.lastPassAt = next;
     }
-    const position = this.currentPosition();
-    if (!looping && position >= this.timeline.duration()) {
+    const time = this.currentTime();
+    const end = this.following?.duration ?? this.timeline.duration();
+    if (!looping && time >= end) {
+      this.moveTo(end);
       this.halt();
-      this.position.set(this.timeline.duration());
       return;
     }
-    this.position.set(position);
+    this.moveTo(time);
     this.frame = requestAnimationFrame(() => this.tick());
   }
 
-  private currentPosition(): number {
+  /** Time being heard: of the montage, or of the route followed. */
+  private currentTime(): number {
     const ctx = this.context;
-    if (!ctx) return this.position();
+    if (!ctx) return this.startedAt.position;
     const elapsed = Math.max(0, ctx.currentTime - this.startedAt.context);
     const looping = this.looping;
     if (!looping) return this.startedAt.position + elapsed;
@@ -291,6 +338,7 @@ export class PlaybackService {
     for (const mix of this.mixes) releaseMix(mix);
     this.mixes = [];
     this.looping = null;
+    this.following = null;
   }
 
   private audioContext(): AudioContext {
