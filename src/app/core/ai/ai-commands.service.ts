@@ -50,15 +50,18 @@ import { DEFAULT_DRUM_KIT, DrumKit, INSTRUMENT_KITS, kitNotes, noteName } from '
 import {
   GRID_LEGEND,
   GRID_RESOLUTIONS,
+  PIANO_LEGEND,
   PITCHED_LEGEND,
   Pattern,
   applyPattern,
   formatPattern,
   notesIn,
   parsePattern,
+  pedalIn,
   repeatPattern,
   rowNote,
   toEvent,
+  toPedalEvent,
 } from '../instruments/drum-grid';
 import { MAX_MIDI_BPM, MIN_MIDI_BPM, sanitizeMidiClip, withMidiClip } from '../montage/midi';
 import { addChartClips, chartBarTime, chartBeatTime, chartClips, chartOverlaps, chartTrack, newChartClip, retimeChart, withChartGrid } from '../montage/chart';
@@ -423,7 +426,7 @@ export class AiCommandsService {
     list_instruments: async () => {
       const infos = async (type: InstrumentType) => (await Promise.all(INSTRUMENT_KITS[type].map((id) => this.instruments.info(id)))).map((kit) => this.kitInfo(kit));
       const [drums, bass, piano] = await Promise.all(INSTRUMENT_TYPES.map(infos));
-      return { drums, bass, piano, grid: { drums: GRID_LEGEND, bass: PITCHED_LEGEND, piano: PITCHED_LEGEND, resolutions: GRID_RESOLUTIONS } };
+      return { drums, bass, piano, grid: { drums: GRID_LEGEND, bass: PITCHED_LEGEND, piano: PIANO_LEGEND, resolutions: GRID_RESOLUTIONS } };
     },
     add_midi_track: async (p) => {
       const type = (p['instrument'] ?? 'drums') as InstrumentType;
@@ -481,7 +484,7 @@ export class AiCommandsService {
       const to = Math.min(clip.bars, Math.round(Number(p['toBar'] ?? clip.bars)));
       if (to <= from) throw new Error(`Bars ${from + 1}-${to} are outside the clip (bars 1-${clip.bars})`);
       if (p['format'] === 'events') {
-        return { clipId: clip.id, bpm: clip.bpm, beatsPerBar: clip.beatsPerBar, beatUnit: beatUnit(clip), bars: clip.bars, events: notesIn(clip, from, to).map((n) => toEvent(clip, kit, n)) };
+        return { clipId: clip.id, bpm: clip.bpm, beatsPerBar: clip.beatsPerBar, beatUnit: beatUnit(clip), bars: clip.bars, events: notesIn(clip, from, to).map((n) => toEvent(clip, kit, n)), ...(kit.polyphonic ? { pedal: pedalIn(clip, from, to).map((s) => toPedalEvent(clip, s)) } : {}) };
       }
       return formatPattern(clip, kit, from, to, p['resolution'] !== undefined ? Number(p['resolution']) : undefined);
     },
@@ -493,17 +496,18 @@ export class AiCommandsService {
       let pattern: Pattern;
       if (typeof p['pattern'] === 'string') {
         pattern = parsePattern(p['pattern'], kit, clip.beatsPerBar, Number(p['resolution'] ?? 16), firstBar, beatUnit(clip));
-      } else if (Array.isArray(p['events'])) {
+      } else if (Array.isArray(p['events']) || Array.isArray(p['pedal'])) {
         pattern = this.eventsPattern(clip, kit, p);
       } else {
-        throw new Error('Give pattern (grid text) or events');
+        throw new Error('Give pattern (grid text), events or pedal');
       }
       pattern = repeatPattern(pattern, clip.beatsPerBar, Math.max(1, Math.round(Number(p['repeat'] ?? 1))));
       this.replaceMidiClip(applyPattern(clip, pattern, mode));
       // the bars written, read back as a check
+      const covers = [...pattern.covers, ...pattern.pedalCovers];
       const written = this.midiClip(clip.id).clip;
-      const from = Math.floor(Math.min(...pattern.covers.map((c) => c.from)) / written.beatsPerBar + 1e-9);
-      const to = Math.min(written.bars, Math.ceil(Math.max(...pattern.covers.map((c) => c.to)) / written.beatsPerBar - 1e-9));
+      const from = Math.floor(Math.min(...covers.map((c) => c.from)) / written.beatsPerBar + 1e-9);
+      const to = Math.min(written.bars, Math.ceil(Math.max(...covers.map((c) => c.to)) / written.beatsPerBar - 1e-9));
       const state = this.clipState(clip.id);
       const grown = written.bars > clip.bars ? ` (grown from ${clip.bars})` : '';
       const summary = `# clip ${clip.id}: ${written.bars} bars${grown}, ${state.start}-${state.end} s, ${written.notes.length} notes`;
@@ -1040,6 +1044,7 @@ export class AiCommandsService {
       beatUnit: beatUnit(clip),
       bars: clip.bars,
       notes: clip.notes.length,
+      ...(clip.pedal ? { pedalPresses: clip.pedal.length } : {}),
       ...(clip.swing ? { swing: clip.swing } : {}),
       ...(clip.humanize ? { humanize: clip.humanize } : {}),
       locked: !!clip.locked,
@@ -1217,31 +1222,48 @@ export class AiCommandsService {
    */
   private eventsPattern(clip: MidiClip, kit: DrumKit, p: Params): Pattern {
     const perBar = clip.beatsPerBar;
-    const notes = (p['events'] as Params[]).map((e) => {
+    const events = p['events'] as Params[] | undefined;
+    const presses = p['pedal'] as Params[] | undefined;
+    if (presses && !kit.polyphonic) throw new Error(`${kit.name} has no pedal: only the piano has one`);
+    const place = (e: Params) => {
       const bar = Number(e['bar']);
       const beat = Number(e['beat'] ?? 1);
       if (!(bar >= 1) || !(beat >= 1 && beat < perBar + 1)) {
         throw new Error(`Event at bar ${e['bar']} beat ${e['beat']}: bars from 1, beats from 1 to less than ${perBar + 1}`);
       }
+      return (bar - 1) * perBar + beat - 1;
+    };
+    const notes = (events ?? []).map((e) => {
+      const beat = place(e);
       const piece = e['note'] ?? e['name'];
       const note = typeof piece === 'number' ? Math.round(Math.min(127, Math.max(0, piece))) : rowNote(kit, String(piece));
       const vel = Math.round(Math.min(127, Math.max(1, Number(e['vel'] ?? 96) || 96)));
       const len = Number(e['len']);
       // a note of a pitched instrument without len lasts a beat
-      return { beat: (bar - 1) * perBar + beat - 1, note, vel, ...(len > 0 ? { len } : kit.pitched ? { len: 1 } : {}) };
+      return { beat, note, vel, ...(len > 0 ? { len } : kit.pitched ? { len: 1 } : {}) };
     });
-    if (!notes.length && (p['fromBar'] === undefined || p['toBar'] === undefined)) {
-      throw new Error('With no events give fromBar and toBar (with mode overwrite: the bars to clear)');
+    const pedal = (presses ?? []).map((e) => ({ beat: place(e), len: Math.max(0, Number(e['len'] ?? perBar)) }));
+    if (!((events && notes.length) || pedal.length) && (p['fromBar'] === undefined || p['toBar'] === undefined)) {
+      throw new Error('With no events (or presses of the pedal) give fromBar and toBar (with mode overwrite: the bars to clear)');
     }
-    const bars = notes.map((n) => Math.floor(n.beat / perBar + 1e-9));
-    const from = p['fromBar'] !== undefined ? Math.max(1, Math.round(Number(p['fromBar']))) - 1 : Math.min(...bars);
-    const to = p['toBar'] !== undefined ? Math.round(Number(p['toBar'])) : Math.max(...bars) + 1;
-    if (to <= from) throw new Error('toBar must not be before fromBar');
+    // the bars given, else the ones of the notes; for the pedal the ones it is down in
+    const covered = (spans: { beat: number; len: number }[]) => {
+      if (!spans.length && (p['fromBar'] === undefined || p['toBar'] === undefined)) return [];
+      const from = p['fromBar'] !== undefined ? Math.max(1, Math.round(Number(p['fromBar']))) - 1 : Math.min(...spans.map((s) => Math.floor(s.beat / perBar + 1e-9)));
+      const to = p['toBar'] !== undefined ? Math.round(Number(p['toBar'])) : Math.max(...spans.map((s) => Math.ceil((s.beat + s.len) / perBar - 1e-9)));
+      if (to <= from) throw new Error('toBar must not be before fromBar');
+      return [{ from: from * perBar, to: to * perBar }];
+    };
     // a pitched instrument: every note of those bars, as a row of the grid
     const pieces = new Set(kit.pitched ? kitNotes(kit) : notes.map((n) => n.note));
     // the hi-hat covers its open sound, as the hh row of the grid
     if (!kit.pitched && pieces.has(42)) pieces.add(46);
-    return { notes, covers: [{ notes: [...pieces], from: from * perBar, to: to * perBar }] };
+    return {
+      notes,
+      covers: events ? covered(notes.map((n) => ({ beat: n.beat, len: 1e-6 }))).map((c) => ({ notes: [...pieces], ...c })) : [],
+      pedal,
+      pedalCovers: presses ? covered(pedal) : [],
+    };
   }
 
   private track(id: string): Track {

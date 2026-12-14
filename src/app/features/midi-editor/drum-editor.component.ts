@@ -24,8 +24,9 @@ import { TranslatePipe } from '../../core/i18n/translate.pipe';
 import { autoResolution, gridResolutions, rowName, rowOrder } from '../../core/instruments/drum-grid';
 import { InstrumentService, KitState } from '../../core/instruments/instrument.service';
 import { DrumKit, kitNotes, kitPiece, noteName } from '../../core/instruments/kit';
-import { clipBeats, copyNotes, editNotes, noteKey, pasteNotes, setHit, withMidiClip } from '../../core/montage/midi';
-import { InstrumentType, MidiClip, MidiNote, Montage, Track, beatLength, beatUnit, isCompound, isMidiClip, isMidiTrack, meterLabel } from '../../core/montage/montage.model';
+import { clipBeats, copyNotes, editNotes, noteKey, pasteNotes, setHit, withMidiClip, withPedal } from '../../core/montage/midi';
+import { erasePedal, pedalAt, pressPedal } from '../../core/montage/pedal';
+import { InstrumentType, MidiClip, MidiNote, Montage, PedalSpan, Track, beatLength, beatUnit, isCompound, isMidiClip, isMidiTrack, meterLabel } from '../../core/montage/montage.model';
 import { EditService } from '../../core/edit.service';
 import { MontageService } from '../../core/montage/montage.service';
 import { TimelineService } from '../../core/timeline/timeline.service';
@@ -39,6 +40,10 @@ const HEADER_HEIGHT = 20;
 const ROW_HEIGHT = 22;
 /** Height of the rows of an instrument with many octaves (the piano): more of its notes in view. */
 const COMPACT_ROW_HEIGHT = 16;
+/** Height of the lane of the pedal of a piano, always in view under the rows. */
+const PEDAL_HEIGHT = 22;
+/** Row index of the pedal lane (see `rowAt`). */
+const PEDAL_ROW = -1;
 /** Notes of the range over which the rows are compact. */
 const COMPACT_NOTES = 60;
 /** Width of a beat (px): default and zoom limits. */
@@ -105,12 +110,14 @@ interface Marquee {
 type Gesture =
   | { kind: 'paint'; from: Montage; row: Row; beat: number; vel: number; steps: Set<number> }
   | { kind: 'hit'; from: Montage; row: Row; hit: MidiNote; x: number; y: number; moved: 'vel' | 'len' | null; group: boolean }
+  | { kind: 'pedal'; from: Montage; span: PedalSpan; pressed: boolean; x: number; moved: boolean }
   | { kind: 'select'; x: number; y: number; base: ReadonlySet<string> };
 
 /**
  * Note editor of a MIDI clip, under the tracks: one row per piece of the drums or per note of a pitched instrument
  * (several at once are a chord), one cell per step of the grid. A click puts
  * or removes a hit, a vertical drag or the wheel on a hit changes its velocity; the playhead runs across it.
+ * The piano has a lane for its pedal at the bottom.
  */
 @Component({
   selector: 'app-drum-editor',
@@ -433,8 +440,10 @@ export class DrumEditorComponent {
   protected readonly hint = computed(() => {
     if (!this.pitched()) return this.i18n.t('midiEditor.hint');
     const gestures = this.i18n.t('midiEditor.hintPitched');
-    return this.kit()?.polyphonic ? gestures : `${gestures} · ${this.i18n.t('midiEditor.hintMono')}`;
+    return `${gestures} · ${this.i18n.t(this.hasPedal() ? 'midiEditor.hintPedal' : 'midiEditor.hintMono')}`;
   });
+  /** The piano: the lane of the sustain pedal under the rows. */
+  private readonly hasPedal = computed(() => !!this.kit()?.polyphonic);
   private readonly rowHeight = computed(() => (this.pitched() && this.rows().length > COMPACT_NOTES ? COMPACT_ROW_HEIGHT : ROW_HEIGHT));
 
   /**
@@ -465,7 +474,7 @@ export class DrumEditorComponent {
   });
 
   protected readonly contentWidth = computed(() => LABEL_WIDTH + clipBeats(this.target()?.clip ?? { bars: 1, beatsPerBar: 4 } as MidiClip) * this.beatWidth() + 24);
-  private readonly contentHeight = computed(() => HEADER_HEIGHT + this.rows().length * this.rowHeight());
+  private readonly contentHeight = computed(() => HEADER_HEIGHT + this.rows().length * this.rowHeight() + (this.hasPedal() ? PEDAL_HEIGHT : 0));
   /** Height of the block after the canvas that makes the scroll area as tall as the rows. */
   protected readonly extentHeight = computed(() => Math.max(0, this.contentHeight() - this.viewport().height));
 
@@ -482,15 +491,19 @@ export class DrumEditorComponent {
     const clip = this.target()?.clip;
     const row = hover && this.rows()[hover.row];
     const count = this.selected().size;
+    if (clip && hover?.row === PEDAL_ROW) return this.placeText(clip, hover.step / this.perBeat(), this.i18n.t('midiEditor.pedal'));
     if (!hover || !clip || !row) return count ? this.i18n.t('midiEditor.selected', { n: count }) : '';
     return this.cellText(clip, row, hover.step / this.perBeat());
   });
 
   private cellText(clip: MidiClip, row: Row, beat: number): string {
+    return this.placeText(clip, beat, row.label, this.hitAt(clip, row, beat)?.vel);
+  }
+
+  private placeText(clip: MidiClip, beat: number, piece: string, vel?: number): string {
     const bar = Math.floor(beat / clip.beatsPerBar + 1e-9);
-    const params = { bar: bar + 1, beat: Math.round((beat - bar * clip.beatsPerBar + 1) * 1000) / 1000, piece: row.label };
-    const hit = this.hitAt(clip, row, beat);
-    return hit ? this.i18n.t('midiEditor.cellVel', { ...params, vel: hit.vel }) : this.i18n.t('midiEditor.cell', params);
+    const params = { bar: bar + 1, beat: Math.round((beat - bar * clip.beatsPerBar + 1) * 1000) / 1000, piece };
+    return vel !== undefined ? this.i18n.t('midiEditor.cellVel', { ...params, vel }) : this.i18n.t('midiEditor.cell', params);
   }
 
   constructor() {
@@ -591,7 +604,14 @@ export class DrumEditorComponent {
     return { x: event.clientX - rect.left, y: event.clientY - rect.top };
   }
 
+  /** Canvas y where the rows end: the bottom, or the lane of the pedal. */
+  private gridBottom(): number {
+    return this.viewport().height - (this.hasPedal() ? PEDAL_HEIGHT : 0);
+  }
+
+  /** Row under a canvas y; PEDAL_ROW (no row) on the lane of the pedal. */
   private rowAt(y: number): number {
+    if (y >= this.gridBottom()) return PEDAL_ROW;
     return Math.floor((y + this.scroll().y - HEADER_HEIGHT) / this.rowHeight());
   }
 
@@ -647,12 +667,13 @@ export class DrumEditorComponent {
     const stepWidth = this.stepWidth();
     const beatWidth = this.beatWidth();
     const gridRight = Math.min(size.width, this.beatX(beats));
-    const rowsBottom = Math.min(size.height, this.rowY(rows.length));
+    const bottom = this.gridBottom();
+    const rowsBottom = Math.min(bottom, this.rowY(rows.length));
 
     // grid area: every other bar shaded, rows, step, beat and bar lines
     ctx.save();
     ctx.beginPath();
-    ctx.rect(LABEL_WIDTH, HEADER_HEIGHT, size.width - LABEL_WIDTH, size.height - HEADER_HEIGHT);
+    ctx.rect(LABEL_WIDTH, HEADER_HEIGHT, size.width - LABEL_WIDTH, bottom - HEADER_HEIGHT);
     ctx.clip();
     const firstBeat = Math.max(0, Math.floor((scroll.x) / beatWidth));
     const lastBeat = Math.min(beats, Math.ceil((scroll.x + size.width - LABEL_WIDTH) / beatWidth));
@@ -661,7 +682,7 @@ export class DrumEditorComponent {
     for (let bar = Math.floor(firstBeat / clip.beatsPerBar); bar * clip.beatsPerBar < lastBeat; bar++) {
       if (bar % 2) ctx.fillRect(this.beatX(bar * clip.beatsPerBar), HEADER_HEIGHT, clip.beatsPerBar * beatWidth, rowsBottom - HEADER_HEIGHT);
     }
-    if (hover && hover.row < rows.length) {
+    if (hover && hover.row >= 0 && hover.row < rows.length) {
       ctx.fillStyle = colors.text;
       ctx.globalAlpha = 0.12;
       ctx.fillRect(LABEL_WIDTH, this.rowY(hover.row), gridRight - LABEL_WIDTH, this.rowHeight());
@@ -792,7 +813,7 @@ export class DrumEditorComponent {
     // names of the pieces
     ctx.save();
     ctx.beginPath();
-    ctx.rect(0, HEADER_HEIGHT, LABEL_WIDTH, size.height - HEADER_HEIGHT);
+    ctx.rect(0, HEADER_HEIGHT, LABEL_WIDTH, bottom - HEADER_HEIGHT);
     ctx.clip();
     ctx.font = colors.font;
     ctx.textBaseline = 'middle';
@@ -814,10 +835,58 @@ export class DrumEditorComponent {
       ctx.stroke();
     });
     ctx.restore();
+    if (this.hasPedal()) this.drawPedal(ctx, clip, size, firstBeat, lastBeat, at);
     ctx.strokeStyle = colors.axis;
     ctx.beginPath();
     ctx.moveTo(LABEL_WIDTH - 0.5, 0);
     ctx.lineTo(LABEL_WIDTH - 0.5, size.height);
+    ctx.stroke();
+  }
+
+  /** The lane of the pedal: a bar for each press, with a gap where it is changed. `at`: beat of the playhead. */
+  private drawPedal(ctx: CanvasRenderingContext2D, clip: MidiClip, size: Size, firstBeat: number, lastBeat: number, at: number): void {
+    const colors = this.theme.colors();
+    const hover = this.hover();
+    const top = this.gridBottom();
+    const right = Math.min(size.width, this.beatX(clipBeats(clip)));
+    ctx.save();
+    if (hover?.row === PEDAL_ROW) {
+      ctx.fillStyle = colors.text;
+      ctx.globalAlpha = 0.12;
+      ctx.fillRect(0, top, right, PEDAL_HEIGHT);
+      ctx.globalAlpha = 1;
+    }
+    ctx.font = colors.font;
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = colors.beat;
+    ctx.fillText(this.fit(ctx, this.i18n.t('midiEditor.pedal'), LABEL_WIDTH - 16), 8, top + PEDAL_HEIGHT / 2);
+    ctx.beginPath();
+    ctx.rect(LABEL_WIDTH, top, size.width - LABEL_WIDTH, PEDAL_HEIGHT);
+    ctx.clip();
+    for (let beat = firstBeat; beat <= lastBeat; beat++) {
+      const x = Math.round(this.beatX(beat)) + 0.5;
+      ctx.strokeStyle = beat % clip.beatsPerBar === 0 ? colors.axis : colors.grid;
+      ctx.beginPath();
+      ctx.moveTo(x, top);
+      ctx.lineTo(x, size.height);
+      ctx.stroke();
+    }
+    ctx.fillStyle = colors.envelope;
+    ctx.globalAlpha = 0.8;
+    for (const s of clip.pedal ?? []) {
+      if (s.beat + s.len < firstBeat || s.beat > lastBeat) continue;
+      ctx.fillRect(this.beatX(s.beat) + 1, top + 7, Math.max(2, s.len * this.beatWidth() - 3), PEDAL_HEIGHT - 13);
+    }
+    ctx.globalAlpha = 1;
+    if (at >= 0 && at <= clipBeats(clip)) {
+      ctx.fillStyle = colors.error;
+      ctx.fillRect(Math.round(this.beatX(at)), top, 1, PEDAL_HEIGHT);
+    }
+    ctx.restore();
+    ctx.strokeStyle = colors.axis;
+    ctx.beginPath();
+    ctx.moveTo(0, top + 0.5);
+    ctx.lineTo(size.width, top + 0.5);
     ctx.stroke();
   }
 
@@ -843,6 +912,10 @@ export class DrumEditorComponent {
     // on the bar numbers: the playhead there
     if (y < HEADER_HEIGHT) {
       if (x >= LABEL_WIDTH) this.playback.seek(clip.start + Math.max(0, Math.min(clipBeats(clip), (x + this.scroll().x - LABEL_WIDTH) / this.beatWidth())) * beatLength(clip));
+      return;
+    }
+    if (this.rowAt(y) === PEDAL_ROW && this.hasPedal()) {
+      if (x >= LABEL_WIDTH) this.onPedalDown(event, clip, this.stepAt(x));
       return;
     }
     // Ctrl+drag on the grid: a rectangle of selection (with Shift added to the one there is)
@@ -879,6 +952,36 @@ export class DrumEditorComponent {
     if (!this.playback.playing()) this.playback.audition(kit, row.note, vel, this.pitched() ? AUDITION_LENGTH : undefined);
   }
 
+  /**
+   * On the lane of the pedal: an empty cell presses it there (dragging on, for longer); on a press a click takes it
+   * away, a drag changes its length, Shift+click changes the pedal there (up and down again).
+   */
+  private onPedalDown(event: PointerEvent, clip: MidiClip, step: number): void {
+    const beat = step / this.perBeat();
+    if (this.montages.locked() || step < 0 || beat >= clipBeats(clip) - 1e-9) return;
+    const from = this.montages.montage();
+    const down = pedalAt(clip.pedal, beat);
+    if (down && event.shiftKey) {
+      if (beat > down.beat + 1e-6) this.montages.update((m) => withMidiClip(m, withPedal(clip, pressPedal(clip.pedal ?? [], { beat, len: down.beat + down.len - beat }))));
+      return;
+    }
+    (event.target as HTMLElement).setPointerCapture(event.pointerId);
+    const span = down ?? { beat, len: 1 / this.perBeat() };
+    this.gesture = { kind: 'pedal', from, span, pressed: !!down, x: event.clientX, moved: false };
+    if (!down) this.previewPedal(clip.id, this.gesture, step);
+  }
+
+  /** The press of a gesture held up to the end of the cell of `step`, not into the next one. */
+  private previewPedal(clipId: string, gesture: Extract<Gesture, { kind: 'pedal' }>, step: number): void {
+    const base = this.clipIn(gesture.from, clipId);
+    if (!base) return;
+    const { beat } = gesture.span;
+    const others = (base.pedal ?? []).filter((s) => s !== gesture.span);
+    const next = others.filter((s) => s.beat > beat).reduce((a, s) => Math.min(a, s.beat), clipBeats(base));
+    const end = Math.min(next, Math.max((step + 1) / this.perBeat(), beat + 1 / this.perBeat()));
+    this.montages.preview(withMidiClip(gesture.from, withPedal(base, [...others, { beat, len: end - beat }])));
+  }
+
   protected onMove(event: PointerEvent): void {
     const { x, y } = this.point(event);
     const gesture = this.gesture;
@@ -897,6 +1000,12 @@ export class DrumEditorComponent {
       if (!this.marquee() && Math.hypot(marquee.x1 - marquee.x0, marquee.y1 - marquee.y0) < DRAG_THRESHOLD) return;
       this.marquee.set(marquee);
       this.selection.set(new Set([...gesture.base, ...this.hitsIn(clip, marquee)]));
+      return;
+    }
+    if (gesture.kind === 'pedal') {
+      if (!gesture.moved && Math.abs(event.clientX - gesture.x) < DRAG_THRESHOLD) return;
+      gesture.moved = true;
+      this.previewPedal(clip.id, gesture, this.stepAt(x));
       return;
     }
     if (gesture.kind === 'paint' && this.pitched()) {
@@ -952,6 +1061,12 @@ export class DrumEditorComponent {
       if (!this.marquee() && event.type === 'pointerup') this.toggleAt(event);
       this.marquee.set(null);
       return;
+    }
+    if (gesture.kind === 'pedal' && gesture.pressed && !gesture.moved && event.type === 'pointerup') {
+      // a click on a press of the pedal: it goes away
+      const base = this.clipIn(gesture.from, this.target()?.clip.id ?? '');
+      const { beat, len } = gesture.span;
+      if (base) this.montages.preview(withMidiClip(gesture.from, withPedal(base, erasePedal(base.pedal ?? [], beat, beat + len))));
     }
     if (gesture.kind === 'hit' && !gesture.moved && event.type === 'pointerup') {
       // a click on a hit: it goes away (its row stays)

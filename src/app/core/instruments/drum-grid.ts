@@ -1,5 +1,6 @@
-import { MidiClip, MidiNote, beatUnit, meterLabel } from '../montage/montage.model';
-import { MAX_MIDI_BARS, normalizeNotes } from '../montage/midi';
+import { MidiClip, MidiNote, PedalSpan, beatUnit, meterLabel } from '../montage/montage.model';
+import { MAX_MIDI_BARS, normalizeNotes, withPedal } from '../montage/midi';
+import { erasePedal, pressPedal } from '../montage/pedal';
 import { DrumKit, kitNotes, noteName, parseNoteName } from './kit';
 
 /**
@@ -28,9 +29,12 @@ export const GRID_LEGEND = '. or - nothing · x hit (vel 96) · X accent (120) �
 const HOLD = '=';
 export const PITCHED_LEGEND =
   '. or - nothing · x note (vel 96) · X accent (120) · > soft (64) · g ghost note (40) · = holds the note one more step (a note without = lasts one step) · rows are notes, C4 = 60';
+/** Row of the sustain pedal of a polyphonic kit (the piano). */
+const PEDAL_ROW = 'pedal';
+export const PIANO_LEGEND = `${PITCHED_LEGEND} · row ${PEDAL_ROW}: x presses the sustain pedal (again: changes it), = keeps it down, . up`;
 
 /** The legend of the grid of a kit. */
-export const gridLegend = (kit: DrumKit) => (kit.pitched ? PITCHED_LEGEND : GRID_LEGEND);
+export const gridLegend = (kit: DrumKit) => (kit.polyphonic ? PIANO_LEGEND : kit.pitched ? PITCHED_LEGEND : GRID_LEGEND);
 
 /** Order of the rows (drum notation from the bottom up); the other pieces follow by note number. */
 const ROW_ORDER = [36, 35, 38, 40, 37, 41, 43, 45, 47, 48, 50, 42, 44, 46, 51, 53, 59, 49, 57, 55, 52];
@@ -115,6 +119,16 @@ export function toEvent(clip: MidiClip, kit: DrumKit, n: MidiNote): GridEvent {
 export const notesIn =(clip: MidiClip, from: number, to: number) =>
   clip.notes.filter((n) => n.beat >= from * clip.beatsPerBar - 1e-9 && n.beat < to * clip.beatsPerBar - 1e-9);
 
+/** Presses of the pedal in the bars `[from, to)` (from 0), also the ones begun before. */
+export const pedalIn = (clip: MidiClip, from: number, to: number) =>
+  (clip.pedal ?? []).filter((s) => s.beat + s.len > from * clip.beatsPerBar + 1e-9 && s.beat < to * clip.beatsPerBar - 1e-9);
+
+/** A press of the pedal of a clip, bar and beat from 1. */
+export function toPedalEvent(clip: MidiClip, s: PedalSpan): { bar: number; beat: number; len: number } {
+  const bar = Math.floor(s.beat / clip.beatsPerBar + 1e-9);
+  return { bar: bar + 1, beat: round(s.beat - bar * clip.beatsPerBar + 1), len: round(s.len) };
+}
+
 /**
  * The bars `[from, to)` (from 0) of a clip as a grid: a header, the rows in blocks of `barsPerLine`
  * bars, then the notes that do not sit on the grid with their exact place. Without a resolution, the
@@ -158,9 +172,25 @@ export function formatPattern(clip: MidiClip, kit: DrumKit, from: number, to: nu
   // an empty clip shows the usual rows to fill (the low strings of a bass, the middle of a piano)
   if (!rows.size) for (const note of kit.polyphonic ? [64, 60] : kit.pitched ? [33, 28] : [36, 38, HH]) if (kit.pitched || kit.notes[note]) rows.set(note, Array<string>(total).fill('.'));
 
+  // the pedal, under the notes: kept down from before the first bar it starts with =
+  const pedalCells = Array<string>(total).fill('.');
+  const pedalExtra: PedalSpan[] = [];
+  const pedal = kit.polyphonic ? pedalIn(clip, from, to) : [];
+  for (const s of pedal) {
+    const start = (s.beat - first) * perBeat;
+    const end = start + s.len * perBeat;
+    const off = (step: number) => Math.abs(step - Math.round(step)) > 1e-6;
+    if (off(start) || off(end)) pedalExtra.push(s);
+    if (off(start) && start > 0) continue;
+    for (let i = Math.max(0, Math.round(start)); i < Math.min(total, Math.round(end)); i++) pedalCells[i] = HOLD;
+    if (start > -1e-6) pedalCells[Math.round(start)] = 'x';
+  }
+
   // pitched: the highest note on top
   const sorted = [...rows.keys()].sort((a, b) => (kit.pitched ? b - a : rowOrder(a) - rowOrder(b)));
-  const width = Math.max(4, ...sorted.map((n) => rowName(kit, n).length)) + 2;
+  const table = sorted.map((note) => ({ name: rowName(kit, note), cells: rows.get(note)! }));
+  if (pedal.length) table.push({ name: PEDAL_ROW, cells: pedalCells });
+  const width = Math.max(4, ...table.map((r) => r.name.length)) + 2;
 
   const details = [`${clip.bpm} BPM`, meterLabel(clip), to - from > 1 ? `bars ${from + 1}-${to}` : `bar ${to}`,`resolution ${resolution}`];
   if (clip.swing) details.push(`swing ${clip.swing}`);
@@ -169,8 +199,7 @@ export function formatPattern(clip: MidiClip, kit: DrumKit, from: number, to: nu
   for (let block = from; block < to; block += barsPerLine) {
     const end = Math.min(to, block + barsPerLine);
     if (to - from > barsPerLine) lines.push(`# bars ${block + 1}-${end}`);
-    for (const note of sorted) {
-      const cells = rows.get(note)!;
+    for (const { name, cells } of table) {
       const bars: string[] = [];
       for (let bar = block; bar < end; bar++) {
         const beats: string[] = [];
@@ -180,14 +209,18 @@ export function formatPattern(clip: MidiClip, kit: DrumKit, from: number, to: nu
         }
         bars.push(beats.join(' '));
       }
-      lines.push(`${(rowName(kit, note) + ':').padEnd(width)}${bars.join(' | ')}`);
+      lines.push(`${(name + ':').padEnd(width)}${bars.join(' | ')}`);
     }
   }
-  if (extra.length) {
+  if (extra.length || pedalExtra.length) {
     lines.push('# not on the grid (bar and beat from 1, exact):');
     for (const n of extra) {
       const e = toEvent(clip, kit, n);
       lines.push(`#   ${e.name} bar ${e.bar} beat ${e.beat} vel ${e.vel}${e.len ? ` len ${round(e.len)}` : ''}`);
+    }
+    for (const s of pedalExtra) {
+      const e = toPedalEvent(clip, s);
+      lines.push(`#   ${PEDAL_ROW} bar ${e.bar} beat ${e.beat} len ${e.len}`);
     }
   }
   lines.push(`# ${gridLegend(kit)}`);
@@ -201,9 +234,17 @@ export interface Cover {
   to: number;
 }
 
+/** A press of the pedal of a pattern; `joins`: it goes on from one ending right there, if any. */
+export interface PatternPedal extends PedalSpan {
+  joins?: boolean;
+}
+
 export interface Pattern {
   notes: MidiNote[];
   covers: Cover[];
+  pedal: PatternPedal[];
+  /** Spans where the pattern says what the pedal does. */
+  pedalCovers: { from: number; to: number }[];
 }
 
 /**
@@ -218,6 +259,8 @@ export function parsePattern(text: string, kit: DrumKit, beatsPerBar: number, re
   const perBar = beatsPerBar * perBeat;
   const notes: MidiNote[] = [];
   const covers: Cover[] = [];
+  const pedal: PatternPedal[] = [];
+  const pedalCovers: Pattern['pedalCovers'] = [];
   let blockBar = firstBar;
   let seen = new Set<number>();
   for (const raw of text.split(/\r?\n/)) {
@@ -235,7 +278,8 @@ export function parsePattern(text: string, kit: DrumKit, beatsPerBar: number, re
       if (line.includes(':')) throw new Error(`Unreadable line "${line}": rows are "name: steps", comments start with #`);
       continue;
     }
-    const note = rowNote(kit, row[1]);
+    const isPedal = !!kit.polyphonic && row[1].toLowerCase() === PEDAL_ROW;
+    const note = isPedal ? -1 : rowNote(kit, row[1]);
     if (seen.has(note)) throw new Error(`Row ${row[1]} written twice for the same bars (start a new block with a "bars N" line)`);
     seen.add(note);
     const content = row[2].replace(/\s+/g, '').replace(/^\|+|\|+$/g, '');
@@ -249,6 +293,21 @@ export function parsePattern(text: string, kit: DrumKit, beatsPerBar: number, re
     const cells = segments.join('');
     if (cells.length % perBar) throw new Error(`Row ${row[1]}: ${cells.length} steps, not a whole number of bars of ${perBar} steps`);
     const start = blockBar * beatsPerBar;
+    if (isPedal) {
+      let down: PatternPedal | null = null;
+      [...cells].forEach((c, i) => {
+        if (c === HOLD && (down || i === 0)) {
+          // = on the first step: still down from the bar before
+          if (!down) pedal.push((down = { beat: start, len: 0, joins: true }));
+        } else if (c === '.' || c === '-') down = null;
+        else if (c === HOLD) throw new Error(`Row ${row[1]}: "=" at step ${i + 1} keeps no pedal down (put x before it)`);
+        else if (c in GRID_SYMBOLS) pedal.push((down = { beat: start + i / perBeat, len: 0 }));
+        else throw new Error(`Row ${row[1]}: unknown symbol "${c}" (${gridLegend(kit)})`);
+        if (down) down.len = Math.round((start + (i + 1) / perBeat - down.beat) * 1e6) / 1e6;
+      });
+      pedalCovers.push({ from: start, to: start + cells.length / perBeat });
+      continue;
+    }
     // pitched: the note a = holds
     let held: MidiNote | null = null;
     [...cells].forEach((c, i) => {
@@ -274,32 +333,38 @@ export function parsePattern(text: string, kit: DrumKit, beatsPerBar: number, re
     const covered = kit.pitched ? kitNotes(kit) : note === HH ? [HH, HH_OPEN] : [note];
     covers.push({ notes: covered, from: start, to: start + cells.length / perBeat });
   }
-  if (!covers.length) throw new Error(`No rows in the pattern: write lines like ${kit.pitched ? `"${kit.polyphonic ? 'C4' : 'E1'}: x=== .... x.x. ...."` : '"kick: x... x... x... x..."'}`);
-  return { notes, covers };
+  if (!covers.length && !pedalCovers.length) throw new Error(`No rows in the pattern: write lines like ${kit.pitched ? `"${kit.polyphonic ? 'C4' : 'E1'}: x=== .... x.x. ...."` : '"kick: x... x... x... x..."'}`);
+  return { notes, covers, pedal, pedalCovers };
 }
 
 /** A pattern repeated `times` times one after the other (its length: from its first to its last bar). */
 export function repeatPattern(pattern: Pattern, beatsPerBar: number, times: number): Pattern {
   if (times <= 1) return pattern;
-  const from = Math.min(...pattern.covers.map((c) => c.from));
-  const to = Math.max(...pattern.covers.map((c) => c.to));
+  const all = [...pattern.covers, ...pattern.pedalCovers];
+  const from = Math.min(...all.map((c) => c.from));
+  const to = Math.max(...all.map((c) => c.to));
   const length = Math.ceil((to - from) / beatsPerBar - 1e-9) * beatsPerBar;
   const notes: MidiNote[] = [];
   const covers: Cover[] = [];
+  const pedal: PatternPedal[] = [];
+  const pedalCovers: Pattern['pedalCovers'] = [];
   for (let i = 0; i < times; i++) {
     notes.push(...pattern.notes.map((n) => ({ ...n, beat: n.beat + i * length })));
     covers.push(...pattern.covers.map((c) => ({ ...c, from: c.from + i * length, to: c.to + i * length })));
+    pedal.push(...pattern.pedal.map((s) => ({ ...s, beat: s.beat + i * length })));
+    pedalCovers.push(...pattern.pedalCovers.map((c) => ({ from: c.from + i * length, to: c.to + i * length })));
   }
-  return { notes, covers };
+  return { notes, covers, pedal, pedalCovers };
 }
 
 /**
  * Writes a pattern into a clip. `replace`: the notes of the pieces of each row go away in the bars the
  * row covers; `overwrite`: every note goes away in the bars the pattern covers; `merge`: nothing goes
- * away (a new note on the place of an old one wins). The clip grows to hold the pattern.
+ * away (a new note on the place of an old one wins). The pedal goes by itself in the same way: a pattern that
+ * does not write it leaves the one there (`overwrite` lifts it). The clip grows to hold the pattern.
  */
 export function applyPattern(clip: MidiClip, pattern: Pattern, mode: 'replace' | 'merge' | 'overwrite'): MidiClip {
-  const end = Math.max(0, ...pattern.covers.map((c) => c.to), ...pattern.notes.map((n) => n.beat + 1e-6));
+  const end = Math.max(0, ...[...pattern.covers, ...pattern.pedalCovers].map((c) => c.to), ...pattern.notes.map((n) => n.beat + 1e-6));
   const bars = Math.min(MAX_MIDI_BARS, Math.max(clip.bars, Math.ceil(end / clip.beatsPerBar - 1e-9)));
   const inside = (beat: number, c: Cover) => beat >= c.from - 1e-9 && beat < c.to - 1e-9;
   const kept = clip.notes.filter((n) => {
@@ -307,5 +372,9 @@ export function applyPattern(clip: MidiClip, pattern: Pattern, mode: 'replace' |
     if (mode === 'overwrite') return !pattern.covers.some((c) => inside(n.beat, c));
     return !pattern.covers.some((c) => c.notes.includes(n.note) && inside(n.beat, c));
   });
-  return { ...clip, bars, notes: normalizeNotes([...kept, ...pattern.notes], bars * clip.beatsPerBar) };
+  let pedal: PedalSpan[] = clip.pedal ?? [];
+  const lifted = mode === 'merge' ? [] : mode === 'replace' ? pattern.pedalCovers : [...pattern.covers, ...pattern.pedalCovers];
+  for (const c of lifted) pedal = erasePedal(pedal, c.from, c.to);
+  for (const s of pattern.pedal) pedal = pressPedal(pedal, s, s.joins);
+  return withPedal({ ...clip, bars, notes: normalizeNotes([...kept, ...pattern.notes], bars * clip.beatsPerBar) }, pedal);
 }

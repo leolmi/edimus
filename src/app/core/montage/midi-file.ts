@@ -1,4 +1,5 @@
-import { MAX_MIDI_BARS, MAX_MIDI_BPM, MIN_MIDI_BPM, normalizeNotes, swungBeat } from './midi';
+import { MAX_MIDI_BARS, MAX_MIDI_BPM, MIN_MIDI_BPM, normalizeNotes, swungBeat, withPedal } from './midi';
+import { pedaledEnd } from './pedal';
 import { InstrumentType, MidiClip, MidiNote, beatLength, beatUnit, fileExtension, midiClipLength } from './montage.model';
 
 /** Extensions of the Standard MIDI Files. */
@@ -46,6 +47,15 @@ export interface MidiFileNote {
   ticks: number;
 }
 
+/** Controller of the sustain pedal: down from 64 up. */
+const SUSTAIN = 64;
+
+/** A press of the sustain pedal of a MIDI file, in ticks. */
+export interface MidiFilePedal {
+  tick: number;
+  ticks: number;
+}
+
 /** The notes of a channel of a track of a MIDI file. */
 export interface MidiFilePart {
   /** Track of the file (0-based). */
@@ -56,6 +66,8 @@ export interface MidiFilePart {
   /** First program change of the channel (0-based General MIDI instrument). */
   program?: number;
   notes: MidiFileNote[];
+  /** Presses of the sustain pedal. */
+  pedal?: MidiFilePedal[];
 }
 
 /** A Standard MIDI File as read: tempo map, meters and the notes by track and channel. */
@@ -83,18 +95,48 @@ export function readMidiFile(data: ArrayBuffer): MidiFile {
   const division = view.getUint16(12);
   if (division & 0x8000) throw new Error('MIDI files timed in SMPTE frames are not supported');
   const file: MidiFile = { ppq: division || PPQ, tempos: [], meters: [], parts: [] };
+  const pedals: PedalEvent[] = [];
   let at = 8 + headerLength;
   for (let track = 0; track < trackCount && at + 8 <= bytes.length; track++) {
     const length = view.getUint32(at + 4);
-    if (tag(at) === 'MTrk') readTrack(bytes.subarray(at + 8, Math.min(bytes.length, at + 8 + length)), track, file);
+    if (tag(at) === 'MTrk') readTrack(bytes.subarray(at + 8, Math.min(bytes.length, at + 8 + length)), track, file, pedals);
     at += 8 + length;
   }
   file.tempos.sort((a, b) => a.tick - b.tick);
   file.meters.sort((a, b) => a.tick - b.tick);
+  for (const part of file.parts) {
+    // the hands of a piano are often two tracks on one channel, with the pedal on one of them only
+    const channel = pedals.filter((p) => p.channel === part.channel);
+    const own = channel.filter((p) => p.track === part.track);
+    const pedal = pedalSpans(own.length ? own : channel);
+    if (pedal.length) part.pedal = pedal;
+  }
   return file;
 }
 
-function readTrack(bytes: Uint8Array, track: number, file: MidiFile): void {
+/** The sustain pedal going down or up; `down` undefined: the end of its track. */
+interface PedalEvent {
+  track: number;
+  channel: number;
+  tick: number;
+  down?: boolean;
+}
+
+/** Presses from the events of the pedal of a channel; one never released lasts up to the end of the track. */
+function pedalSpans(events: readonly PedalEvent[]): MidiFilePedal[] {
+  const spans: MidiFilePedal[] = [];
+  let pressed: number | undefined;
+  for (const e of [...events].sort((a, b) => a.tick - b.tick)) {
+    if (e.down) pressed ??= e.tick;
+    else if (pressed !== undefined) {
+      if (e.tick > pressed) spans.push({ tick: pressed, ticks: e.tick - pressed });
+      pressed = undefined;
+    }
+  }
+  return spans;
+}
+
+function readTrack(bytes: Uint8Array, track: number, file: MidiFile, pedals: PedalEvent[]): void {
   let at = 0;
   const varLength = () => {
     let value = 0;
@@ -110,6 +152,7 @@ function readTrack(bytes: Uint8Array, track: number, file: MidiFile): void {
   let name: string | undefined;
   const parts = new Map<number, MidiFilePart>();
   const programs = new Map<number, number>();
+  const pedalChannels = new Set<number>();
   // notes sounding, by channel and note: the first started is the first ended
   const open = new Map<number, { tick: number; vel: number; part: MidiFilePart; index: number }[]>();
   const part = (channel: number) => {
@@ -162,12 +205,16 @@ function readTrack(bytes: Uint8Array, track: number, file: MidiFile): void {
       p.notes.push({ tick, note: a, vel: b, ticks: 0 });
     } else if (kind === 0x80 || kind === 0x90) {
       end(channel, a);
+    } else if (kind === 0xb0 && a === SUSTAIN) {
+      pedals.push({ track, channel, tick, down: b >= 64 });
+      pedalChannels.add(channel);
     } else if (kind === 0xc0 && !programs.has(channel)) {
       programs.set(channel, a);
     }
   }
   // notes never ended last up to the end of the track
   for (const list of open.values()) for (const n of list) n.part.notes[n.index].ticks = Math.max(1, tick - n.tick);
+  for (const channel of pedalChannels) pedals.push({ track, channel, tick });
   for (const p of parts.values()) {
     if (!p.notes.length) continue;
     p.name = name;
@@ -226,9 +273,15 @@ function segments(file: MidiFile): { list: Segment[]; approximated: boolean } {
 
 /**
  * MIDI clips of notes of a file: one per stretch of steady tempo and meter holding notes (see `segments`),
- * placed as in the file from 0 s. Drums keep no length. Notes in beats rounded to 1e-6.
+ * placed as in the file from 0 s. Drums keep no length. Notes in beats rounded to 1e-6. `pedal`: the presses of
+ * the sustain pedal, cut where a clip ends.
  */
-export function midiFileClips(file: MidiFile, notes: readonly MidiFileNote[], drums: boolean): { clips: MidiClip[]; approximated: boolean } {
+export function midiFileClips(
+  file: MidiFile,
+  notes: readonly MidiFileNote[],
+  drums: boolean,
+  pedal: readonly MidiFilePedal[] = [],
+): { clips: MidiClip[]; approximated: boolean } {
   const { list, approximated } = segments(file);
   const sorted = [...notes].sort((a, b) => a.tick - b.tick);
   const clips: MidiClip[] = [];
@@ -246,10 +299,14 @@ export function midiFileClips(file: MidiFile, notes: readonly MidiFileNote[], dr
         if (!drums) note.len = Math.max(1e-3, toBeat(n.ticks));
         return note;
       });
-      const last = Math.max(...clipNotes.map((n) => n.beat + Math.max(0, (n.len ?? 0) - 1e-6)));
+      const spans = pedal
+        .filter((p) => p.tick < endTick && p.tick + p.ticks > segment.tick)
+        .map((p) => ({ beat: toBeat(p.tick - segment.tick), len: toBeat(p.ticks) }));
+      // the bars hold the notes as long as they sound
+      const last = Math.max(...clipNotes.map((n) => Math.max(n.beat, pedaledEnd(spans, n.beat + (n.len ?? 0)) - 1e-6)));
       const fill = Number.isFinite(segmentBeats) ? Math.ceil(segmentBeats / segment.beatsPerBar - 1e-6) : Infinity;
       const bars = Math.max(1, Math.min(MAX_MIDI_BARS, fill, Math.floor(last / segment.beatsPerBar + 1e-9) + 1));
-      clips.push({
+      const clip: MidiClip = {
         kind: 'midi',
         id: crypto.randomUUID(),
         start: Math.round(seconds * 1e6) / 1e6,
@@ -258,7 +315,8 @@ export function midiFileClips(file: MidiFile, notes: readonly MidiFileNote[], dr
         ...(segment.beatUnit === 8 ? { beatUnit: 8 as const } : {}),
         bars,
         notes: normalizeNotes(clipNotes, bars * segment.beatsPerBar),
-      });
+      };
+      clips.push(withPedal(clip, spans));
     }
     if (Number.isFinite(segmentBeats)) seconds += (segmentBeats * 60) / bpm;
   });
@@ -274,6 +332,8 @@ export interface MidiFileTrack {
   drums: boolean;
   /** General MIDI instrument (0-based), written as a program change; none for the drums. */
   program?: number;
+  /** The instrument has the sustain pedal: the one of the clips is written (controller 64). */
+  pedal?: boolean;
   clips: readonly MidiClip[];
 }
 
@@ -357,10 +417,17 @@ export function writeMidiFile(tracks: readonly MidiFileTrack[]): ArrayBuffer {
       { tick: 0, data: [0xff, 0x03, ...varLengthBytes(textBytes(track.name).length), ...textBytes(track.name)], order: 0 },
     ];
     if (track.program !== undefined && !track.drums) events.push({ tick: 0, data: [0xc0 | channel, track.program & 0x7f], order: 1 });
+    // at the same tick: note offs, pedal up, pedal down (a change of pedal), note ons
     for (const n of notes) {
-      // at the same tick the note offs go before the note ons
       events.push({ tick: n.end, data: [0x80 | channel, n.note, 0], order: 2 });
-      events.push({ tick: n.tick, data: [0x90 | channel, n.note, n.vel], order: 3 });
+      events.push({ tick: n.tick, data: [0x90 | channel, n.note, n.vel], order: 5 });
+    }
+    for (const c of track.pedal ? track.clips : []) {
+      for (const s of c.pedal ?? []) {
+        const tick = (beat: number) => toTick(c.start + swungBeat(c, beat) * beatLength(c));
+        events.push({ tick: tick(s.beat + s.len), data: [0xb0 | channel, SUSTAIN, 0], order: 3 });
+        events.push({ tick: tick(s.beat), data: [0xb0 | channel, SUSTAIN, 127], order: 4 });
+      }
     }
     events.sort((a, b) => a.tick - b.tick || a.order - b.order);
     chunks.push(trackChunk(events, endTick));

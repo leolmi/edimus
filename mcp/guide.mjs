@@ -115,7 +115,7 @@ stereo mix, which is rendered by \`export\`.
 - Events (\`set_pattern\` {events: [{bar, beat, note, vel}]}, beat from 1, 2.5 = the "and" of 2)
   are for exact velocities or places off the grid.
 - MIDI files: \`import_midi\` {path, start?, trackId?} brings in the drums (channel 10) and the
-  bass and piano parts (GM programs 33-40 and 1-8; the pedal is ignored) of a .mid as clips on new tracks (one clip
+  bass and piano parts (GM programs 33-40 and 1-8, with the pedal of the piano) of a .mid as clips on new tracks (one clip
   per stretch of steady tempo and meter; other instruments not yet); \`export_midi\`
   {path, clipIds? | trackIds?} writes the MIDI tracks to a .mid for other programs (file time 0 =
   start of the earliest clip).
@@ -157,8 +157,16 @@ stereo mix, which is rendered by \`export\`.
    In \`replace\` mode a grid replaces **every** piano note of the bars it covers: write both hands together, or add
    the second one (a melody over the chords) with mode \`merge\`, or on a second piano track.
 - Dynamics: the tone changes with the velocity (soft up to 58, medium up to 90, bright above). Accompany at 50-80,
-  melody 10-20 louder, the top note of a voicing a little louder than the inner ones. There is **no pedal**: for a
-  legato hold the notes up to the next chord.
+  melody 10-20 louder, the top note of a voicing a little louder than the inner ones.
+- **Pedal**: a row \`pedal\` in the same grid: \`x\` presses the sustain pedal (or changes it, when it is down), \`=\` keeps
+  it down, \`.\` up. The notes released while it is down ring until it comes up (or is changed); notes still held by their
+  length go on through a change. One change for each chord, on its first step, never across two harmonies:
+  \`\`\`
+  pedal: x=== ==== ==== ==== | x=== ==== x=== ====
+  \`\`\`
+  With the events: \`pedal: [{bar, beat, len}]\` (it may go alone). The pedal is written by itself: rewriting the notes leaves
+  the one there (\`overwrite\` lifts it), a pedal row alone leaves the notes. Use it for ballads, arpeggios, broken and
+  sustained chords; little or none for comping, walking or fast lines, and shorter (half bar) in the low register.
 - Musical choices: with a bass on another track leave the root to it; voicings around C3-C5 with 3rd, 7th and a
   tension (9, 13), moving each voice as little as possible from a chord to the next; below C3 only single notes,
   octaves or fifths (close chords get muddy). Jazz comping: short chords on off-beats (the "and" of 2 and 4, Charleston = 1 and

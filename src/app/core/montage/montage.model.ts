@@ -9,7 +9,7 @@ export const BUNDLE_EXTENSION = 'edimuspack';
 /**
  * 2: volume envelopes on the clips (in source time) and a single volume per track; 3: effects per track; 4: markers,
  * track pan and locked clips; 5: audio input of a track; 6: MIDI tracks (instrument) and MIDI clips;
- * 7: structure track (chart clips).
+ * 7: structure track (chart clips); 8: piano, with its pedal.
  */
 export const MONTAGE_VERSION = 8;
 
@@ -77,6 +77,15 @@ export interface MidiNote {
   len?: number;
 }
 
+/**
+ * A press of the sustain pedal, in beats from the start of the clip: the notes released while it is down sound
+ * until it comes up. A press starting where another ends is a change of pedal.
+ */
+export interface PedalSpan {
+  beat: number;
+  len: number;
+}
+
 /** Kinds of virtual instrument. */
 export type InstrumentType = 'drums' | 'bass' | 'piano';
 export const INSTRUMENT_TYPES: readonly InstrumentType[] = ['drums', 'bass', 'piano'];
@@ -107,6 +116,8 @@ export interface MidiClip {
   bars: number;
   /** Sorted by beat, at most one per beat and note; only those inside the clip are kept. */
   notes: MidiNote[];
+  /** Sustain pedal of a piano (the other instruments ignore it): sorted, inside the clip, never overlapping. */
+  pedal?: PedalSpan[];
   /** 0..1: delays the off-beat sixteenths (0 straight, 1 triplet feel). */
   swing?: number;
   /** 0..1: small changes of timing and velocity, the same at every playback (seeded by the id). */

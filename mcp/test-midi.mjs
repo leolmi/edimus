@@ -166,12 +166,29 @@ const low = [{ bar: 2, beat: 1, note: 'A0', len: 4 }, { bar: 2, beat: 1, note: '
 const struck = await callTool('set_pattern', { clipId: pianoId, events: low, mode: 'merge' });
 check('piano: the same note struck again while held', String(struck).replace(/ +/g, ' ').includes('F3: x=== ==== x=== ====') && !String(struck).includes('not on the grid'));
 await callTool('set_pattern', { clipId: pianoId, events: [{ bar: 1, beat: 1, note: 'G#0' }] }, true);
+// the pedal: its own row, alone or with the notes
+const squeezed = (grid) => String(grid).replace(/ +/g, ' ');
+const pedalRow = 'pedal: x=== ==== x=== ==.. | x=== ==== ==== ====';
+const pedalled = await callTool('set_pattern', { clipId: pianoId, pattern: pedalRow });
+check('pedal: the row read back, the notes stay', squeezed(pedalled).includes(pedalRow) && squeezed(pedalled).includes('F3: x=== ==== .... .... | x=== ==== x=== ===='));
+const presses = async (id) => (await callTool('get_pattern', { clipId: id, format: 'events' })).pedal;
+const expected = [{ bar: 1, beat: 1, len: 2 }, { bar: 1, beat: 3, len: 1.5 }, { bar: 2, beat: 1, len: 4 }];
+check('pedal: three presses, one a change', JSON.stringify(await presses(pianoId)) === JSON.stringify(expected));
+await callTool('set_pattern', { clipId: pianoId, pedal: [{ bar: 2, beat: 2, len: 2 }], mode: 'merge' });
+check('pedal: merge presses it over the one there', JSON.stringify((await presses(pianoId)).slice(2)) === '[{"bar":2,"beat":1,"len":1},{"bar":2,"beat":2,"len":2},{"bar":2,"beat":4,"len":1}]');
+await callTool('undo');
+await callTool('split', { time: 2.4, clipIds: [pianoId] });
+check('pedal: cut with the clip', JSON.stringify(await presses(pianoId)) === JSON.stringify(expected.slice(0, 2)));
+await callTool('undo');
+await callTool('set_pattern', { clipId: pianoId, pattern: 'pedal: .=== .... .... ....' }, true);
+await callTool('set_pattern', { clipId: bassId, pedal: [{ bar: 1 }] }, true);
 await callTool('export_midi', { path: `${samples}/mcp-midi-piano.mid`, trackIds: [bassTrackId, pianoTrackId], overwrite: true });
 const pianoNotes = async (id) => (await callTool('get_pattern', { clipId: id, format: 'events' })).events?.map((n) => [n.bar, n.beat, n.note, n.vel]);
 const back = await callTool('import_midi', { path: `${samples}/mcp-midi-piano.mid` });
 check('import_midi: a bass track and a piano track', JSON.stringify(back.tracks?.map((t) => t.instrument?.type)) === '["bass","piano"]');
 const played = await pianoNotes(pianoId);
 check('import_midi: same piano notes', played?.length === 8 && JSON.stringify(await pianoNotes(back.clipIds?.[1])) === JSON.stringify(played));
+check('import_midi: same pedal', JSON.stringify(await presses(back.clipIds?.[1])) === JSON.stringify(expected));
 await callTool('undo');
 
 // the note editor open on the clip, in the snapshot

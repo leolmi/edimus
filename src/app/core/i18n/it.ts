@@ -312,6 +312,8 @@ export const it = {
   'midiEditor.hint': 'Clic: metti o togli un colpo (trascina per metterne altri) · Maiusc: accento · Alt: ghost note · trascina in verticale o rotella su un colpo: velocity · clic sul nome: ascolta · Ctrl+rotella: zoom · clic destro: dinamica e altre opzioni del colpo · Ctrl+trascina: seleziona un’area (Maiusc aggiunge), Ctrl+clic: un colpo, Ctrl+A: tutti · sui colpi selezionati rotella, trascinamento e clic destro valgono per tutti · Ctrl+C / Ctrl+X: copia / taglia la selezione, Ctrl+V: incolla dalla cella sotto il puntatore (o dalla testina) · Canc: elimina la selezione, Esc: la toglie',
   'midiEditor.hintPitched':
     'Clic: metti o togli una nota (trascina per allungarla) · Maiusc: accento · Alt: nota leggera · trascina in orizzontale una nota: lunghezza · in verticale o rotella: velocity · clic sul nome: ascolta · Ctrl+rotella: zoom · clic destro: dinamica e altre opzioni · Ctrl+trascina: seleziona un’area (Maiusc aggiunge), Ctrl+clic: una nota, Ctrl+A: tutte · Ctrl+C / Ctrl+X / Ctrl+V: copia, taglia, incolla · Canc: elimina la selezione, Esc: la toglie',
+  'midiEditor.pedal': 'Pedale',
+  'midiEditor.hintPedal': 'corsia del pedale in basso: clic e trascina per premerlo, clic per toglierlo, Maiusc+clic per cambiarlo lì',
   'midiEditor.hintMono': 'suona una nota alla volta: una nota ferma la precedente',
   'midiEditor.cell': 'Battuta {bar} · battito {beat} · {piece}',
   'midiEditor.cellVel': 'Battuta {bar} · battito {beat} · {piece} · velocity {vel}',

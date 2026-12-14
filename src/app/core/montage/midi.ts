@@ -1,5 +1,6 @@
 import type { Tempo } from '../audio/tempo';
-import { MidiClip, MidiNote, Montage, beatLength, beatUnit, midiClipLength } from './montage.model';
+import { MidiClip, MidiNote, Montage, PedalSpan, beatLength, beatUnit, midiClipLength } from './montage.model';
+import { normalizePedal, pedaledEnd } from './pedal';
 
 /** Limits of the tempo of a MIDI clip (BPM). */
 export const MIN_MIDI_BPM = 20;
@@ -31,6 +32,13 @@ export function normalizeNotes(notes: readonly MidiNote[], beats: number): MidiN
   return [...byKey.values()].sort((a, b) => a.beat - b.beat || a.note - b.note);
 }
 
+/** The clip with these presses of the pedal, the parts outside its bars cut away (no field without any). */
+export function withPedal(clip: MidiClip, spans: readonly PedalSpan[] | undefined): MidiClip {
+  const { pedal: _, ...rest } = clip;
+  const pedal = normalizePedal(spans ?? [], clipBeats(clip));
+  return pedal.length ? { ...rest, pedal } : rest;
+}
+
 /** A MIDI clip read from a file (or given by the AI) checked and brought into range; null when unusable. */
 export function sanitizeMidiClip(raw: unknown): MidiClip | null {
   const c = raw as Partial<MidiClip> | null;
@@ -57,7 +65,8 @@ export function sanitizeMidiClip(raw: unknown): MidiClip | null {
   if (typeof c.swing === 'number' && c.swing > 0) clip.swing = clamp(c.swing, 0, 1);
   if (typeof c.humanize === 'number' && c.humanize > 0) clip.humanize = clamp(c.humanize, 0, 1);
   if (c.locked) clip.locked = true;
-  return clip;
+  const pedal = (Array.isArray(c.pedal) ? c.pedal : []).filter((s) => Number.isFinite(s?.beat) && Number.isFinite(s.len));
+  return withPedal(clip, pedal);
 }
 
 /**
@@ -66,17 +75,20 @@ export function sanitizeMidiClip(raw: unknown): MidiClip | null {
  */
 function bars(clip: MidiClip, from: number, to: number, shift = 0): MidiClip | null {
   if (to <= from) return null;
-  const beats = from * clip.beatsPerBar;
-  return {
-    ...clip,
-    id: from === 0 ? clip.id : crypto.randomUUID(),
-    start: clip.start + from * barLength(clip) + shift,
-    bars: to - from,
-    notes: normalizeNotes(
-      clip.notes.map((n) => ({ ...n, beat: n.beat - beats })),
-      (to - from) * clip.beatsPerBar,
-    ),
-  };
+  return shiftBars({ ...clip, id: from === 0 ? clip.id : crypto.randomUUID(), start: clip.start + from * barLength(clip) + shift }, from, to - from);
+}
+
+/** A clip with its notes and pedal moved back by `first` bars and `count` bars long: what falls outside is dropped. */
+function shiftBars(clip: MidiClip, first: number, count: number): MidiClip {
+  const beats = first * clip.beatsPerBar;
+  const notes = normalizeNotes(
+    clip.notes.map((n) => ({ ...n, beat: n.beat - beats })),
+    count * clip.beatsPerBar,
+  );
+  return withPedal(
+    { ...clip, bars: count, notes },
+    clip.pedal?.map((s) => ({ ...s, beat: s.beat - beats })),
+  );
 }
 
 /** Bar of a clip nearest to a timeline time (may be outside the clip). */
@@ -101,23 +113,13 @@ export function midiPortion(clip: MidiClip, from: number, to: number, start: num
 export function trimMidiClip(clip: MidiClip, edge: 'start' | 'end', time: number): MidiClip {
   if (edge === 'end') {
     const count = Math.max(1, Math.min(MAX_MIDI_BARS, nearestBar(clip, time)));
-    return count === clip.bars ? clip : { ...clip, bars: count, notes: normalizeNotes(clip.notes, count * clip.beatsPerBar) };
+    return count === clip.bars ? clip : shiftBars(clip, 0, count);
   }
   const bar = barLength(clip);
   // not before 0 on the timeline
   const first = Math.max(-Math.floor(clip.start / bar + 1e-9), Math.min(clip.bars - 1, nearestBar(clip, time)));
   if (first === 0) return clip;
-  const beats = first * clip.beatsPerBar;
-  const count = clip.bars - first;
-  return {
-    ...clip,
-    start: clip.start + first * bar,
-    bars: count,
-    notes: normalizeNotes(
-      clip.notes.map((n) => ({ ...n, beat: n.beat - beats })),
-      count * clip.beatsPerBar,
-    ),
-  };
+  return shiftBars({ ...clip, start: clip.start + first * bar }, first, clip.bars - first);
 }
 
 /** Splits a MIDI clip at the bar line nearest to `time`; null when that line is at an end of the clip. */
@@ -237,7 +239,7 @@ export interface MidiHit {
   vel: number;
   /** Order of the hit among the notes of the clip with the same note number (alternates the samples). */
   index: number;
-  /** Seconds the note is held (from `len`, the swing applied to its end too; never past the clip); absent without `len`. */
+  /** Seconds the note is held, by its key or by the pedal (from `len`, the swing applied to its end too; never past the clip); absent without `len`. */
   duration?: number;
 }
 
@@ -275,9 +277,9 @@ export function swungBeat(clip: MidiClip, beat: number): number {
  * Hits of a MIDI clip starting in `[from, until)` (timeline seconds), with swing and humanize applied.
  * Swing delays the off-beat sixteenths up to the triplet position (1/6 of an eighth at 1); humanize moves
  * every hit a little in time and velocity, seeded by the clip id and the note, so every playback and
- * the export sound the same.
+ * the export sound the same. `pedal`: the instrument has the sustain pedal, the one of the clip holds the notes.
  */
-export function midiHits(clip: MidiClip, from = -Infinity, until = Infinity): MidiHit[] {
+export function midiHits(clip: MidiClip, from = -Infinity, until = Infinity, pedal = false): MidiHit[] {
   const beat = beatLength(clip);
   const end = clip.start + midiClipLength(clip);
   const humanize = clip.humanize ?? 0;
@@ -296,7 +298,10 @@ export function midiHits(clip: MidiClip, from = -Infinity, until = Infinity): Mi
     time = clamp(time, clip.start, end);
     if (time < from || time >= until) return;
     const hit: MidiHit = { time, note: n.note, vel, index };
-    if (n.len) hit.duration = Math.max(0.01, Math.min(end, clip.start + swungBeat(clip, n.beat + n.len) * beat) - time);
+    if (n.len) {
+      const released = pedal ? pedaledEnd(clip.pedal, n.beat + n.len) : n.beat + n.len;
+      hit.duration = Math.max(0.01, Math.min(end, clip.start + swungBeat(clip, released) * beat) - time);
+    }
     hits.push(hit);
   });
   return hits.sort((a, b) => a.time - b.time);

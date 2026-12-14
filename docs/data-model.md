@@ -221,3 +221,4 @@ Migrazioni:
   La lettura controlla le clip MIDI (`sanitizeMidiClip`) e lascia sulle tracce audio solo clip audio.
 - **6 → 7**: aggiunge solo la struttura del pezzo, nulla da convertire (stesso motivo dell'incremento).
   La lettura controlla le sezioni (`sanitizeChartClip`) e tiene una sola struttura, come prima traccia.
+- **7 → 8**: aggiunge solo il pianoforte e il suo pedale (`MidiClip.pedal`), nulla da convertire (stesso motivo dell'incremento).

@@ -55,6 +55,7 @@ src/app/
     montage/            modello e logica pura del montaggio (Angular solo nel service)
       montage.model.ts    tipi Montage/AudioSource/Track/Clip/MidiClip/ChartClip
       midi.ts             clip MIDI: lettura, taglio a battute, colpi con swing e humanize
+      pedal.ts            pedale del pianoforte: pressioni in battiti, cambio, note tenute
       chart.ts            struttura del pezzo: sezioni, griglia copiata, taglio a battute
       chart-text.ts       accordi come testo: lettura con segnalazioni, scrittura
       midi-file.ts        file .mid: lettura, divisione in clip per tempo e metro, scrittura

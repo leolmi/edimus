@@ -314,6 +314,8 @@ export const en: Record<TranslationKey, string> = {
   'midiEditor.hint': 'Click: put or remove a hit (drag to put more) · Shift: accent · Alt: ghost note · drag up/down or wheel on a hit: velocity · click a name: listen · Ctrl+wheel: zoom · right click: dynamics and more options of the hit · Ctrl+drag: select an area (Shift adds), Ctrl+click: one hit, Ctrl+A: all · on selected hits wheel, drag and right click act on all of them · Ctrl+C / Ctrl+X: copy / cut the selection, Ctrl+V: paste from the cell under the pointer (or the playhead) · Delete: remove the selection, Esc: drop it',
   'midiEditor.hintPitched':
     'Click: put or remove a note (drag to lengthen it) · Shift: accent · Alt: soft note · drag a note sideways: length · up/down or wheel: velocity · click a name: listen · Ctrl+wheel: zoom · right click: dynamics and more options · Ctrl+drag: select an area (Shift adds), Ctrl+click: one note, Ctrl+A: all · Ctrl+C / Ctrl+X / Ctrl+V: copy, cut, paste · Delete: remove the selection, Esc: drop it',
+  'midiEditor.pedal': 'Pedal',
+  'midiEditor.hintPedal': 'pedal lane at the bottom: click and drag to press it, click to remove it, Shift+click to change it there',
   'midiEditor.hintMono': 'plays one note at a time: a note stops the one before',
   'midiEditor.cell': 'Bar {bar} · beat {beat} · {piece}',
   'midiEditor.cellVel': 'Bar {bar} · beat {beat} · {piece} · velocity {vel}',

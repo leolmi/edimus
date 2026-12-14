@@ -38,7 +38,7 @@ function parseMontage(text: string, path: string): Montage {
   if (!Array.isArray(montage.tracks) || !Array.isArray(montage.sources)) throw new Error(`Unsupported montage format: ${path}`);
   if (montage.version === 1) montage = upgradeV1(montage);
   // 2 → 3 only adds the effects, 3 → 4 the markers, 4 → 5 the track inputs, 5 → 6 the MIDI tracks, 6 → 7 the structure,
-  // 7 → 8 the piano (the versions before would play it with the drums): nothing to convert
+  // 7 → 8 the piano and its pedal (the versions before would play it with the drums): nothing to convert
   if (montage.version >= 2 && montage.version < MONTAGE_VERSION) montage = { ...montage, version: MONTAGE_VERSION };
   if (montage.version !== MONTAGE_VERSION) throw new Error(`Unsupported montage format: ${path}`);
   return withValidMarkers(withValidChart(withValidEffects(withValidMidi(montage))));

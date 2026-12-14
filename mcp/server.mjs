@@ -486,7 +486,7 @@ appTool(
   'list_instruments',
   'List instruments',
   'Virtual instruments of the MIDI tracks: the drum kits with their pieces (short name used in the grid and events, General MIDI note, ' +
-    'other notes playing the same piece, choke groups); the basses, electric and double bass, with their range of notes (sounding pitch, C4 = 60; they play one note at a time); the pianos, polyphonic, with their range; ' +
+    'other notes playing the same piece, choke groups); the basses, electric and double bass, with their range of notes (sounding pitch, C4 = 60; they play one note at a time); the pianos, polyphonic and with a sustain pedal, with their range; ' +
     'the symbols of the grids and the resolutions allowed.',
   {},
   { readOnlyHint: true },
@@ -566,7 +566,7 @@ appTool(
   'Import a MIDI file',
   'Imports the drums (channel 10, all on one drum track) and each bass and piano part (General MIDI programs 33-40 and 1-8, or a track named bass or piano without a ' +
     'program, each on a track of its own) of a Standard MIDI File (.mid) as MIDI clips, on new tracks; trackId takes the first part of its ' +
-    'instrument. Bass and piano notes out of the range of the kit move by octaves into it; the sustain pedal is ignored. One clip for each stretch of steady tempo and meter of the file, ' +
+    'instrument. Bass and piano notes out of the range of the kit move by octaves into it; the sustain pedal (controller 64) of the piano comes with the notes. One clip for each stretch of steady tempo and meter of the file, ' +
     'placed as in the file from `start`; tempo changes in the middle of a bar are ignored (the notes keep their beats). Parts of other ' +
     'instruments are not imported yet. Returns the tracks with their new clip ids.',
   {
@@ -580,7 +580,7 @@ appTool(
   'Export a MIDI file',
   'Writes MIDI clips to a Standard MIDI File (format 1): clipIds, else every clip of trackIds, else of every MIDI track; one track of the file ' +
     'for each MIDI track (drums on channel 10). Time 0 of the file is the start of the earliest clip; tempo and meter change where each clip starts. ' +
-    'Swing is written into the timing, humanize is not. Allowed also on a locked montage.',
+    'Swing is written into the timing, humanize is not; the pedal of the piano is controller 64. Allowed also on a locked montage.',
   {
     path: z.string().describe('Output file; .mid is added if missing'),
     clipIds: z.array(z.string()).optional(),
@@ -594,6 +594,7 @@ appTool(
   'The notes of a MIDI clip as a text grid (one row per piece, for a bass or a piano one row per note from the highest with = holding a note; one character per step, ' +
     'a space between beats, | between bars, blocks of 4 bars, bars numbered from 1), with the notes off the grid listed apart with their exact place; ' +
     'or as a list of events (format events: bar and beat from 1, piece or note name, note, velocity, len in beats). ' +
+    'For a piano also its sustain pedal: a last row "pedal" (x pressed or changed, = kept down, . up), in the events a list of presses. ' +
     'Default resolution: the first of 16, 12, 24 holding every note.',
   {
     clipId: z.string(),
@@ -612,6 +613,8 @@ appTool(
     'a line "bars N" makes the next rows start at bar N) or as events (bar and beat from 1, e.g. beat 2.5 = the "and" of 2; piece name or MIDI note; vel 1-127). ' +
     'Bass and piano: rows are note names (E1, F#1, Bb1; C4 = 60), = holds the note before one more step ("E1: x=== .... x=.. x..."), a note without = lasts one step; ' +
     'events take note names and len in beats; the bass plays one note at a time (a note stops the one before), the piano plays chords: several rows or events on the same step, each note for its own length. ' +
+    'Piano pedal: a row "pedal" in the grid ("pedal: x=== ==== x=== ====": x presses it, or changes it when it is down, = keeps it down, . up) or the list pedal (with events or alone). It is written by itself: ' +
+    'without it the pedal already there stays (overwrite lifts it), and a pedal row alone leaves the notes. ' +
     'mode replace (default): each row (or each piece of the events) replaces only its own notes in the bars it covers, the other pieces stay (bass and piano: every note of those bars; add a melody over the chords with merge); ' +
     'overwrite: every note in the bars covered goes away first (events [] with fromBar/toBar clears bars); merge: only adds. ' +
     'repeat copies the pattern that many times one after the other. The clip grows to hold it. Returns the bars written, read back as a grid.',
@@ -629,6 +632,16 @@ appTool(
         }),
       )
       .optional(),
+    pedal: z
+      .array(
+        z.object({
+          bar: z.number().int().min(1),
+          beat: z.number().min(1).optional().describe('Default 1'),
+          len: z.number().positive().optional().describe('Beats the pedal stays down; default a bar. A press starting where another ends is a change of pedal'),
+        }),
+      )
+      .optional()
+      .describe('Piano: presses of the sustain pedal, in place of the ones in the bars covered (empty with fromBar/toBar: pedal up in those bars)'),
     fromBar: z.number().int().min(1).optional().describe('Grid: bar where the rows start (default 1). Events: first bar covered (default: the first of the events)'),
     toBar: z.number().int().min(1).optional().describe('Events: last bar covered, included (default: the last of the events)'),
     resolution: z.union([z.literal(4), z.literal(8), z.literal(12), z.literal(16), z.literal(24), z.literal(32), z.literal(48)]).optional().describe('Of the grid, default 16'),

@@ -43,7 +43,7 @@ export interface DrumKit {
   aliases?: Record<string, number>;
   /** Pitched instrument: every note of `range` plays, by changing the speed of the nearest sampled note. */
   pitched?: boolean;
-  /** Pitched kit whose notes sound together (chords), each for its length; absent: one at a time, like a bass. */
+  /** Pitched kit whose notes sound together (chords), each for its length or held by the pedal of the clip; absent: one at a time, like a bass. */
   polyphonic?: boolean;
   /** Notes a pitched kit plays (inclusive). */
   range?: { lo: number; hi: number };

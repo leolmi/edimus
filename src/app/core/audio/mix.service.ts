@@ -137,13 +137,13 @@ export interface ScheduledMix {
  * Hits of the MIDI clips of a track in `[from, until)`, with their samples (none when the kit is not loaded).
  * A pitched kit plays one note at a time, like a bass line: a note ends at its length or when a later one
  * starts (notes struck together, a chord, ring together). In a polyphonic one (piano) every note lasts its
- * length, cut only by the same note struck again.
+ * length, or until the pedal comes up, cut only by the same note struck again.
  */
 function prepareHits(track: Track, kit: LoadedKit, from: number, until: number): PreparedHit[] {
   const hits: (PreparedHit & { note: number; duration?: number })[] = [];
   for (const clip of track.clips) {
     if (!isMidiClip(clip)) continue;
-    for (const hit of midiHits(clip, from, until)) {
+    for (const hit of midiHits(clip, from, until, kit.kit.polyphonic)) {
       const voice = kitVoice(kit.kit, hit.note);
       if (!voice) continue;
       const { layer, gainDb } = velocityLayer(voice.piece, hit.vel);

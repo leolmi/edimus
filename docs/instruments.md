@@ -6,7 +6,7 @@ sullo stesso modello.
 
 Stato: fasi 2–4 fatte (modello, kit, riproduzione ed export, clip sulla timeline, strumenti
 MCP e guida, traccia di batteria dal "+" ed editor delle note); della fase 5 sono fatti
-il basso, il pianoforte e l'import/export `.mid` dei tre; da fare il pedale del pianoforte e altri strumenti.
+il basso, il pianoforte con il suo pedale e l'import/export `.mid` dei tre; da fare altri strumenti.
 
 ## Principi
 
@@ -44,6 +44,7 @@ MidiClip {
   beatUnit?: 8;           // nota del battito: 8 nei metri in ottavi (6/8, 9/8, 12/8...); assente = 4
   bars: number;           // lunghezza in battute, intera (≥ 1)
   notes: MidiNote[];
+  pedal?: PedalSpan[];    // pedale di risonanza del pianoforte (gli altri strumenti lo ignorano)
   swing?: number;         // 0..1, ritarda le semicrome pari (0 = dritto)
   humanize?: number;      // 0..1, piccole variazioni di tempo e velocity (deterministiche)
   locked?: boolean;
@@ -55,10 +56,15 @@ MidiNote {
   vel: number;       // velocity 1..127
   len?: number;      // durata in battiti; la batteria la ignora (i colpi suonano per intero)
 }
+
+PedalSpan { beat: number; len: number }   // pedale giù, in battiti dall'inizio della clip
 ```
 
 - Note di basso e pianoforte: altezza reale (C4 = 60, il Mi a vuoto del basso è E1 = 28), sempre con `len`.
   Un accordo sono più note con lo stesso `beat`.
+- **Pedale** (`core/montage/pedal.ts`): pressioni in ordine, dentro la clip e mai sovrapposte; due pressioni
+  attaccate sono un cambio di pedale. È in battiti come le note, quindi segue tempo, tagli, trim e copie della
+  clip (un taglio dentro una pressione la divide in due). `withPedal` lo normalizza e toglie il campo quando è vuoto.
 
 - Lunghezza sulla timeline di una clip MIDI: `bars · beatsPerBar · 60 / bpm` (`midiClipLength`,
   `TimelineService.clipLength`).
@@ -84,7 +90,7 @@ MidiNote {
 - Le note sono ordinate per `beat` (poi per nota) e stanno dentro la clip. Due note uguali sullo
   stesso `beat` sono un errore e la lettura le riduce a una (vince l'ultima).
 - Formato del file: **versione 6** (aggiunge solo tracce e clip MIDI, nulla da convertire); la **versione 8**
-  aggiunge il tipo `piano`, perché le versioni precedenti dell'app rifiutino il file invece di leggere il
+  aggiunge il tipo `piano` e il pedale, perché le versioni precedenti dell'app rifiutino il file invece di leggere il
   pianoforte come una batteria. La
   lettura (`sanitizeMidiClip`) riporta i valori negli intervalli, scarta le clip inutilizzabili e
   dà alle tracce MIDI senza strumento (o con un tipo o un kit sconosciuti) il kit predefinito del tipo.
@@ -237,6 +243,10 @@ node scripts/build-pianokit.mjs <cartella> [--max 10] [--bitrate 96]
   sfuma linearmente in `release`. Senza `len` suona fino alla nota dopo o alla fine del campione.
   Con `polyphonic` (pianoforte) ogni nota dura la sua `len` qualunque cosa suoni intorno; la ferma prima
   solo la stessa nota ribattuta sulla stessa traccia.
+- **Pedale** (solo kit `polyphonic`, `pedaledEnd` usata da `midiHits`): una nota rilasciata mentre il pedale è giù
+  suona finché si alza, al massimo fino alla fine della clip. Una nota che finisce proprio dove il pedale si preme o si cambia
+  si ferma lì; una nota ancora tenuta dalla sua `len` attraversa il cambio. Solo durata: i campioni sono senza
+  pedale, quindi manca la risonanza delle altre corde; niente mezzo pedale.
 - Swing (`midiHits`): le semicrome in levare (la seconda di ogni croma) si spostano fino a
   1/6 di croma a swing 1 (terzina), anche nei metri in ottavi. Humanize: fino a ±12 ms e ±12 di velocity a humanize 1,
   con un generatore pseudocasuale il cui seme è l'id della clip, quindi due ascolti suonano
@@ -261,7 +271,9 @@ Codice puro in `core/montage/midi-file.ts` (`readMidiFile`, `midiFileClips`, `wr
   change, nome della traccia), ma per ora si importano solo la **batteria** (canale 10, `DRUM_CHANNEL`),
   il **basso** e il **pianoforte** (`partInstrument`: program change GM 33–40, cioè 32–39 da 0, `GM_BASSES`, e
   GM 1–8, `GM_PIANOS`; senza program change, una traccia col nome che contiene "bass" o "piano" e non "drum");
-  le altre parti sono contate e saltate, e il messaggio lo dice. Il pedale (controller 64) è ignorato. Le note fuori dall'estensione del kit sono spostate di ottava
+  le altre parti sono contate e saltate, e il messaggio lo dice. Il pedale (controller 64, giù da 64 in su) si importa per il pianoforte: quello della
+  traccia o, se non ne ha, quello dello stesso canale su un'altra (le due mani su due tracce); le battute della clip contano
+  le note finché suonano. Le note fuori dall'estensione del kit sono spostate di ottava
   (`foldIntoRange`) e il messaggio le conta.
 - Il file si divide in **tratti di tempo e metro costanti**: un cambio di metro apre un tratto nuovo,
   un cambio di tempo solo se cade su una linea di battuta del tratto corrente (come lo scrivono i DAW);
@@ -281,7 +293,7 @@ Codice puro in `core/montage/midi-file.ts` (`readMidiFile`, `midiFileClips`, `wr
   stessa nota successiva), gli altri strumenti sugli altri canali con la loro `len` (il basso con il
   program change 34, Electric Bass finger, il pianoforte con l'1, Acoustic Grand: `GM_PROGRAMS`). Il tempo 0 del file
   è l'inizio della prima clip esportata, così il file parte da un 1. Lo swing è scritto nelle posizioni,
-  humanize no. Clip sovrapposte con tempi diversi su tracce diverse: vale la mappa dell'ultima iniziata.
+  humanize no; il pedale del pianoforte è il controller 64 (127 giù, 0 su). Clip sovrapposte con tempi diversi su tracce diverse: vale la mappa dell'ultima iniziata.
 - Interfaccia: `+` sotto le tracce > *Importa un file MIDI…* / *Esporta le tracce MIDI…*; menu di una
   clip MIDI > *Esporta in un file MIDI…* (le clip selezionate); trascinamento e Apri accettano `.mid` e `.midi`.
 
@@ -336,6 +348,10 @@ E1:   x=== ..x= .... .... | x=== ..x= .... ....
 - In `replace` una riga copre **tutte** le note delle sue battute (la linea di basso si sostituisce
   intera, e così gli accordi del pianoforte: per aggiungere una melodia sopra c'è `merge`); lo stesso vale
   per gli eventi, che senza `len` durano un battito.
+- **Pedale** (pianoforte): un'ultima riga `pedal`, presente solo se c'è: `x` lo preme (se è già giù lo cambia), `=` lo tiene,
+  `.` su; un `=` sul primo passo continua quello della battuta prima. Le pressioni fuori griglia sono elencate a parte. Con
+  gli eventi è la lista `pedal` `[{bar, beat, len}]`, anche da sola. Si scrive per conto suo: uno schema che non lo
+  contiene lascia quello che c'è (`overwrite` lo alza), una riga `pedal` da sola lascia le note.
 
 ### Scrittura (`set_pattern`)
 
@@ -433,6 +449,10 @@ richieste musicali (sincopi, ghost note, fill, swing) in modifiche.
     successiva della riga); su una nota: clic = la toglie, trascinamento orizzontale = lunghezza,
     verticale o rotella = velocity. Il pulsante di tutti i pezzi non c'è; l'ascolto dura 0,6 s (dal
     menu della cella, la durata della nota). Operazione pura: `setHit` con `len`.
+  - **Pedale** (pianoforte): una corsia in fondo, sempre visibile (`PEDAL_HEIGHT`, riga `PEDAL_ROW`), con una barra per ogni
+    pressione. Clic su una cella vuota lo preme per un passo, trascinando a destra più a lungo (fino alla pressione
+    successiva); su una pressione: clic = la toglie, trascinamento = lunghezza, Maiusc+clic = cambio di pedale lì. Copia e incolla
+    delle note non lo portano con sé.
 - Sulla timeline le note con `len` sono barre lunghe quanto durano, in altezza sull'intervallo delle
   note della clip.
 - `snapshot` dell'MCP include l'editor, se aperto, sotto le tracce.
@@ -446,7 +466,7 @@ richieste musicali (sincopi, ghost note, fill, swing) in modifiche.
 3. Strumenti MCP e guida: da qui si compone a parole. ✔
 4. Traccia di batteria dal "+", clip con doppio clic ed editor delle note. ✔
 5. Import/export `.mid` (✔ batteria, basso e pianoforte), basso (✔: kit Growly e contrabbassi Meatbass e Sneakybass, note con `len`, editor e griglia
-   MCP), pianoforte (✔: Steinway B, polifonico; da fare il pedale), altri strumenti (da fare).
+   MCP), pianoforte (✔: Steinway B, polifonico, con il pedale), altri strumenti (da fare).
 
 ## Tempo e allineamento
 

@@ -57,7 +57,7 @@ export class MidiFilesService {
     const tracks: MidiImport['tracks'] = [];
     const added: Track[] = [];
     for (const group of groups) {
-      const result = midiFileClips(file, group.parts.flatMap((p) => p.notes), group.type === 'drums');
+      const result = midiFileClips(file, group.parts.flatMap((p) => p.notes), group.type === 'drums', group.type === 'piano' ? group.parts.flatMap((p) => p.pedal ?? []) : []);
       approximated ||= result.approximated;
       let clips = result.clips.map((c) => ({ ...c, start: c.start + start }));
       if (!clips.length) continue;
@@ -137,6 +137,7 @@ export class MidiFilesService {
         name: t.name,
         drums: (t.instrument?.type ?? 'drums') === 'drums',
         program: t.instrument && GM_PROGRAMS[t.instrument.type],
+        pedal: t.instrument?.type === 'piano',
         clips: t.clips.filter(isMidiClip).filter((c) => !clipIds || clipIds.has(c.id)),
       }))
       .filter((t) => t.clips.length);
