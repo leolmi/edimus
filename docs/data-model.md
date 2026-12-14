@@ -222,3 +222,4 @@ Migrazioni:
 - **6 → 7**: aggiunge solo la struttura del pezzo, nulla da convertire (stesso motivo dell'incremento).
   La lettura controlla le sezioni (`sanitizeChartClip`) e tiene una sola struttura, come prima traccia.
 - **7 → 8**: aggiunge solo il pianoforte e il suo pedale (`MidiClip.pedal`), nulla da convertire (stesso motivo dell'incremento).
+- **8 → 9**: aggiunge solo la tromba (tipo di strumento `trumpet`), nulla da convertire (stesso motivo dell'incremento).

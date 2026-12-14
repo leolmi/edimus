@@ -219,9 +219,9 @@ const IT: HelpContent = {
           ],
         },
         {
-          title: 'Tracce MIDI (batteria, basso e pianoforte)',
+          title: 'Tracce MIDI (batteria, basso, pianoforte e tromba)',
           text: [
-            'Una traccia MIDI non contiene audio ma le note suonate da uno strumento virtuale: la batteria (kit Virtuosity Drums), il basso (elettrico, Growlybass, o contrabbasso, Meatbass e Sneakybass) o il pianoforte (a coda, Steinway B). Le note si salvano nel montaggio e l’app le suona: nessun file audio, tutto resta modificabile. Si compongono a parole con l’assistente AI o a mano nell’editor delle note.',
+            'Una traccia MIDI non contiene audio ma le note suonate da uno strumento virtuale: la batteria (kit Virtuosity Drums), il basso (elettrico, Growlybass, o contrabbasso, Meatbass e Sneakybass), il pianoforte (a coda, Steinway B) o la tromba (Bach Stradivarius). Le note si salvano nel montaggio e l’app le suona: nessun file audio, tutto resta modificabile. Si compongono a parole con l’assistente AI o a mano nell’editor delle note.',
             'Ogni clip MIDI ha un suo tempo (BPM), un metro e una lunghezza in battute, scritti in basso; i segni nella clip sono le note, più in alto i pezzi più acuti (cassa in basso, piatti e percussioni in alto), più marcati i colpi più forti.',
             'Una clip MIDI si sposta come una clip audio, ma solo tra tracce MIDI; divisione, trim, crop ed eliminazione di un intervallo tagliano sempre sulla battuta più vicina. Volume, pan, effetti, muto e solo valgono come per le altre tracce, e l’export la include.',
             'Allinea il tempo accetta anche le clip MIDI: come riferimento le clip audio raggiungono il loro tempo, come destinazione cambia solo il BPM della clip (le note seguono) e, con le battute allineate, l’inizio va sull’1 più vicino.',
@@ -230,7 +230,8 @@ const IT: HelpContent = {
             'Basso: + sotto le tracce > Traccia MIDI > Basso aggiunge una traccia con una clip di 4 battute, con tempo, metro e inizio della prima clip MIDI del montaggio (così suona insieme alla batteria). Nell’editor ogni riga è una nota (le più acute in alto, le righe dei tasti neri più scure, una linea sotto ogni Do); clic su una cella vuota mette una nota lunga una suddivisione, trascinando a destra la si allunga; trascinando una nota in orizzontale se ne cambia la lunghezza, in verticale (o con la rotella) la velocity; clic su una nota la toglie. Il basso suona una nota alla volta: una nota ferma quella prima, come su uno strumento vero.',
             'Suono del basso: nel pannello della traccia (scheda Info) il menu Strumento sceglie tra il basso elettrico e due contrabbassi pizzicati: caldo, con l’attacco definito (Meatbass), o morbido e scuro, suonato pianissimo (Sneakybass). Le note restano le stesse; si può cambiare anche durante l’ascolto.',
             'Pianoforte: + sotto le tracce > Traccia MIDI > Pianoforte. Si scrive come il basso, su tutti gli 88 tasti (scorri in verticale per le altre ottave), ma le note suonano insieme: più note sulla stessa colonna fanno un accordo e ognuna dura quanto la sua barra, anche mentre ne iniziano altre. La velocity cambia il volume e il timbro, da morbido a brillante. Il pedale ha una corsia in fondo all’editor: clic e trascina per premerlo, clic su una barra per toglierlo, trascinala per cambiarne la lunghezza, Maiusc+clic per cambiare il pedale in quel punto (su e di nuovo giù, di solito a ogni accordo). Le note rilasciate con il pedale giù suonano finché si alza.',
-            'File MIDI (.mid): trascinali sulla finestra, aprili da Apri o scegli Importa un file MIDI… dal pulsante + sotto le tracce. Per ora si importano la batteria (canale 10), il basso e il pianoforte (program change dei bassi e dei pianoforti General MIDI, il pedale del pianoforte compreso): ognuno va su una traccia nuova dall’inizio della timeline o, trascinato su una traccia dello stesso strumento, su quella dal punto del rilascio; le note fuori estensione sono spostate di ottava; si crea una clip per ogni tratto del file con tempo e metro costanti. Per esportare: Esporta in un file MIDI… nel menu di una clip MIDI (le clip selezionate) o Esporta le tracce MIDI… dal pulsante + (tutte); il file parte dall’inizio della prima clip, con lo swing nelle posizioni delle note.',
+            'Tromba: + sotto le tracce > Traccia MIDI > Tromba, per le melodie e gli assoli, dal Mi sotto il Do centrale (E3) al Re acuto (D6). Si scrive come il basso e come quello suona una nota alla volta. Il suono è scuro e pieno nelle note basse e medie; con la velocity passa da soffuso (fino a 50) a pieno (fino a 80) a squillante. Ogni nota ha il suo attacco e dura al massimo 4-5 secondi, come un fiato. I campioni sono senza ambiente: un effetto Riverbero sulla traccia la mette in una stanza.',
+            'File MIDI (.mid): trascinali sulla finestra, aprili da Apri o scegli Importa un file MIDI… dal pulsante + sotto le tracce. Per ora si importano la batteria (canale 10), il basso, il pianoforte e la tromba (program change General MIDI dei bassi, dei pianoforti e delle trombe, il pedale del pianoforte compreso): ognuno va su una traccia nuova dall’inizio della timeline o, trascinato su una traccia dello stesso strumento, su quella dal punto del rilascio; le note fuori estensione sono spostate di ottava; si crea una clip per ogni tratto del file con tempo e metro costanti. Per esportare: Esporta in un file MIDI… nel menu di una clip MIDI (le clip selezionate) o Esporta le tracce MIDI… dal pulsante + (tutte); il file parte dall’inizio della prima clip, con lo swing nelle posizioni delle note.',
           ],
         },
         {
@@ -654,6 +655,16 @@ const IT: HelpContent = {
       ],
     },
     {
+      title: 'Aggiungere un assolo di tromba',
+      steps: [
+        'Premi + sotto le tracce e scegli Traccia MIDI > Tromba: la clip nuova prende tempo e metro della prima clip MIDI.',
+        'Nell’editor clicca e trascina a destra per scrivere le note; resta tra il La sotto il Do centrale e il Re una nona sopra (A3-D5) per il suono più scuro e pieno.',
+        'Lascia pause tra le frasi e varia la velocity con la rotella: più bassa per le note di passaggio, più alta dove la frase arriva.',
+        'Aggiungi un Riverbero nella scheda Effetti della traccia.',
+        'Oppure chiedilo all’assistente AI: “aggiungi un assolo di tromba lento e cantabile, alla Miles Davis, sugli accordi della struttura”.',
+      ],
+    },
+    {
       title: 'Scrivere gli accordi di un pezzo',
       steps: [
         'Seleziona la clip di cui seguire le battute, poi premi + sotto le tracce e scegli Struttura.',
@@ -664,13 +675,13 @@ const IT: HelpContent = {
       note: 'La struttura non suona e non finisce nell’audio esportato.',
     },
     {
-      title: 'Usare batteria, basso e pianoforte da un file MIDI',
+      title: 'Usare batteria, basso, pianoforte e tromba da un file MIDI',
       steps: [
-        'Trascina il file .mid su una traccia di batteria, di basso o di pianoforte, nel punto da cui deve partire, oppure nello spazio vuoto sotto le tracce per tracce nuove (una per la batteria e una per ogni basso o pianoforte).',
+        'Trascina il file .mid su una traccia di batteria, di basso, di pianoforte o di tromba, nel punto da cui deve partire, oppure nello spazio vuoto sotto le tracce per tracce nuove (una per la batteria e una per ogni basso, pianoforte o tromba).',
         'Ritocca le note nell’editor e allinea il tempo al brano con Allinea il tempo.',
         'Per portarla in un altro programma: clic destro sulle clip > Esporta in un file MIDI…',
       ],
-      note: 'Per ora si importano solo batteria (canale 10), basso e pianoforte; le parti degli altri strumenti vengono saltate e il messaggio lo dice.',
+      note: 'Per ora si importano solo batteria (canale 10), basso, pianoforte e tromba; le parti degli altri strumenti vengono saltate e il messaggio lo dice.',
     },
   ],
 };
@@ -858,9 +869,9 @@ const EN: HelpContent = {
           ],
         },
         {
-          title: 'MIDI tracks (drums, bass and piano)',
+          title: 'MIDI tracks (drums, bass, piano and trumpet)',
           text: [
-            'A MIDI track holds no audio but the notes played by a virtual instrument: the drums (Virtuosity Drums kit), the bass (electric, Growlybass, or double bass, Meatbass and Sneakybass) or the piano (grand, Steinway B). The notes are saved in the montage and the app plays them: no audio file, everything stays editable. They are composed in words with the AI assistant or by hand in the note editor.',
+            'A MIDI track holds no audio but the notes played by a virtual instrument: the drums (Virtuosity Drums kit), the bass (electric, Growlybass, or double bass, Meatbass and Sneakybass), the piano (grand, Steinway B) or the trumpet (Bach Stradivarius). The notes are saved in the montage and the app plays them: no audio file, everything stays editable. They are composed in words with the AI assistant or by hand in the note editor.',
             'Each MIDI clip has its own tempo (BPM), meter and length in bars, written at the bottom; the marks in the clip are the notes, higher pieces higher (kick at the bottom, cymbals and percussion on top), louder hits stronger.',
             'A MIDI clip moves like an audio clip, but only between MIDI tracks; split, trim, crop and delete of a range always cut on the nearest bar line. Volume, pan, effects, mute and solo work as for the other tracks, and the export includes it.',
             'Align tempo also takes MIDI clips: as the reference, the audio clips reach their tempo; as a target, only the BPM of the clip changes (the notes follow) and, with the bars aligned, its start goes to the nearest downbeat.',
@@ -869,7 +880,8 @@ const EN: HelpContent = {
             'Bass: + under the tracks > MIDI track > Bass adds a track with a clip of 4 bars, with the tempo, meter and start of the first MIDI clip of the montage (so it plays along with the drums). In the editor each row is a note (the highest on top, the rows of the black keys darker, a line under each C); a click on an empty cell puts a note one step long, dragging right makes it longer; dragging a note sideways changes its length, up or down (or the wheel) its velocity; a click on a note removes it. The bass plays one note at a time: a note stops the one before, as on a real instrument.',
             'Sound of the bass: in the panel of the track (Info tab) the Instrument menu chooses between the electric bass and two plucked double basses: warm, with a clear attack (Meatbass), or mellow and dark, played very softly (Sneakybass). The notes stay the same; it can be changed while listening too.',
             'Piano: + under the tracks > MIDI track > Piano. It is written like the bass, on all the 88 keys (scroll up and down for the other octaves), but the notes sound together: several notes on the same column make a chord and each one lasts as long as its bar, also while others start. The velocity changes the volume and the tone, from mellow to bright. The pedal has a lane at the bottom of the editor: click and drag to press it, click a bar to remove it, drag the bar to change its length, Shift+click to change the pedal there (up and down again, usually at each chord). The notes released with the pedal down sound until it comes up.',
-            'MIDI files (.mid): drop them on the window, open them from Open or choose Import a MIDI file… from the + button under the tracks. For now the drums (channel 10), the bass and the piano (General MIDI bass and piano program changes, with the pedal of the piano) are imported: each on a new track from the start of the timeline or, dropped on a track of the same instrument, on that one from the drop point; notes out of range are moved by octaves; there is a clip for each stretch of the file with steady tempo and meter. To export: Export to a MIDI file… in the menu of a MIDI clip (the selected clips) or Export the MIDI tracks… from the + button (all of them); the file starts at the start of the first clip, with the swing in the positions of the notes.',
+            'Trumpet: + under the tracks > MIDI track > Trumpet, for melodies and solos, from the E below middle C (E3) to the high D (D6). It is written like the bass and like that plays one note at a time. The sound is dark and full in the low and middle notes; with the velocity it goes from hushed (up to 50) to full (up to 80) to brilliant. Each note has its own attack and lasts 4-5 seconds at most, like a breath. The samples have no room in them: a Reverb effect on the track puts it in one.',
+            'MIDI files (.mid): drop them on the window, open them from Open or choose Import a MIDI file… from the + button under the tracks. For now the drums (channel 10), the bass, the piano and the trumpet (General MIDI bass, piano and trumpet program changes, with the pedal of the piano) are imported: each on a new track from the start of the timeline or, dropped on a track of the same instrument, on that one from the drop point; notes out of range are moved by octaves; there is a clip for each stretch of the file with steady tempo and meter. To export: Export to a MIDI file… in the menu of a MIDI clip (the selected clips) or Export the MIDI tracks… from the + button (all of them); the file starts at the start of the first clip, with the swing in the positions of the notes.',
           ],
         },
         {
@@ -1288,6 +1300,16 @@ const EN: HelpContent = {
       ],
     },
     {
+      title: 'Add a trumpet solo',
+      steps: [
+        'Press + under the tracks and choose MIDI track > Trumpet: the new clip takes the tempo and meter of the first MIDI clip.',
+        'In the editor click and drag right to write the notes; stay between the A below middle C and the D a ninth above it (A3-D5) for the darkest, fullest sound.',
+        'Leave rests between the phrases and vary the velocity with the wheel: lower for the passing notes, higher where the phrase lands.',
+        'Add a Reverb in the Effects tab of the track.',
+        'Or ask the AI assistant: “add a slow, singing trumpet solo, Miles Davis style, on the chords of the structure”.',
+      ],
+    },
+    {
       title: 'Write the chords of a piece',
       steps: [
         'Select the clip whose bars to follow, then press + under the tracks and choose Structure.',
@@ -1298,13 +1320,13 @@ const EN: HelpContent = {
       note: 'The structure does not play and is not in the exported audio.',
     },
     {
-      title: 'Use drums, bass and piano from a MIDI file',
+      title: 'Use drums, bass, piano and trumpet from a MIDI file',
       steps: [
-        'Drop the .mid file on a drum, bass or piano track, at the point where it should start, or in the empty space under the tracks for new tracks (one for the drums and one for each bass or piano).',
+        'Drop the .mid file on a drum, bass, piano or trumpet track, at the point where it should start, or in the empty space under the tracks for new tracks (one for the drums and one for each bass, piano or trumpet).',
         'Touch up the notes in the editor and align the tempo to the song with Align tempo.',
         'To take it to another program: right click on the clips > Export to a MIDI file…',
       ],
-      note: 'For now only drums (channel 10), bass and piano are imported; the parts of the other instruments are skipped and the message says so.',
+      note: 'For now only drums (channel 10), bass, piano and trumpet are imported; the parts of the other instruments are skipped and the message says so.',
     },
   ],
 };

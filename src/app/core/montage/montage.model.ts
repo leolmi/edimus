@@ -9,9 +9,9 @@ export const BUNDLE_EXTENSION = 'edimuspack';
 /**
  * 2: volume envelopes on the clips (in source time) and a single volume per track; 3: effects per track; 4: markers,
  * track pan and locked clips; 5: audio input of a track; 6: MIDI tracks (instrument) and MIDI clips;
- * 7: structure track (chart clips); 8: piano, with its pedal.
+ * 7: structure track (chart clips); 8: piano, with its pedal; 9: trumpet.
  */
-export const MONTAGE_VERSION = 8;
+export const MONTAGE_VERSION = 9;
 
 export const AUDIO_EXTENSIONS = ['wav', 'mp3', 'flac', 'ogg', 'oga', 'opus', 'm4a', 'aac', 'aif', 'aiff', 'wma'];
 
@@ -87,8 +87,8 @@ export interface PedalSpan {
 }
 
 /** Kinds of virtual instrument. */
-export type InstrumentType = 'drums' | 'bass' | 'piano';
-export const INSTRUMENT_TYPES: readonly InstrumentType[] = ['drums', 'bass', 'piano'];
+export type InstrumentType = 'drums' | 'bass' | 'piano' | 'trumpet';
+export const INSTRUMENT_TYPES: readonly InstrumentType[] = ['drums', 'bass', 'piano', 'trumpet'];
 
 /** Virtual instrument of a MIDI track. */
 export interface Instrument {

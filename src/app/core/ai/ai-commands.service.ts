@@ -425,8 +425,8 @@ export class AiCommandsService {
     // --- MIDI tracks and virtual instruments
     list_instruments: async () => {
       const infos = async (type: InstrumentType) => (await Promise.all(INSTRUMENT_KITS[type].map((id) => this.instruments.info(id)))).map((kit) => this.kitInfo(kit));
-      const [drums, bass, piano] = await Promise.all(INSTRUMENT_TYPES.map(infos));
-      return { drums, bass, piano, grid: { drums: GRID_LEGEND, bass: PITCHED_LEGEND, piano: PIANO_LEGEND, resolutions: GRID_RESOLUTIONS } };
+      const [drums, bass, piano, trumpet] = await Promise.all(INSTRUMENT_TYPES.map(infos));
+      return { drums, bass, piano, trumpet, grid: { drums: GRID_LEGEND, bass: PITCHED_LEGEND, piano: PIANO_LEGEND, trumpet: PITCHED_LEGEND, resolutions: GRID_RESOLUTIONS } };
     },
     add_midi_track: async (p) => {
       const type = (p['instrument'] ?? 'drums') as InstrumentType;
@@ -529,12 +529,12 @@ export class AiCommandsService {
       const path = String(p['path']);
       const trackId = p['trackId'] !== undefined ? this.track(String(p['trackId'])).id : undefined;
       const result = await this.midiFiles.import(path, Number(p['start'] ?? 0), trackId);
-      if (!result.clips.length) throw new Error(`No drums, bass or piano in ${path}: for now only those parts of a MIDI file are imported`);
+      if (!result.clips.length) throw new Error(`No drums, bass, piano or trumpet in ${path}: for now only those parts of a MIDI file are imported`);
       return {
         tracks: result.tracks.map((t) => ({ ...this.trackState(this.track(t.trackId)), clipIds: t.clips.map((c) => c.id) })),
         clipIds: result.clips.map((c) => c.id),
-        ...(result.skipped ? { skippedParts: result.skipped, note: 'parts of instruments other than drums, bass and piano are not imported yet' } : {}),
-        ...(result.folded ? { foldedNotes: result.folded, foldedNote: 'bass or piano notes out of the range of the kit moved by octaves into it' } : {}),
+        ...(result.skipped ? { skippedParts: result.skipped, note: 'parts of instruments other than drums, bass, piano and trumpet are not imported yet' } : {}),
+        ...(result.folded ? { foldedNotes: result.folded, foldedNote: 'bass, piano or trumpet notes out of the range of the kit moved by octaves into it' } : {}),
         ...(result.approximated ? { approximated: 'tempo changes off the bar lines were ignored: the notes keep their beats' } : {}),
       };
     },

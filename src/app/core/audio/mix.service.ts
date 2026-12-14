@@ -135,7 +135,7 @@ export interface ScheduledMix {
 
 /**
  * Hits of the MIDI clips of a track in `[from, until)`, with their samples (none when the kit is not loaded).
- * A pitched kit plays one note at a time, like a bass line: a note ends at its length or when a later one
+ * A pitched kit plays one note at a time, like a bass line or a trumpet: a note ends at its length or when a later one
  * starts (notes struck together, a chord, ring together). In a polyphonic one (piano) every note lasts its
  * length, or until the pedal comes up, cut only by the same note struck again.
  */

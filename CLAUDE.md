@@ -13,7 +13,7 @@ e vanno lette prima di toccare l'area corrispondente:
 | [docs/data-model.md](docs/data-model.md) | montaggio, sorgenti, clip, tracce, inviluppo, tempo: campi, unità, invarianti, formato file |
 | [docs/timeline.md](docs/timeline.md) | vista multitraccia: disegno su canvas, gesti, scorciatoie, griglia delle battute e marcatura |
 | [docs/effects.md](docs/effects.md) | effetti di traccia: pannello, controlli, elenco degli effetti con parametri e preset (va aggiornato con `EFFECTS`) |
-| [docs/instruments.md](docs/instruments.md) | tracce MIDI e strumenti virtuali (batteria, basso e pianoforte: modello, kit, riproduzione, strumenti MCP, editor delle note, import/export `.mid`; mancano altri strumenti): modello, kit di campioni, griglia, strumenti MCP, interfaccia |
+| [docs/instruments.md](docs/instruments.md) | tracce MIDI e strumenti virtuali (batteria, basso, pianoforte e tromba: modello, kit, riproduzione, strumenti MCP, editor delle note, import/export `.mid`; mancano altri strumenti): modello, kit di campioni, griglia, strumenti MCP, interfaccia |
 | [docs/structure.md](docs/structure.md) | struttura del pezzo (traccia delle sezioni con accordi e annotazioni, non suona): modello, griglia copiata, testo degli accordi, pannello, strumenti MCP |
 | [mcp/README.md](mcp/README.md) | server MCP che permette a un'AI di pilotare l'app aperta |
 | [WISHLIST.md](WISHLIST.md) | idee valutate e rimandate (non implementarle senza richiesta) |
@@ -40,7 +40,7 @@ e vanno lette prima di toccare l'area corrispondente:
 | `npm run mcp:build` | `mcp/dist/edimus-mcp.exe`: server MCP come eseguibile autonomo (Node SEA) |
 | `npm run licenses` | rigenera `public/licenses.json` e `THIRD_PARTY_LICENSES.md` |
 | `npm run mcp:test` | collaudo del server MCP (con l'app aperta) |
-| `npm run mcp:test:midi` | collaudo degli strumenti MIDI (traccia, clip, pattern di batteria, di basso e di pianoforte, export) con l'app aperta |
+| `npm run mcp:test:midi` | collaudo degli strumenti MIDI (traccia, clip, pattern di batteria, di basso, di pianoforte e di tromba, export) con l'app aperta |
 | `npm run mcp:test:chart` | collaudo della struttura del pezzo (`-- --instance <id>`: scarta il montaggio aperto lì) |
 
 ffmpeg non è nel repository: va messo in `tools/ffmpeg/bin/` (vedi README). yt-dlp (import da
@@ -66,7 +66,7 @@ src/app/
       tempo-align.ts      allineamento del tempo tra clip
       montage-file.ts     lettura/scrittura .edimus (percorsi relativi)
     audio/              libreria buffer, picchi, tempo e ritmo (rhythm.ts: tracciamento delle battute; bar-doubts.ts: dubbi da decidere), render processato, mix, playback, export
-    instruments/        strumenti virtuali: kit di campioni (kit.ts: tipi, strati di velocity), caricamento (InstrumentService) e griglia testuale per l'MCP (drum-grid.ts; righe di note con `=` per basso e pianoforte)
+    instruments/        strumenti virtuali: kit di campioni (kit.ts: tipi, strati di velocity), caricamento (InstrumentService) e griglia testuale per l'MCP (drum-grid.ts; righe di note con `=` per basso, pianoforte e tromba)
     effects/            effetti di traccia: schede descrittive e operazioni pure (effects.ts), nodi Web Audio (effect-nodes.ts)
     platform/           porte verso la piattaforma: file system, motore audio, impostazioni, shell, capacità
     timeline/           TimelineService: zoom, scroll, selezione, modalità (inviluppo, griglia, marcatura)
@@ -84,7 +84,7 @@ src/platform/           implementazioni delle porte: neutralino/ (ffmpeg, dialog
                         web/ (File System Access API, Rubber Band e encoder wasm); platform.providers.ts sceglie la piattaforma della build,
                         sostituito da platform.providers.web.ts nella configurazione `web`
 mcp/                    server MCP (Node, stdio), guida per l'AI (guide.mjs), build dell'exe (build-exe.mjs)
-scripts/                licenses.mjs, package.mjs, build-drumkit.mjs (kit di batteria da Virtuosity Drums), build-basskit.mjs (basso da Growlybass), build-uprightkit.mjs (contrabbassi da Meatbass e Sneakybass), build-pianokit.mjs (pianoforte Steinway B da VCSL)
+scripts/                licenses.mjs, package.mjs, build-drumkit.mjs (kit di batteria da Virtuosity Drums), build-basskit.mjs (basso da Growlybass), build-uprightkit.mjs (contrabbassi da Meatbass e Sneakybass), build-pianokit.mjs (pianoforte Steinway B da VCSL), build-trumpetkit.mjs (tromba dai campioni dell'Università dell'Iowa)
 public/instruments/     kit di campioni degli strumenti virtuali, per tipo (drums/, bass/, piano/; kit.json + Ogg Opus)
 ```
 

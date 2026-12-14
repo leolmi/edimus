@@ -1,7 +1,7 @@
 import { MidiClip, MidiNote, PedalSpan, beatUnit, meterLabel } from '../montage/montage.model';
 import { MAX_MIDI_BARS, normalizeNotes, withPedal } from '../montage/midi';
 import { erasePedal, pressPedal } from '../montage/pedal';
-import { DrumKit, kitNotes, noteName, parseNoteName } from './kit';
+import { DrumKit, kitNotes, noteName, parseNoteName, usualNotes } from './kit';
 
 /**
  * Text grid of the notes of a MIDI clip, read and written by the AI (see docs/instruments.md):
@@ -169,8 +169,8 @@ export function formatPattern(clip: MidiClip, kit: DrumKit, from: number, to: nu
       for (let i = 1; i < Math.round(steps) && cell + i < total && cells[cell + i] === '.'; i++) cells[cell + i] = HOLD;
     }
   }
-  // an empty clip shows the usual rows to fill (the low strings of a bass, the middle of a piano)
-  if (!rows.size) for (const note of kit.polyphonic ? [64, 60] : kit.pitched ? [33, 28] : [36, 38, HH]) if (kit.pitched || kit.notes[note]) rows.set(note, Array<string>(total).fill('.'));
+  // an empty clip shows the usual rows to fill (of a pitched instrument see `usualNotes`)
+  if (!rows.size) for (const note of kit.pitched ? usualNotes(kit) : [36, 38, HH]) if (kit.pitched || kit.notes[note]) rows.set(note, Array<string>(total).fill('.'));
 
   // the pedal, under the notes: kept down from before the first bar it starts with =
   const pedalCells = Array<string>(total).fill('.');
@@ -333,7 +333,7 @@ export function parsePattern(text: string, kit: DrumKit, beatsPerBar: number, re
     const covered = kit.pitched ? kitNotes(kit) : note === HH ? [HH, HH_OPEN] : [note];
     covers.push({ notes: covered, from: start, to: start + cells.length / perBeat });
   }
-  if (!covers.length && !pedalCovers.length) throw new Error(`No rows in the pattern: write lines like ${kit.pitched ? `"${kit.polyphonic ? 'C4' : 'E1'}: x=== .... x.x. ...."` : '"kick: x... x... x... x..."'}`);
+  if (!covers.length && !pedalCovers.length) throw new Error(`No rows in the pattern: write lines like ${kit.pitched ? `"${noteName(usualNotes(kit)[1])}: x=== .... x.x. ...."` : '"kick: x... x... x... x..."'}`);
   return { notes, covers, pedal, pedalCovers };
 }
 

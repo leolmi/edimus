@@ -434,9 +434,9 @@ export class DrumEditorComponent {
     return kitPiece(kit, note)?.note ?? note;
   }
 
-  /** Pitched instrument (bass, piano): one row per note of its range, notes with a length. */
+  /** Pitched instrument (bass, piano, trumpet): one row per note of its range, notes with a length. */
   protected readonly pitched = computed(() => !!this.kit()?.pitched);
-  /** The gestures of the editor; for a bass also that a note stops the one before. */
+  /** The gestures of the editor; for a bass or a trumpet also that a note stops the one before. */
   protected readonly hint = computed(() => {
     if (!this.pitched()) return this.i18n.t('midiEditor.hint');
     const gestures = this.i18n.t('midiEditor.hintPitched');
@@ -540,7 +540,7 @@ export class DrumEditorComponent {
         this.scroller()?.nativeElement.scrollTo(0, 0);
       });
     });
-    // a pitched instrument: the notes of the clip in view (an empty clip around the low strings of a bass, the middle of a piano)
+    // a pitched instrument: the notes of the clip in view (an empty clip: around its usual ones)
     let placed: string | null = null;
     effect(() => {
       const clip = this.target()?.clip;
@@ -548,7 +548,7 @@ export class DrumEditorComponent {
       const el = this.scroller()?.nativeElement;
       if (!clip || !el || !this.pitched() || !rows.length || placed === clip.id) return;
       placed = clip.id;
-      const top = clip.notes.length ? Math.max(...clip.notes.map((n) => n.note)) + 2 : this.kit()?.polyphonic ? 72 : 47;
+      const top = clip.notes.length ? Math.max(...clip.notes.map((n) => n.note)) + 2 : this.kit()?.polyphonic ? 72 : this.kit()?.instrument === 'trumpet' ? 77 : 47;
       const index = Math.max(0, rows.findIndex((r) => r.note <= top));
       untracked(() => queueMicrotask(() => el.scrollTo({ top: index * this.rowHeight() })));
     });

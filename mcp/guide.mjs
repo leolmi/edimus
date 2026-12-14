@@ -51,7 +51,7 @@ stereo mix, which is rendered by \`export\`.
   >0 slow start, <0 fast start).
 
 - **MIDI track** (\`kind: "midi"\`) — holds notes instead of audio, played by a virtual
-  \`instrument\` (\`{type: "drums" | "bass" | "piano", kit}\`, kits from \`list_instruments\`;
+  \`instrument\` (\`{type: "drums" | "bass" | "piano" | "trumpet", kit}\`, kits from \`list_instruments\`;
   \`set_track\` {trackId, kit} changes the kit, the notes stay).
   Volume, pan, effects, mute and solo work as for audio tracks; the export includes it.
 - **MIDI clip** (\`kind: "midi"\`, only on MIDI tracks) — \`start\` (timeline seconds, always a
@@ -81,7 +81,7 @@ stereo mix, which is rendered by \`export\`.
   of a chord are the ones of the pattern (a section starting later than the clip: add the bars before it).
   Bass: root (or the note after the slash) when the chord changes, chord tones on the strong beats,
   approach note into the next chord; drums: fills at the end of a section, a crash on the first beat of the next;
-  piano: the voicings of the chords (see below).
+  piano: the voicings of the chords; trumpet: a melody on their 3rds, 7ths and tensions (see below).
 
 ## Drums: composing in words
 1. \`list_instruments\` once: piece names (kick, snare, hh, hhopen, ride, crash, tomhi, tomlo, rim, …).
@@ -115,7 +115,7 @@ stereo mix, which is rendered by \`export\`.
 - Events (\`set_pattern\` {events: [{bar, beat, note, vel}]}, beat from 1, 2.5 = the "and" of 2)
   are for exact velocities or places off the grid.
 - MIDI files: \`import_midi\` {path, start?, trackId?} brings in the drums (channel 10) and the
-  bass and piano parts (GM programs 33-40 and 1-8, with the pedal of the piano) of a .mid as clips on new tracks (one clip
+  bass, piano and trumpet parts (GM programs 33-40, 1-8 and 57 or 60, with the pedal of the piano) of a .mid as clips on new tracks (one clip
   per stretch of steady tempo and meter; other instruments not yet); \`export_midi\`
   {path, clipIds? | trackIds?} writes the MIDI tracks to a .mid for other programs (file time 0 =
   start of the earliest clip).
@@ -172,6 +172,26 @@ stereo mix, which is rendered by \`export\`.
   octaves or fifths (close chords get muddy). Jazz comping: short chords on off-beats (the "and" of 2 and 4, Charleston = 1 and
   the "and" of 2), leaving space; ballad: held chords or slow arpeggios; pop: steady quarters or broken chords.
   humanize 0.1-0.3.
+
+## Trumpet: composing in words
+1. \`add_midi_track\` {instrument: "trumpet"} (kit \`iowa\`, a solo trumpet with a light vibrato, E3-D6), then a clip with the
+   same start, bpm and meter as the ones it plays with. Read the chords with \`get_chart\` when the piece has a structure.
+2. \`set_pattern\` as for the bass: rows are notes (sounding pitch, C4 = 60), \`=\` holds, **one note at a time**; in \`replace\`
+   mode a grid replaces the whole line of the bars it covers. Events give exact velocities and lengths. Dm7:
+   \`\`\`
+   A4:  .... .... .... .... | ..x= ==== ==== ....
+   F4:  .... ..x= .... .... | x=.. .... .... ....
+   D4:  x=== =... .... .... | .... .... .... ....
+   \`\`\`
+- Sound: dark and full from A3 to D5, its best register; brighter and thinner above A5. The tone changes with the velocity:
+  hushed up to 50, full up to 80, brilliant above. A warm ballad sits at 55-80, the peaks of a phrase at 90-110.
+- Every note is tongued (no slurs) and a sample lasts 4-5 s: write longer notes as two, or let them end. To sound connected,
+  hold each note up to the next one; fast runs sound detached.
+- Recorded without a room: add a reverb with \`set_effects\`, and keep it in front of the other instruments.
+- Musical choices: think in breaths, phrases of 2-4 bars with a rest of at least half a bar after each; few notes, long ones on
+  3rds, 7ths and 9ths, approached by step or from a half step below; start phrases off the beat; repeat a short idea and vary it.
+  Cool / modal (Miles Davis): middle register, space, held notes; bebop: eighths with swing written on resolution 12.
+  humanize 0.2-0.4.
 
 ## Audible length
 \`get_state\` reports \`audible\`: the span of the mix that is heard (from the first to the last

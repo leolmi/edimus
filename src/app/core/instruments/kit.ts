@@ -5,7 +5,7 @@ export interface KitLayer {
   /** Velocities of the layer, 1..127. */
   lo: number;
   hi: number;
-  /** Level of the layer (RMS of the first 100 ms; of the first 0.4 s for the piano), dBFS. */
+  /** Level of the layer (RMS of the first 100 ms; of the first 0.4 s for the piano, of a second past the attack for the trumpet), dBFS. */
   db: number;
   /** Variants of the hit, alternated (file names in the kit folder). */
   samples: string[];
@@ -24,8 +24,8 @@ export interface KitPiece {
 }
 
 /**
- * public/instruments/<type>/<id>/kit.json (built by scripts/build-drumkit.mjs, build-basskit.mjs, build-uprightkit.mjs, build-pianokit.mjs).
- * A pitched kit (bass, piano) has the sampled notes only: the others play the nearest one at another speed, and the notes last `len`.
+ * public/instruments/<type>/<id>/kit.json (built by scripts/build-drumkit.mjs, build-basskit.mjs, build-uprightkit.mjs, build-pianokit.mjs, build-trumpetkit.mjs).
+ * A pitched kit (bass, piano, trumpet) has the sampled notes only: the others play the nearest one at another speed, and the notes last `len`.
  */
 export interface DrumKit {
   id: string;
@@ -52,14 +52,15 @@ export interface DrumKit {
 }
 
 /** Kits shipped with the app, with their kind (folders in public/instruments/<type>). */
-const KITS: Record<string, InstrumentType> = { virtuosity: 'drums', growly: 'bass', meatbass: 'bass', sneakybass: 'bass', steinway: 'piano' };
+const KITS: Record<string, InstrumentType> = { virtuosity: 'drums', growly: 'bass', meatbass: 'bass', sneakybass: 'bass', steinway: 'piano', iowa: 'trumpet' };
 export const DRUM_KITS = ['virtuosity'];
 export const DEFAULT_DRUM_KIT = 'virtuosity';
 export const BASS_KITS = ['growly', 'meatbass', 'sneakybass'];
 export const DEFAULT_BASS_KIT = 'growly';
 export const PIANO_KITS = ['steinway'];
+export const TRUMPET_KITS = ['iowa'];
 /** Kits of each kind of instrument (the first is the default). */
-export const INSTRUMENT_KITS: Record<InstrumentType, readonly string[]> = { drums: DRUM_KITS, bass: BASS_KITS, piano: PIANO_KITS };
+export const INSTRUMENT_KITS: Record<InstrumentType, readonly string[]> = { drums: DRUM_KITS, bass: BASS_KITS, piano: PIANO_KITS, trumpet: TRUMPET_KITS };
 
 /** Kind of instrument of a kit (drums when unknown). */
 export const kitType = (kit: string): InstrumentType => KITS[kit] ?? 'drums';
@@ -103,6 +104,12 @@ export function kitNotes(kit: DrumKit): number[] {
   return Object.keys(kit.notes)
     .map(Number)
     .sort((a, b) => a - b);
+}
+
+/** Notes an empty clip of a pitched kit suggests: the middle of a piano, the low middle of a trumpet, the low strings of a bass. */
+export function usualNotes(kit: DrumKit): number[] {
+  if (kit.polyphonic) return [64, 60];
+  return kit.instrument === 'trumpet' ? [69, 62] : [33, 28];
 }
 
 /** A note moved by octaves into `range` (as close as it can get when the range spans less than an octave). */

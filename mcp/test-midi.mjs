@@ -1,5 +1,5 @@
 // End-to-end check of the MIDI tools against a running edimus: `node test-midi.mjs [--instance id]`.
-// Composes a short drum part, a bass line and piano chords in words, reads them back and plays them.
+// Composes a short drum part, a bass line, piano chords and a trumpet melody in words, reads them back and plays them.
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -189,6 +189,25 @@ check('import_midi: a bass track and a piano track', JSON.stringify(back.tracks?
 const played = await pianoNotes(pianoId);
 check('import_midi: same piano notes', played?.length === 8 && JSON.stringify(await pianoNotes(back.clipIds?.[1])) === JSON.stringify(played));
 check('import_midi: same pedal', JSON.stringify(await presses(back.clipIds?.[1])) === JSON.stringify(expected));
+await callTool('undo');
+
+// trumpet: a melody, one note at a time, through a .mid with its program
+const trumpet = await callTool('add_midi_track', { instrument: 'trumpet' });
+const trumpetTrackId = trumpet.trackId ?? trumpet.track?.id ?? trumpet.id;
+check('add_midi_track: a trumpet track', JSON.stringify(trumpet).includes('iowa'));
+const trumpetClip = await callTool('set_midi_clip', { trackId: trumpetTrackId, start: 0, bpm: 100, bars: 2 });
+const trumpetId = trumpetClip.clipId ?? trumpetClip.clip?.id ?? trumpetClip.id;
+const empty = String(await callTool('get_pattern', { clipId: trumpetId }));
+check('trumpet: an empty clip shows A4 and D4', empty.includes('A4:') && empty.includes('D4:'));
+const melody = ['A4: .... .... .... .... | ..x= ==== ==== ....', 'F4: .... ..x= .... .... | x=.. .... .... ....', 'D4: x=== =... .... .... | .... .... .... ....'];
+const sung = squeezed(await callTool('set_pattern', { clipId: trumpetId, pattern: melody.join('\n') }));
+check('trumpet grid read back', melody.every((row) => sung.includes(row)));
+await callTool('set_pattern', { clipId: trumpetId, events: [{ bar: 1, beat: 1, note: 'D#3' }] }, true);
+await callTool('set_pattern', { clipId: trumpetId, pedal: [{ bar: 1 }] }, true);
+await callTool('export_midi', { path: `${samples}/mcp-midi-trumpet.mid`, trackIds: [trumpetTrackId], overwrite: true });
+const trumpetBack = await callTool('import_midi', { path: `${samples}/mcp-midi-trumpet.mid` });
+check('import_midi: a trumpet track', JSON.stringify(trumpetBack.tracks?.map((t) => t.instrument?.type)) === '["trumpet"]');
+check('import_midi: same trumpet notes', JSON.stringify(await pianoNotes(trumpetBack.clipIds?.[0])) === JSON.stringify(await pianoNotes(trumpetId)));
 await callTool('undo');
 
 // the note editor open on the clip, in the snapshot
