@@ -94,6 +94,9 @@ const SMALL_CHORD_SIZE = 11;
 const BEAT_MARK = 4;
 const GROUP_MARK = 7;
 const BEAT_MARK_ROOM = 5;
+/** Number of the bar in a section (px), at the top of its bar line: under the name, over the chords. */
+const BAR_NUMBER_SIZE = 9;
+const BAR_NUMBER_Y = 24;
 
 /**
  * Lane of a track: its clips with the waveform of their source (one row per channel) and the
@@ -647,10 +650,23 @@ export class TrackLaneComponent {
     const same = (a: (typeof chords)[number], b: (typeof chords)[number]) => a.length === b.length && a.every((c, i) => c.beat === b[i].beat && c.symbol === b[i].symbol);
     const bars = Array.from({ length: clip.bars + 1 }, (_, bar) => this.timeline.timeToX(chartBarTime(clip, bar)));
     const compound = isCompound(clip);
+    // numbers of the bars, counted in the section: too dense for all of them, one every 2, 4, 8… (1, 5, 9 like phrases)
+    ctx.font = `${BAR_NUMBER_SIZE}px ${family}`;
+    const numberRoom = ctx.measureText(String(clip.bars)).width + 8;
+    let numberStep = 1;
+    while (numberStep < clip.bars && ((x1 - x0) / clip.bars) * numberStep < numberRoom) numberStep *= 2;
     for (let bar = 0; bar < clip.bars; bar++) {
       const from = bars[bar];
       const to = bars[bar + 1];
       if (to < 0 || from > size.width) continue;
+      if (bar % numberStep === 0) {
+        ctx.globalAlpha = 0.7;
+        ctx.fillStyle = colors.text;
+        ctx.font = `${BAR_NUMBER_SIZE}px ${family}`;
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'top';
+        ctx.fillText(String(bar + 1), from + 4, BAR_NUMBER_Y);
+      }
       if (bar && to - from >= 4) {
         ctx.globalAlpha = 0.5;
         const x = Math.round(from) + 0.5;
