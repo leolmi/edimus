@@ -101,6 +101,10 @@ interface RouteMenu {
       position: absolute;
       inset: 0;
     }
+    /* not the sequence being followed: it decides nothing now, so it steps back (still editable) */
+    :host(.idle) canvas {
+      opacity: 0.5;
+    }
     .anchor {
       position: absolute;
       width: 0;
@@ -110,6 +114,7 @@ interface RouteMenu {
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     '[style.cursor]': 'cursor()',
+    '[class.idle]': 'routes.mode() !== track().id',
     '(pointerdown)': 'onDown($event)',
     '(pointermove)': 'onMove($event)',
     '(pointerup)': 'onUp($event)',

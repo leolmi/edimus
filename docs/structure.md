@@ -124,7 +124,8 @@ ricominciano il giro.
 - **Nuova**: `+` sotto le tracce > *Sequenza*: ogni sezione una volta, ed è subito il modo di ascolto.
 - **Binario** (`RouteLaneComponent`): una linea per giro allineata alla timeline, fermate all'inizio delle sezioni,
   ritorni e salti tratteggiati, sempre dritti (accesi da un secondo prima a uno dopo il salto), tratto percorso
-  colorato. L'altezza della traccia segue i giri (`routeLaneHeight`). Clic su una fermata o sulla linea: si parte da
+  colorato. Il binario di una sequenza che non è il modo di ascolto è attenuato (resta modificabile); quella seguita
+  ha l'intestazione segnata dal colore primario. L'altezza della traccia segue i giri (`routeLaneHeight`). Clic su una fermata o sulla linea: si parte da
   lì, in quel giro, che diventa anche il punto iniziale. Il cerchio in fondo si trascina sulla sezione che segue (o clic: elenco);
   clic destro su una fermata: ripeti, aggiungi dopo, togli. Doppio clic altrove o matita: il percorso come testo.
 - **Modo di ascolto** (`RouteService.mode`, menu nel trasporto): normale, intervallo ripetuto o una sequenza; non è

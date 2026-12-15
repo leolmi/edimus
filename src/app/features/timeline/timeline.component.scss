@@ -491,7 +491,16 @@
   margin-right: -6px;
 }
 
-/* a setlist: follow it, write it, and its route */
+/* the sequence being followed: marked by the primary color (the others are dimmed in their lane) */
+.header.route-on {
+  box-shadow: inset 3px 0 0 var(--mat-sys-primary);
+
+  .name {
+    color: var(--mat-sys-primary);
+  }
+}
+
+/* a sequence: follow it, write it, and its route */
 .route-row {
   display: flex;
   align-items: center;

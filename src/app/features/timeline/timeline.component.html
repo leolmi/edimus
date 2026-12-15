@@ -38,6 +38,7 @@
         class="header"
         [class.selected]="timeline.selectedTrackId() === track.id"
         [class.armed]="recorder.armedTrackId() === track.id"
+        [class.route-on]="route && routes.mode() === track.id"
       >
         @if (recorder.armedTrackId() === track.id) {
           <!-- recording mode: only what the recording needs -->
@@ -83,7 +84,7 @@
                 (click)="edits.showPanel(track.id, 'info')"
                 (keydown.enter)="edits.showPanel(track.id, 'info')"
               >
-                <mat-icon [style.color]="source?.status === 'error' ? null : colorOf(track)">{{
+                <mat-icon [style.color]="source?.status === 'error' || (route && routes.mode() === track.id) ? null : colorOf(track)">{{
                   source?.status === 'error' ? 'error' : chart ? 'queue_music' : route ? 'route' : track.kind === 'midi' ? 'music_note' : 'audio_file'
                 }}</mat-icon>
                 <!-- the whole name in a tooltip, only when it is cut (checked as the pointer enters, before the tooltip opens) -->
