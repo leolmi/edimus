@@ -63,7 +63,7 @@ const DEFAULT_CHANNELS = '';
           </mat-select>
         </app-field>
       }
-      <!-- a MIDI track plays an instrument, the structure and the setlists are written: nothing to record -->
+      <!-- a MIDI track plays an instrument, the structure and the sequences are written: nothing to record -->
       @if (recorder.available && !midi && !chart && !route) {
         <h3>{{ 'input.title' | t }}</h3>
         <app-field class="wide">

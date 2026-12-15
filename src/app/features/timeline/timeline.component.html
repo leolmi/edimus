@@ -22,7 +22,7 @@
     @let source = sourceOf(track);
     @let chart = isChartTrack(track);
     @let route = isRouteTrack(track);
-    <!-- tracks with a sound: the structure and the setlists are only written -->
+    <!-- tracks with a sound: the structure and the sequences are only written -->
     @let sound = !chart && !route;
     <!-- dragged by its name to another place (the copy under the pointer stays here, where its styles are);
          files dropped on a track without sound make new tracks -->
@@ -250,7 +250,7 @@
               <app-track-meter class="track-meter" [trackId]="track.id" [stereo]="isStereo(track)" />
             }
           }
-          <!-- bottom edge of the header: changes the height of all the tracks (the structure and the setlists keep their own) -->
+          <!-- bottom edge of the header: changes the height of all the tracks (the structure and the sequences keep their own) -->
           @if (sound) {
           <div
             class="height-handle"

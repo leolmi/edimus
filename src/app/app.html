@@ -247,7 +247,7 @@
       <button mat-icon-button (click)="timeline.centerOn(playback.position())" [matTooltip]="'transport.center' | t">
         <mat-icon>my_location</mat-icon>
       </button>
-      <!-- how the montage is played: as it is, the range over and over, along a setlist -->
+      <!-- how the montage is played: as it is, the range over and over, along a sequence -->
       <button
         mat-icon-button
         [class.toggled]="!!routes.active() || (routes.mode() === 'loop' && edits.hasRange())"
@@ -282,7 +282,7 @@
       <!-- lengths in small, the playhead in large: it is what is read while playing -->
       <div class="lengths">
         @if (routeStatus(); as route) {
-          <!-- the clock tells the point of the montage: here where it is along the setlist -->
+          <!-- the clock tells the point of the montage: here where it is along the sequence -->
           <span class="length" [matTooltip]="'route.passTooltip' | t">
             <span class="length-label">{{ 'route.pass' | t }}</span>
             <span class="length-value">{{ route.pass }}</span>

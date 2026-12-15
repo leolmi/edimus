@@ -187,7 +187,7 @@ const IT: HelpContent = {
           keys: ['rotella', 'Shift+rotella'],
           text: [
             'La rotella sulle tracce o sul righello ingrandisce e riduce attorno al puntatore; Shift+rotella (o la rotella orizzontale) scorre il tempo; la rotella sulle intestazioni delle tracce le scorre in verticale.',
-            'I pulsanti in alto a destra ingrandiscono e riducono attorno al cursore del tempo (che resta dov’è sullo schermo, o viene portato al centro se era fuori vista) e adattano la vista all’intero montaggio, o all’intervallo selezionato se c’è.',
+            'I pulsanti in alto a destra ingrandiscono e riducono attorno al cursore del tempo (che resta dov’è sullo schermo, o viene portato al centro se era fuori vista) e adattano la vista all’intero montaggio, o all’intervallo selezionato se c’è. All’apertura di un montaggio la vista si adatta da sola all’intero contenuto.',
             'Sulle tracce vuote e sull’area vuota sotto le tracce, trascinando si sposta la vista a destra e a sinistra; un clic su una traccia vuota sposta il cursore.',
           ],
         },
@@ -245,13 +245,13 @@ const IT: HelpContent = {
           ],
         },
         {
-          title: 'Scaletta (in che ordine suonare le sezioni)',
+          title: 'Sequenza (in che ordine suonare le sezioni)',
           text: [
-            'Con una scaletta ogni parte del pezzo si scrive una volta sola: la scaletta dice in che ordine suonare le sezioni della struttura, per esempio AAPB | AAPBC | AAPB. Si aggiunge con il pulsante + sotto le tracce > Scaletta (serve la struttura); un montaggio può averne più di una.',
+            'Con una sequenza ogni parte del pezzo si scrive una volta sola: la sequenza dice in che ordine suonare le sezioni della struttura, per esempio AAPB | AAPBC | AAPB. Si aggiunge con il pulsante + sotto le tracce > Sequenza (serve la struttura); un montaggio può averne più di una.',
             'È disegnata come un binario: una linea per ogni giro, con una fermata all’inizio di ogni sezione e il tratteggio che torna indietro dove ricomincia il giro dopo. Durante l’ascolto il tratto già percorso si colora. Un clic su una fermata, o in un punto della linea, parte da lì in quel giro.',
             'Per costruire il percorso trascina il cerchio con il + in fondo alla linea sulla sezione che deve seguire (o fai clic e sceglila da un elenco); il clic destro su una fermata la ripete, ne aggiunge una dopo o la toglie. Oppure scrivilo: Scrivi il percorso… (la matita sulla traccia) accetta nomi o iniziali delle sezioni. Un nome ripetuto prende le sue sezioni nell’ordine: con due A, AA sono la prima e la seconda; A2 è direttamente la seconda.',
-            'Per ascoltarla scegli la scaletta dal pulsante del modo di ascolto, in basso a destra (Normale, Ripeti l’intervallo selezionato, le scalette). Da una parte all’altra si passa senza pause e senza tagliare piatti e riverberi. In basso si leggono il giro e il tempo dall’inizio del percorso; l’orologio grande resta il punto del montaggio. Quello che viene prima della prima sezione (il quattro) suona solo all’inizio.',
-            'In Esporta audio si sceglie cosa esportare: il montaggio com’è o una scaletta.',
+            'Per ascoltarla scegli la sequenza dal pulsante del modo di ascolto, in basso a destra (Normale, Ripeti l’intervallo selezionato, le sequenze). Da una parte all’altra si passa senza pause e senza tagliare piatti e riverberi. In basso si leggono il giro e il tempo dall’inizio del percorso; l’orologio grande resta il punto del montaggio. Quello che viene prima della prima sezione (il quattro) suona solo all’inizio.',
+            'In Esporta audio si sceglie cosa esportare: il montaggio com’è o una sequenza.',
           ],
         },
         {
@@ -689,10 +689,10 @@ const IT: HelpContent = {
       title: 'Far suonare le parti più volte senza copiarle',
       steps: [
         'Scrivi ogni parte una volta sola, una dopo l’altra, con una sezione della struttura per ognuna (A, A, Ponte, B…).',
-        'Premi + sotto le tracce e scegli Scaletta.',
+        'Premi + sotto le tracce e scegli Sequenza.',
         'Con la matita sulla traccia scrivi il percorso, per esempio AAPB | AAPBC | AAPB, o trascina il cerchio in fondo alla linea sulla sezione che segue.',
-        'Premi Spazio: l’ascolto segue la scaletta (si sceglie dal pulsante del modo di ascolto, in basso a destra).',
-        'In Esporta audio scegli la scaletta per avere il pezzo intero.',
+        'Premi Spazio: l’ascolto segue la sequenza (si sceglie dal pulsante del modo di ascolto, in basso a destra).',
+        'In Esporta audio scegli la sequenza per avere il pezzo intero.',
       ],
     },
     {
@@ -860,7 +860,7 @@ const EN: HelpContent = {
           keys: ['wheel', 'Shift+wheel'],
           text: [
             'The wheel on the tracks or on the ruler zooms around the pointer; Shift+wheel (or the horizontal wheel) scrolls the time; the wheel on the track headers scrolls them vertically.',
-            'The buttons at the top right zoom in and out around the playhead (which keeps its place on the screen, or is brought to the centre when it was out of view) and fit the whole montage in the view, or the selected range when there is one.',
+            'The buttons at the top right zoom in and out around the playhead (which keeps its place on the screen, or is brought to the centre when it was out of view) and fit the whole montage in the view, or the selected range when there is one. When a montage is opened, the view fits its whole content by itself.',
             'On empty tracks and on the empty area below the tracks, dragging pans the view left and right; a click on an empty track moves the playhead.',
           ],
         },
@@ -916,13 +916,13 @@ const EN: HelpContent = {
           ],
         },
         {
-          title: 'Setlist (the order the sections are played in)',
+          title: 'Sequence (the order the sections are played in)',
           text: [
-            'With a setlist every part of the piece is written once: the setlist tells in which order the sections of the structure are played, for example AAPB | AAPBC | AAPB. Add it with the + button under the tracks > Setlist (the structure is needed); a montage may have more than one.',
+            'With a sequence every part of the piece is written once: the sequence tells in which order the sections of the structure are played, for example AAPB | AAPBC | AAPB. Add it with the + button under the tracks > Sequence (the structure is needed); a montage may have more than one.',
             'It is drawn as a railway line: one line per pass, with a stop where each section starts and a dotted line going back to where the next pass starts. While playing, the part already travelled is coloured. A click on a stop, or on a point of the line, starts from there in that pass.',
             'To build the route drag the circle with the + at the end of the line onto the section that follows (or click it and choose the section from a list); a right click on a stop repeats it, adds one after it or removes it. Or write it: Write the route… (the pencil on the track) takes names or first letters of the sections. A repeated name takes its sections in order: with two A sections, AA are the first and the second one; A2 is the second one directly.',
-            'To listen to it choose the setlist from the play mode button, at the bottom right (Normal, Repeat the selected range, the setlists). Parts follow each other without gaps and without cutting cymbals and reverbs. At the bottom you read the pass and the time from the beginning of the route; the large clock is still the point of the montage. What comes before the first section (the count-in) plays only at the beginning.',
-            'In Export audio you choose what to export: the montage as it is or a setlist.',
+            'To listen to it choose the sequence from the play mode button, at the bottom right (Normal, Repeat the selected range, the sequences). Parts follow each other without gaps and without cutting cymbals and reverbs. At the bottom you read the pass and the time from the beginning of the route; the large clock is still the point of the montage. What comes before the first section (the count-in) plays only at the beginning.',
+            'In Export audio you choose what to export: the montage as it is or a sequence.',
           ],
         },
         {
@@ -1355,10 +1355,10 @@ const EN: HelpContent = {
       title: 'Play the parts several times without copying them',
       steps: [
         'Write every part once, one after the other, with a section of the structure for each (A, A, Bridge, B…).',
-        'Press + under the tracks and choose Setlist.',
+        'Press + under the tracks and choose Sequence.',
         'With the pencil on the track write the route, for example A A Bridge B | C, or drag the circle at the end of the line onto the section that follows.',
-        'Press Space: playback follows the setlist (chosen from the play mode button, at the bottom right).',
-        'In Export audio choose the setlist to get the whole piece.',
+        'Press Space: playback follows the sequence (chosen from the play mode button, at the bottom right).',
+        'In Export audio choose the sequence to get the whole piece.',
       ],
     },
     {

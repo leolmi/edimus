@@ -310,8 +310,8 @@ export class TimelineComponent {
 
   /** Width of the scrollbar content (px). */
   protected readonly scrollWidth = signal(0);
-  /** Set when a montage is opened: the view fits it once all its sources are decoded. */
-  private fitPending = true;
+  /** Set when a montage is opened: the view fits it once all its sources are decoded and it has something to show. */
+  private readonly fitPending = signal(true);
 
   constructor() {
     // lanes viewport width (the probe has the same width as the lanes)
@@ -324,13 +324,15 @@ export class TimelineComponent {
     });
     effect(() => {
       this.montages.generation();
-      this.fitPending = true;
+      untracked(() => this.fitPending.set(true));
     });
+    // also a montage without audio files (only MIDI clips or sections of the structure); an empty one waits for
+    // its first content
     effect(() => {
-      const sources = Object.values(this.library.sources());
-      const loaded = sources.length > 0 && sources.every((s) => s.status === 'ready' || s.status === 'error');
-      if (loaded && this.timeline.viewWidth() > 0 && this.fitPending) {
-        this.fitPending = false;
+      if (!this.fitPending() || this.timeline.viewWidth() <= 0) return;
+      const loaded = Object.values(this.library.sources()).every((s) => s.status === 'ready' || s.status === 'error');
+      if (loaded && this.timeline.contentEnd() > 0) {
+        this.fitPending.set(false);
         untracked(() => this.timeline.fit());
       }
     });
@@ -719,7 +721,7 @@ export class TimelineComponent {
     return routeLaneHeight(this.routes.plan(track.id));
   }
 
-  /** The route of a setlist as text, with its length. */
+  /** The route of a sequence as text, with its length. */
   protected routeLabel(track: Track): string {
     const plan = this.routes.plan(track.id);
     return plan ? `${formatDuration(plan.duration)} · ${routeText(this.routes.sections(), track.route ?? [])}` : '';
@@ -736,7 +738,7 @@ export class TimelineComponent {
     if (event.button !== 0) return;
     event.preventDefault();
     (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
-    // the structure and the setlists keep their height
+    // the structure and the sequences keep their height
     const rows = this.montages.montage().tracks.slice(0, index + 1).filter(isSoundTrack).length;
     this.resizing = { pointerY: event.clientY, height: this.settings.trackHeight(), rows };
   }

@@ -38,11 +38,11 @@ Formato, durata, canali e tempo rilevato **non** sono nel file: vengono ricavati
 | Campo | Significato |
 |---|---|
 | `name` | nome mostrato; le copie prendono `"nome (n)"` (`copyName`) |
-| `kind?` | `'midi'`: traccia suonata da uno strumento virtuale; `'chart'`: struttura del pezzo, non suona; `'route'`: scaletta, l'ordine in cui suonare le sezioni ([structure.md](structure.md)); assente = audio (`trackKind`, `isMidiTrack`, `isChartTrack`, `isRouteTrack`; `isSoundTrack`: audio e MIDI) |
-| `route?` | scaletta: `id` delle sezioni nell'ordine in cui si suonano (la traccia non ha clip) |
+| `kind?` | `'midi'`: traccia suonata da uno strumento virtuale; `'chart'`: struttura del pezzo, non suona; `'route'`: sequenza, l'ordine in cui suonare le sezioni ([structure.md](structure.md)); assente = audio (`trackKind`, `isMidiTrack`, `isChartTrack`, `isRouteTrack`; `isSoundTrack`: audio e MIDI) |
+| `route?` | sequenza: `id` delle sezioni nell'ordine in cui si suonano (la traccia non ha clip) |
 | `instrument?` | strumento di una traccia MIDI: `{ type: 'drums' \| 'bass' \| 'piano', kit }` (vedi [instruments.md](instruments.md)) |
 | `clips` | clip della traccia (possono sovrapporsi; la selezionata è disegnata sopra): `Clip` audio, `MidiClip` su una traccia MIDI o `ChartClip` sulla struttura (`TrackClip`, `clipKind`, `isMidiClip`, `isChartClip`, `isAudioClip`, `audioClips`) |
-| `muted?`, `solo?` | udibili = non mute e, se qualche traccia è in solo, in solo; struttura e scalette mai (`audibleTracks`) |
+| `muted?`, `solo?` | udibili = non mute e, se qualche traccia è in solo, in solo; struttura e sequenze mai (`audibleTracks`) |
 | `volume?` | volume di tutta la traccia, gain lineare (0..`MAX_GAIN`); assente = 1 (`trackVolume`) |
 | `pan?` | posizione stereo dopo il volume, da -1 (sinistra) a 1 (destra), come bilanciamento: si abbassa il lato opposto; assente = 0, centro (`trackPan`) |
 | `effects?` | catena di effetti applicata in ordine alla somma delle clip, prima del volume; assente = nessun effetto (vedi *Effetti*) |
@@ -230,4 +230,4 @@ Migrazioni:
   La lettura controlla le sezioni (`sanitizeChartClip`) e tiene una sola struttura.
 - **7 → 8**: aggiunge solo il pianoforte e il suo pedale (`MidiClip.pedal`), nulla da convertire (stesso motivo dell'incremento).
 - **8 → 9**: aggiunge solo la tromba (tipo di strumento `trumpet`), nulla da convertire (stesso motivo dell'incremento).
-- **9 → 10**: aggiunge solo le scalette (tracce `route`), nulla da convertire (stesso motivo dell'incremento).
+- **9 → 10**: aggiunge solo le sequenze (tracce `route`), nulla da convertire (stesso motivo dell'incremento).

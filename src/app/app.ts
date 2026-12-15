@@ -141,7 +141,7 @@ export class App {
 
   /** Icon of the play mode in use. */
   protected readonly modeIcon = computed(() => (this.routes.active() ? 'route' : this.routes.mode() === 'loop' ? 'repeat' : 'arrow_right_alt'));
-  /** Along a setlist: pass, time from the beginning of the route and its length. */
+  /** Along a sequence: pass, time from the beginning of the route and its length. */
   protected readonly routeStatus = computed(() => {
     const plan = this.routes.active();
     if (!plan) return null;
@@ -283,7 +283,7 @@ export class App {
     }
   }
 
-  /** The end of what is played: the montage, or the setlist followed. */
+  /** The end of what is played: the montage, or the sequence followed. */
   private seekEnd(): void {
     const plan = this.routes.active();
     if (plan) this.playback.seek(toMontageTime(plan, plan.duration), plan.duration);

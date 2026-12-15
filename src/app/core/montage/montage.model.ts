@@ -9,7 +9,7 @@ export const BUNDLE_EXTENSION = 'edimuspack';
 /**
  * 2: volume envelopes on the clips (in source time) and a single volume per track; 3: effects per track; 4: markers,
  * track pan and locked clips; 5: audio input of a track; 6: MIDI tracks (instrument) and MIDI clips;
- * 7: structure track (chart clips); 8: piano, with its pedal; 9: trumpet; 10: setlists (route tracks), tracks in any order.
+ * 7: structure track (chart clips); 8: piano, with its pedal; 9: trumpet; 10: sequences (route tracks), tracks in any order.
  */
 export const MONTAGE_VERSION = 10;
 
@@ -123,7 +123,7 @@ export interface MidiClip {
   /** 0..1: small changes of timing and velocity, the same at every playback (seeded by the id). */
   humanize?: number;
   /**
-   * Only in a montage unrolled along a setlist (see `unroll`), never saved: the beats played, when the route
+   * Only in a montage unrolled along a sequence (see `unroll`), never saved: the beats played, when the route
    * enters or leaves in the middle of the clip. The notes are all there, so their humanize stays the same.
    */
   played?: { from: number; to: number };
@@ -218,7 +218,7 @@ export const isProcessed = (clip: Clip) => clipRate(clip) !== 1 || (clip.pitch ?
 
 /**
  * Kind of a track: audio clips, notes for an instrument, the structure of the piece (written, never played), or a
- * setlist: the order its sections are played in.
+ * sequence: the order its sections are played in.
  */
 export type TrackKind = 'audio' | 'midi' | 'chart' | 'route';
 
@@ -229,9 +229,9 @@ export interface Track {
   kind?: TrackKind;
   /** Instrument of a MIDI track. */
   instrument?: Instrument;
-  /** Clips of the kind of the track (none on a setlist). */
+  /** Clips of the kind of the track (none on a sequence). */
   clips: TrackClip[];
-  /** Setlist: the sections of the structure (ids) in the order they are played (see route.ts). */
+  /** Sequence: the sections of the structure (ids) in the order they are played (see route.ts). */
   route?: string[];
   muted?: boolean;
   solo?: boolean;
@@ -260,9 +260,9 @@ export const trackKind = (track: Pick<Track, 'kind'>): TrackKind => track.kind ?
 export const isMidiTrack = (track: Track) => track.kind === 'midi';
 /** The structure track: sections, chords and remarks. One per montage, never in the mix. */
 export const isChartTrack = (track: Track) => track.kind === 'chart';
-/** A setlist: a route along the sections of the structure (any number per montage). */
+/** A sequence: a route along the sections of the structure (any number per montage). */
 export const isRouteTrack = (track: Track) => track.kind === 'route';
-/** Tracks with a sound: the structure and the setlists are only written. */
+/** Tracks with a sound: the structure and the sequences are only written. */
 export const isSoundTrack = (track: Track) => !isChartTrack(track) && !isRouteTrack(track);
 
 /** Volume of a track (linear gain). */
@@ -271,7 +271,7 @@ export const trackVolume = (track: Track) => track.volume ?? 1;
 /** Stereo position of a track (-1 left, 0 centre, 1 right). */
 export const trackPan = (track: Track) => Math.max(-1, Math.min(1, track.pan ?? 0));
 
-/** Tracks heard in the mix: not muted and, when some track is soloed, soloed (never the structure nor the setlists). */
+/** Tracks heard in the mix: not muted and, when some track is soloed, soloed (never the structure nor the sequences). */
 export function audibleTracks(montage: Montage): Track[] {
   const tracks = montage.tracks.filter(isSoundTrack);
   const soloing = tracks.some((t) => t.solo);

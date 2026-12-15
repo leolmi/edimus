@@ -36,7 +36,7 @@ const DRAG = 4;
 /** Seconds before and after a jump while its line is lit. */
 const NEAR_JUMP = 1;
 
-/** Height of the lane of a setlist: one line per pass. */
+/** Height of the lane of a sequence: one line per pass. */
 export const routeLaneHeight = (plan: RoutePlan | null): number => Math.max(MIN_HEIGHT, TOP + ((plan?.rows ?? 1) - 1) * ROW + BOTTOM);
 
 const lineY = (row: number) => TOP + row * ROW;
@@ -50,7 +50,7 @@ interface RouteMenu {
 }
 
 /**
- * Lane of a setlist: the route along the sections above it drawn as a railway line. Every pass is a line of its own,
+ * Lane of a sequence: the route along the sections above it drawn as a railway line. Every pass is a line of its own,
  * aligned with the timeline, with a stop where each section starts; a dotted line goes back to where the next pass
  * starts. The part already played is coloured, and the point being played runs along it.
  */
@@ -139,7 +139,7 @@ export class RouteLaneComponent {
   protected readonly drag = signal<{ x: number; y: number; fromX: number; moved: boolean } | null>(null);
 
   private readonly plan = computed(() => this.routes.plan(this.track().id));
-  /** Time of the route being played, when this is the setlist followed. */
+  /** Time of the route being played, when this is the sequence followed. */
   private readonly now = computed(() => (this.routes.mode() === this.track().id ? this.playback.routeTime() : null));
 
   constructor() {
@@ -376,7 +376,7 @@ export class RouteLaneComponent {
   // -------------------------------------------------------------------------------------------
   // commands
 
-  /** Follows this setlist from a time of the route, which becomes the start point of the stops. */
+  /** Follows this sequence from a time of the route, which becomes the start point of the stops. */
   protected startFrom(at: number): void {
     const plan = this.plan();
     if (!plan) return;

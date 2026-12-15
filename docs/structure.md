@@ -86,13 +86,13 @@ Spostare, dividere, duplicare, bloccare ed eliminare: gli strumenti delle clip. 
 `name`. Collaudo: `npm run mcp:test:chart -- --instance <id>` (apre un montaggio nuovo e **scarta** quello
 aperto in quell'istanza; `--instance web` per la versione web collegata).
 
-## Scalette
+## Sequenze
 
-Una **scaletta** dice in che ordine suonare le sezioni, così ogni parte si scrive una volta sola. È una traccia
+Una **sequenza** dice in che ordine suonare le sezioni, così ogni parte si scrive una volta sola. È una traccia
 con `kind: 'route'` (`isRouteTrack`), senza clip né suono suo, in numero libero; `route` è l'elenco degli `id` delle
 sezioni da suonare. Una sezione che non c'è più viene saltata.
 
-Codice: `core/montage/route.ts` (funzioni pure), `core/route.service.ts` (modo di ascolto, scalette distese nel
+Codice: `core/montage/route.ts` (funzioni pure), `core/route.service.ts` (modo di ascolto, sequenze distese nel
 tempo), `features/route/` (binario e dialogo del percorso).
 
 ### Percorso nel tempo
@@ -121,20 +121,20 @@ ricominciano il giro.
 
 ### Interfaccia
 
-- **Nuova**: `+` sotto le tracce > *Scaletta*: ogni sezione una volta, ed è subito il modo di ascolto.
+- **Nuova**: `+` sotto le tracce > *Sequenza*: ogni sezione una volta, ed è subito il modo di ascolto.
 - **Binario** (`RouteLaneComponent`): una linea per giro allineata alla timeline, fermate all'inizio delle sezioni,
   ritorni e salti tratteggiati, sempre dritti (accesi da un secondo prima a uno dopo il salto), tratto percorso
   colorato. L'altezza della traccia segue i giri (`routeLaneHeight`). Clic su una fermata o sulla linea: si parte da
   lì, in quel giro, che diventa anche il punto iniziale. Il cerchio in fondo si trascina sulla sezione che segue (o clic: elenco);
   clic destro su una fermata: ripeti, aggiungi dopo, togli. Doppio clic altrove o matita: il percorso come testo.
-- **Modo di ascolto** (`RouteService.mode`, menu nel trasporto): normale, intervallo ripetuto o una scaletta; non è
+- **Modo di ascolto** (`RouteService.mode`, menu nel trasporto): normale, intervallo ripetuto o una sequenza; non è
   nel file e un altro montaggio riparte da *normale*. `PlaybackService.position` resta il punto del montaggio;
   `routeTime` è il punto del percorso. Spostando il playhead si resta nel giro in cui si è, se passa di lì,
   altrimenti nel primo che ci passa; da un punto fuori dal percorso l'ascolto parte dall'inizio.
-- **Export**: il dialogo propone la scaletta in ascolto (`ExportOptions.route`). La base di una registrazione resta
+- **Export**: il dialogo propone la sequenza in ascolto (`ExportOptions.route`). La base di una registrazione resta
   il montaggio com'è.
 
 ### Strumenti MCP
 
-`set_route` crea o cambia una scaletta (testo del percorso, nome); `play` con `mode` (e `pass`) e `export` con `route` la
-seguono; `get_state` dà giri, durata e passi. `set_chart` con `replace` riporta le scalette sulle sezioni con lo stesso nome.
+`set_route` crea o cambia una sequenza (testo del percorso, nome); `play` con `mode` (e `pass`) e `export` con `route` la
+seguono; `get_state` dà giri, durata e passi. `set_chart` con `replace` riporta le sequenze sulle sezioni con lo stesso nome.

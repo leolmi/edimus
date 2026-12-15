@@ -108,7 +108,7 @@ export class TrackPanelComponent {
     const id = this.timeline.selectedTrackId();
     return this.montages.montage().tracks.find((t) => t.id === id) ?? null;
   });
-  // the structure and the setlists have no effects
+  // the structure and the sequences have no effects
   protected readonly tab = computed(() => {
     const track = this.track();
     return track && !isSoundTrack(track) ? 'info' : this.timeline.panelTab();

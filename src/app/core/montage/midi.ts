@@ -281,7 +281,7 @@ export function swungBeat(clip: MidiClip, beat: number): number {
  */
 export function midiHits(clip: MidiClip, from = -Infinity, until = Infinity, pedal = false): MidiHit[] {
   const beat = beatLength(clip);
-  // the beats played, when a setlist enters or leaves in the middle of the clip
+  // the beats played, when a sequence enters or leaves in the middle of the clip
   const first = clip.played?.from ?? 0;
   const last = clip.played?.to ?? clipBeats(clip);
   const start = clip.start + first * beat;

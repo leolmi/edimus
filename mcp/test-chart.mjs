@@ -107,19 +107,19 @@ check('the grid taken again from the drums', again.sections?.[0]?.bpm === 180 &&
 const anew = await callTool('set_chart', { replace: true, sections: [{ name: 'A', text: SONG }] });
 check('the whole structure written anew', anew.sections?.length === 1 && (await callTool('get_chart')).sections.length === 1);
 
-// setlists: the order the sections are played in
+// sequences: the order the sections are played in
 await callTool('new_montage', { discard: true });
-await fails('a setlist without a structure', 'set_route', { route: 'A' });
+await fails('a sequence without a structure', 'set_route', { route: 'A' });
 const beat = await callTool('add_midi_track', { instrument: 'drums' });
 const beatId = beat.trackId ?? beat.track?.id ?? beat.id;
 await callTool('set_midi_clip', { trackId: beatId, start: 0, bpm: 120, bars: 11 });
 await callTool('set_chart', { sections: [{ name: 'A', start: 2, bpm: 120, beatsPerBar: 4, bars: 4 }, { name: 'A', bars: 2 }, { name: 'Ponte', bars: 2 }, { name: 'B', bars: 2 }] });
 const line = await callTool('set_route', { route: 'AAPB | AAP | A2 B' });
 // a bar is 2 s: count-in 1, then 10 + 8 + 4 bars
-check('a setlist laid out in time', line.route === 'A A P B | A A P | A2 B' && line.passes === 3 && near(line.duration, 46) && line.steps?.length === 9 && near(line.steps[4].start, 22) && near(line.steps[4].from, 2), line);
+check('a sequence laid out in time', line.route === 'A A P B | A A P | A2 B' && line.passes === 3 && near(line.duration, 46) && line.steps?.length === 9 && near(line.steps[4].start, 22) && near(line.steps[4].from, 2), line);
 await fails('a section that is not there', 'set_route', { trackId: line.id, route: 'AXB' });
-await fails('volume of a setlist', 'set_track', { trackId: line.id, volumeDb: -3 });
-await fails('a track that is not a setlist', 'play', { mode: beatId });
+await fails('volume of a sequence', 'set_track', { trackId: line.id, volumeDb: -3 });
+await fails('a track that is not a sequence', 'play', { mode: beatId });
 await callTool('play', { mode: line.id, pass: 2 });
 // long enough for a window in the background, which moves its playhead about once a second
 await new Promise((r) => setTimeout(r, 2500));
@@ -128,10 +128,10 @@ check('played from the second pass', during.playing && during.playMode === line.
 await callTool('stop');
 check('the montage keeps its length', near(during.duration, 22), during.duration);
 await callTool('move_track', { trackId: line.id, index: 0 });
-check('the setlist moved to the top', (await callTool('get_state')).tracks[0].id === line.id);
+check('the sequence moved to the top', (await callTool('get_state')).tracks[0].id === line.id);
 await callTool('set_chart', { replace: true, sections: [{ name: 'A', start: 2, bpm: 120, beatsPerBar: 4, bars: 4 }, { name: 'A', bars: 2 }, { name: 'Ponte', bars: 2 }, { name: 'B', bars: 4 }] });
 const kept = (await callTool('get_state')).tracks[0];
-check('a structure written anew keeps the setlist', kept.route === 'A A P B | A A P | A2 B' && near(kept.duration, 54), kept);
+check('a structure written anew keeps the sequence', kept.route === 'A A P B | A A P | A2 B' && near(kept.duration, 54), kept);
 await callTool('play', { mode: 'normal' });
 await callTool('stop');
 

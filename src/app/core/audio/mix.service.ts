@@ -210,7 +210,7 @@ export class MixService {
   /**
    * Schedules the montage from montage time `from` (up to `until`, default the end), played at
    * context time `when`. `tap` gives, per track, a node that also receives its output (the
-   * level meters of the playback). `montage`: the one to play instead of the current one (unrolled along a setlist);
+   * level meters of the playback). `montage`: the one to play instead of the current one (unrolled along a sequence);
    * its times are the ones of `from` and `until`.
    */
   schedule(

@@ -186,7 +186,7 @@ export class MontageService {
     return id;
   }
 
-  /** Adds a setlist at the bottom, playing `route` (ids of sections); returns its id. */
+  /** Adds a sequence at the bottom, playing `route` (ids of sections); returns its id. */
   addRouteTrack(name: string, route: string[]): string {
     const id = crypto.randomUUID();
     this.update((m) => ({ ...m, tracks: [...m.tracks, { id, name, kind: 'route', route, clips: [] }] }));

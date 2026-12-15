@@ -15,7 +15,7 @@ export interface RouteDialogData {
   text: string;
 }
 
-/** The route of a setlist written as text (`AAPB | AAPBC | AAPB`). Closes with the sections in order, or nothing when cancelled. */
+/** The route of a sequence written as text (`AAPB | AAPBC | AAPB`). Closes with the sections in order, or nothing when cancelled. */
 @Component({
   selector: 'app-route-dialog',
   imports: [FieldComponent, MatButtonModule, MatDialogModule, TranslatePipe],

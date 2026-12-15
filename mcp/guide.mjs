@@ -66,7 +66,7 @@ stereo mix, which is rendered by \`export\`.
 - **structure track** (\`kind: "chart"\`, one per montage) — the form of the
   piece: its clips are **sections** (\`name\`, whole \`bars\`, their own tempo, meter and bar lines) with
   chords and remarks. Written, never played: not in the mix, the export, \`duration\` nor \`audible\`.
-- **setlist** (\`kind: "route"\`, any number) — a track with no clips: the order the sections of the structure are
+- **sequence** (\`kind: "route"\`, any number) — a track with no clips: the order the sections of the structure are
   played in (\`route\`, e.g. \`AAPB | AAPBC | AAPB\`), with its passes, length and the place of every step.
 
 ## Structure: sections and chords
@@ -85,13 +85,13 @@ stereo mix, which is rendered by \`export\`.
   approach note into the next chord; drums: fills at the end of a section, a crash on the first beat of the next;
   piano: the voicings of the chords; trumpet: a melody on their 3rds, 7ths and tensions (see below).
 
-## Setlists: a piece written once and played as it goes
+## Sequences: a piece written once and played as it goes
 - When parts come back, do not duplicate the clips: write every part once, one after the other, with a section of
   the structure for each, then \`set_route\` {route: "AAPB | AAPBC | AAPB"}. Names or first letters of the sections; a
   repeated name takes its sections in time order (two sections A: \`AA\` is the first then the second, \`A2\` the second).
 - \`play\` {mode: <trackId>} follows it (\`pass\`: in which pass to start), \`export\` {route: <trackId>} renders the
   whole piece. \`from\`, \`playhead\`, \`duration\`, \`audible\` and the analyses stay in the time of the montage: the length
-  of the piece is the \`duration\` of the setlist.
+  of the piece is the \`duration\` of the sequence.
 - The jumps cut no tails (cymbals, reverbs). What comes before the first section, a count-in, plays once. Keep
   the clips within their sections: a clip crossing a jump is cut there, notes held included. A part that must
   differ in one pass (a fill, an ending) is a section of its own.

@@ -6,17 +6,17 @@ import { MontageService } from './montage/montage.service';
 import { RoutePlan, planRoute, unroll } from './montage/route';
 import { TimelineService } from './timeline/timeline.service';
 
-/** How the montage is played: from the start to the end, the selected range over and over, or along a setlist (id of its track). */
+/** How the montage is played: from the start to the end, the selected range over and over, or along a sequence (id of its track). */
 export type PlayMode = 'normal' | 'loop' | (string & {});
 
-/** What the mix plays: the montage as it is, or unrolled along a setlist. */
+/** What the mix plays: the montage as it is, or unrolled along a sequence. */
 export interface PlayedMontage {
   montage: Montage;
   /** Where the last clip ends (s). */
   duration: number;
 }
 
-/** The setlists (tracks with a route along the sections of the structure) and the play mode, for the playback, the export and the interface. */
+/** The sequences (tracks with a route along the sections of the structure) and the play mode, for the playback, the export and the interface. */
 @Injectable({ providedIn: 'root' })
 export class RouteService {
   private readonly montages = inject(MontageService);
@@ -27,7 +27,7 @@ export class RouteService {
   readonly tracks = computed<Track[]>(() => this.montages.montage().tracks.filter(isRouteTrack));
   /** Sections a route can go through, in time order. */
   readonly sections = computed(() => chartClips(this.montages.montage()));
-  /** The setlists laid out in time, by track (the ones with no section to play are left out). */
+  /** The sequences laid out in time, by track (the ones with no section to play are left out). */
   private readonly plans = computed(() => {
     const montage = this.montages.montage();
     return new Map(this.tracks().flatMap((t) => {
@@ -35,11 +35,11 @@ export class RouteService {
       return plan ? [[t.id, plan] as const] : [];
     }));
   });
-  /** The setlist being followed, null in the other modes (also when it was deleted, or has nothing to play). */
+  /** The sequence being followed, null in the other modes (also when it was deleted, or has nothing to play). */
   readonly active = computed<RoutePlan | null>(() => this.plans().get(this.mode()) ?? null);
 
   constructor() {
-    // another montage: its setlists are others
+    // another montage: its sequences are others
     effect(() => {
       this.montages.generation();
       untracked(() => this.mode.set('normal'));
@@ -50,14 +50,14 @@ export class RouteService {
     return this.plans().get(trackId) ?? null;
   }
 
-  /** The montage as it is played along a setlist (as it is without). */
+  /** The montage as it is played along a sequence (as it is without). */
   played(plan: RoutePlan | null): PlayedMontage {
     const montage = this.montages.montage();
     if (!plan) return { montage, duration: this.timeline.duration() };
     return { montage: unroll(montage, plan, (clip) => this.timeline.clipLength(clip)), duration: plan.duration };
   }
 
-  /** Adds a setlist with the sections once each, in order, and starts following it; returns the id of its track. */
+  /** Adds a sequence with the sections once each, in order, and starts following it; returns the id of its track. */
   add(route = this.sections().map((s) => s.id), name = this.nextName()): string {
     const id = this.montages.addRouteTrack(name, route);
     if (this.tracks().some((t) => t.id === id)) this.mode.set(id);

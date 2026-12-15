@@ -97,7 +97,7 @@ degli effetti (colore e sigla per tipo, `effectColor`; un clic apre il pannello)
 | traccia MIDI, punto vuoto | doppio clic | nuova clip MIDI di 4 battute lì, aperta nell'editor delle note |
 | struttura, punto vuoto | doppio clic | nuova sezione lì, aperta nell'editor degli accordi |
 | sezione della struttura | trascina | da battuta a battuta, anche senza griglia visibile e oltre la fine delle altre clip (`ChartService.snapStart`); Alt libero |
-| `+` sotto le tracce | clic | menu: traccia audio vuota o batteria (traccia MIDI con una clip di 4 battute), struttura del pezzo, scaletta |
+| `+` sotto le tracce | clic | menu: traccia audio vuota o batteria (traccia MIDI con una clip di 4 battute), struttura del pezzo, sequenza |
 | nome di una traccia | trascina | sposta la traccia tra le altre (CDK drag & drop, `moveTrack`: un passo di annulla; non a montaggio bloccato); il clic apre il pannello |
 | modalità inviluppo | clic / trascina su una clip | aggiunge un punto all'inviluppo della clip più in alto sotto il puntatore e lo sposta; su un punto lo sposta. Il punto resta dentro la clip e si aggancia (10 px) ai bordi di tutte le clip e ai punti degli inviluppi delle altre clip, in verticale a 0 dB (6 px); Alt per lo spostamento libero |
 | modalità inviluppo | trascina maniglia | piega il segmento (doppio clic: lo raddrizza) |
@@ -121,7 +121,8 @@ una registrazione; da fermo, un playhead spostato fuori dalla vista (stop, Home,
 registrazione) riporta la vista su di lui. Il playhead si posiziona ovunque, anche oltre la fine del
 montaggio o su tracce vuote (da lì parte una registrazione): la vista tiene raggiungibile anche lui
 (`TimelineService.playhead` nell'`extent`); Play da oltre la fine riparte da 0. All'apertura di un
-montaggio la vista si adatta all'intero contenuto quando tutte le sorgenti sono decodificate. Il pulsante
+montaggio la vista si adatta all'intero contenuto quando tutte le sorgenti sono decodificate, anche se ha solo
+clip MIDI o sezioni della struttura; un montaggio vuoto si adatta al primo contenuto che riceve. Il pulsante
 "Adatta alla finestra" (`TimelineService.fit`) adatta la vista all'intervallo selezionato, se c'è (con un 2%
 di margine per lato), altrimenti all'intero montaggio.
 
@@ -226,8 +227,8 @@ Trasporto (barra di stato, a destra): centra la vista sul playhead (`TimelineSer
 che vicino agli estremi si ferma all'inizio o alla fine), modo di ascolto, stop, play/pausa, tempo
 corrente/durata.
 
-**Modo di ascolto** (`RouteService.mode`, menu): normale, loop o una delle scalette
-([structure.md](structure.md)); con una scaletta al posto delle durate si leggono il giro e il tempo del
+**Modo di ascolto** (`RouteService.mode`, menu): normale, loop o una delle sequenze
+([structure.md](structure.md)); con una sequenza al posto delle durate si leggono il giro e il tempo del
 percorso, e *marker precedente* va alla fermata precedente.
 
 **Loop** (ha effetto solo con un intervallo selezionato): la riproduzione

@@ -132,7 +132,7 @@ const onlyListening = (p: Params) =>
   p['name'] === undefined && p['volumeDb'] === undefined && p['pan'] === undefined && p['input'] === undefined && p['kit'] === undefined;
 
 /** A clip sent to a track of another kind. */
-const ONE_KIND = 'Each kind of clip goes on its own tracks only: audio clips, MIDI clips, sections of the structure (none on a setlist)';
+const ONE_KIND = 'Each kind of clip goes on its own tracks only: audio clips, MIDI clips, sections of the structure (none on a sequence)';
 
 const FADE_CURVES = { linear: 0, exponential: 4, logarithmic: -4, smooth: 2 } as const;
 
@@ -259,15 +259,15 @@ export class AiCommandsService {
       }
       const plan = this.routes.active();
       if (plan) {
-        if (p['to'] !== undefined) throw new Error('to does not apply along a setlist: use stop, or mode "normal"');
+        if (p['to'] !== undefined) throw new Error('to does not apply along a sequence: use stop, or mode "normal"');
         const pass = p['pass'] !== undefined ? Math.round(Number(p['pass'])) : undefined;
         const row = plan.spans.find((s) => s.row + 1 === pass);
-        if (pass !== undefined && !row) throw new Error(`The setlist has ${plan.rows} passes`);
+        if (pass !== undefined && !row) throw new Error(`The sequence has ${plan.rows} passes`);
         const start = p['from'] !== undefined ? Number(p['from']) : (row?.from ?? this.playback.position());
         this.playback.play(start, row?.at);
         return { playing: true, mode: plan.trackId, ...this.routePosition() };
       }
-      if (p['pass'] !== undefined) throw new Error('pass applies along a setlist only: give its trackId as mode');
+      if (p['pass'] !== undefined) throw new Error('pass applies along a sequence only: give its trackId as mode');
       const from = p['from'] !== undefined ? Number(p['from']) : this.playback.position();
       this.playback.play(from);
       if (p['to'] !== undefined) {
@@ -393,7 +393,7 @@ export class AiCommandsService {
       // mute and solo exclude each other, as in the window: switching one on switches the other off
       if (p['muted'] && p['solo']) throw new Error('A track cannot be muted and soloed together');
       if (!isSoundTrack(track) && Object.keys(p).some((k) => k !== 'trackId' && k !== 'name' && p[k] !== undefined)) {
-        throw new Error('The structure and the setlists have no sound of their own: only their name can be set here (the route with set_route)');
+        throw new Error('The structure and the sequences have no sound of their own: only their name can be set here (the route with set_route)');
       }
       const input = p['input'] !== undefined ? await this.trackInput(p['input'] as Params | null) : track.input;
       const kit = p['kit'] !== undefined ? String(p['kit']) : undefined;
@@ -417,7 +417,7 @@ export class AiCommandsService {
     },
     set_effects: async (p) => {
       const track = this.track(String(p['trackId']));
-      if (!isSoundTrack(track)) throw new Error('The structure and the setlists have no sound of their own: no effects');
+      if (!isSoundTrack(track)) throw new Error('The structure and the sequences have no sound of their own: no effects');
       // ids kept for the effects of the same type in the same position (their values merge)
       const current = track.effects ?? [];
       const given = ((p['effects'] as Partial<TrackEffect>[]) ?? []).map((e, i) => {
@@ -595,7 +595,7 @@ export class AiCommandsService {
         clips = [...clips.filter((c) => c.id !== clip.id), clip].sort((a, b) => a.start - b.start);
       });
       const track = chartTrack(montage);
-      // a structure written anew has other sections: the setlists go on with the ones of the same name
+      // a structure written anew has other sections: the sequences go on with the ones of the same name
       const before = chartClips(montage);
       const renewed = (route: string[]) => {
         const { route: next, unknown } = parseRoute(clips, routeText(before, route));
@@ -613,7 +613,7 @@ export class AiCommandsService {
     },
     set_route: async (p) => {
       const sections = this.routes.sections();
-      if (!sections.length) throw new Error('A setlist goes along the sections of the structure: write them first with set_chart');
+      if (!sections.length) throw new Error('A sequence goes along the sections of the structure: write them first with set_chart');
       const given = p['trackId'] !== undefined ? this.routeTrack(String(p['trackId'])) : undefined;
       let route: string[] | undefined;
       if (p['route'] !== undefined) {
@@ -932,7 +932,7 @@ export class AiCommandsService {
       audible: heard && { start: round(heard.start), end: round(heard.end), duration: round(heard.end - heard.start) },
       playhead: round(this.playback.position()),
       playing: this.playback.playing(),
-      // normal, loop (the selected range), or the track of the setlist followed
+      // normal, loop (the selected range), or the track of the sequence followed
       playMode: this.routes.mode() === 'loop' ? 'loop' : (this.routes.active()?.trackId ?? 'normal'),
       ...(this.routes.active() ? this.routePosition() : {}),
       selection: this.selection(),
@@ -1013,7 +1013,7 @@ export class AiCommandsService {
     };
   }
 
-  /** Along the setlist followed: pass (from 1) and time from the beginning of the route. */
+  /** Along the sequence followed: pass (from 1) and time from the beginning of the route. */
   private routePosition() {
     const plan = this.routes.active();
     const now = this.playback.routeTime();
@@ -1358,7 +1358,7 @@ export class AiCommandsService {
 
   private routeTrack(id: string): Track {
     const track = this.track(id);
-    if (!isRouteTrack(track)) throw new Error(`Track ${id} is not a setlist. Setlists: ${this.routes.tracks().map((t) => `${t.id} (${t.name})`).join(', ') || 'none (make one with set_route)'}`);
+    if (!isRouteTrack(track)) throw new Error(`Track ${id} is not a sequence. Sequences: ${this.routes.tracks().map((t) => `${t.id} (${t.name})`).join(', ') || 'none (make one with set_route)'}`);
     return track;
   }
 

@@ -183,7 +183,7 @@ export class ExportDialogComponent {
   protected readonly sampleRates = SAMPLE_RATES;
   protected readonly routes = inject(RouteService);
 
-  /** Setlist followed; empty: the montage as it is. */
+  /** Sequence followed; empty: the montage as it is. */
   protected readonly route = signal(this.initial.route ?? '');
   protected readonly format = signal(this.initial.format);
   protected readonly channels = signal(this.initial.channels);

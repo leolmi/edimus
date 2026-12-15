@@ -12,7 +12,7 @@ export interface ExportOptions extends EncodeOptions {
   normalize: boolean;
   /** Seconds of silence appended after the end of the montage (and after the tails of the effects). */
   trailingSilence?: number;
-  /** Setlist followed (id of its track); none: the montage from the start to the end. */
+  /** Sequence followed (id of its track); none: the montage from the start to the end. */
   route?: string;
 }
 
@@ -59,7 +59,7 @@ export class ExportService {
 
   private played(options: ExportOptions): PlayedMontage {
     const plan = options.route ? this.routes.plan(options.route) : null;
-    if (options.route && !plan) throw new Error('The setlist has no section to play');
+    if (options.route && !plan) throw new Error('The sequence has no section to play');
     return this.routes.played(plan);
   }
 

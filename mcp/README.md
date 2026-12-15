@@ -66,7 +66,7 @@ Con più finestre aperte l'AI le vede con `list_instances` e sceglie con `select
 | Effetti | `list_effects`, `set_effects` |
 | Tracce MIDI (batteria, basso, pianoforte e tromba) | `list_instruments`, `add_midi_track`, `set_midi_clip`, `get_pattern`, `set_pattern`, `show_note_editor`, `import_midi`, `export_midi` (griglia testuale o eventi, per basso, pianoforte e tromba righe di note con `=` per tenerle; `show_note_editor` apre la clip nell'editor delle note; import ed export di file `.mid`, vedi [docs/instruments.md](../docs/instruments.md)) |
 | Struttura del pezzo | `get_chart`, `set_chart` (sezioni, accordi e annotazioni come testo, con battuta, battito e secondi di ogni accordo; vedi [docs/structure.md](../docs/structure.md)) |
-| Scalette | `set_route` (in che ordine suonare le sezioni, come testo: `AAPB \| AAPBC \| AAPB`); `play` con `mode` e `export` con `route` le seguono |
+| Sequenze | `set_route` (in che ordine suonare le sezioni, come testo: `AAPB \| AAPBC \| AAPB`); `play` con `mode` e `export` con `route` le seguono |
 | Ingressi | `list_inputs` (dispositivi per l’ingresso di `set_track`) |
 | Volume | `set_envelope`, `fade`, `crossfade` |
 | Velocità e tempo | `set_clip_timing`, `set_tempo`, `set_bar_map`, `align_tempo` |

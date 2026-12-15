@@ -29,7 +29,7 @@ export interface RouteSpan {
   row: number;
 }
 
-/** A setlist laid out in time (see `planRoute`). */
+/** A sequence laid out in time (see `planRoute`). */
 export interface RoutePlan {
   trackId: string;
   steps: RouteStep[];

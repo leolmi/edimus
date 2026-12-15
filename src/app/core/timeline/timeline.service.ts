@@ -70,7 +70,7 @@ export class TimelineService {
   /** End of the last clip that plays (seconds): where the playback and the export end. The structure track does not count. */
   readonly duration = computed(() => this.endOf(false));
   /** End of the last clip, sections of the structure included (seconds): what the view shows. */
-  private readonly contentEnd = computed(() => this.endOf(true));
+  readonly contentEnd = computed(() => this.endOf(true));
 
   private endOf(structure: boolean): number {
     let end = 0;

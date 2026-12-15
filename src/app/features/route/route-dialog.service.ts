@@ -6,7 +6,7 @@ import { routeText } from '../../core/montage/route';
 import { RouteService } from '../../core/route.service';
 import { RouteDialogComponent, RouteDialogData } from './route-dialog.component';
 
-/** Opens the dialog where the route of a setlist is written. */
+/** Opens the dialog where the route of a sequence is written. */
 @Injectable({ providedIn: 'root' })
 export class RouteDialogService {
   private readonly dialogs = inject(MatDialog);

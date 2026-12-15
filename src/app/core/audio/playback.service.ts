@@ -42,13 +42,13 @@ export class PlaybackService {
   private readonly routes = inject(RouteService);
 
   readonly playing = signal(false);
-  /** Playhead position (seconds of the montage, also while a setlist is followed: see `routeTime`). */
+  /** Playhead position (seconds of the montage, also while a sequence is followed: see `routeTime`). */
   readonly position = signal(0);
   /** Time of the route last reached or asked: tells the passes of a section apart. */
   private readonly routeAt = signal(0);
   /**
-   * Position along the setlist followed: the playhead in the pass it is in (moved elsewhere, the first pass going
-   * through it). Null when no setlist is followed or it never plays that point.
+   * Position along the sequence followed: the playhead in the pass it is in (moved elsewhere, the first pass going
+   * through it). Null when no sequence is followed or it never plays that point.
    */
   readonly routeTime = computed<number | null>(() => {
     const plan = this.routes.active();
@@ -69,11 +69,11 @@ export class PlaybackService {
   private startedAt = { context: 0, position: 0 };
   /** Loop of the running playback, with the context time of the last pass scheduled. */
   private looping: { start: number; end: number; lastPassAt: number } | null = null;
-  /** Setlist followed by the running playback, as it was scheduled. */
+  /** Sequence followed by the running playback, as it was scheduled. */
   private following: RoutePlan | null = null;
   /** Start point fixed by a click on the ruler: every stop goes back there (see stop). */
   readonly cue = signal<number | null>(null);
-  /** Pass of the setlist the start point is in (a time of the route). */
+  /** Pass of the sequence the start point is in (a time of the route). */
   private cueAt = 0;
   private frame = 0;
   private pumpTimer?: ReturnType<typeof setInterval>;
@@ -151,7 +151,7 @@ export class PlaybackService {
   /**
    * Starts playing from `from` (default: the playhead; from the start when it is at the end).
    * In loop, a playhead before the range plays up to it and then repeats it; past its end, it starts from the range start.
-   * Along a setlist it starts in the pass of `routeAt` (a time of the route, default: the one of the playhead); from the
+   * Along a sequence it starts in the pass of `routeAt` (a time of the route, default: the one of the playhead); from the
    * beginning of the route when the route never plays that point.
    */
   play(from = this.position(), routeAt = this.routeTime() ?? this.routeAt()): void {
@@ -235,7 +235,7 @@ export class PlaybackService {
     }
   }
 
-  /** Fixes the start point the stops go back to (`routeAt`: in which pass of the setlist). */
+  /** Fixes the start point the stops go back to (`routeAt`: in which pass of the sequence). */
   setCue(time: number, routeAt = this.routeAt()): void {
     this.cue.set(Math.max(0, time));
     this.cueAt = routeAt;
@@ -243,7 +243,7 @@ export class PlaybackService {
 
   /**
    * Moves the playhead, also past the end of the montage (where a recording can start); playback, if running,
-   * continues from there. `routeAt`: in which pass of the setlist (default: the one it is in, when it goes through there).
+   * continues from there. `routeAt`: in which pass of the sequence (default: the one it is in, when it goes through there).
    */
   seek(time: number, routeAt = this.routeTime() ?? this.routeAt()): void {
     const position = Math.max(0, time);

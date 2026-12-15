@@ -101,7 +101,7 @@ comandi della sezione [Sviluppo](#sviluppo) e ottenere lo stesso programma.
 **Ascolto**
 - Play, loop di un intervallo, cursore che resta al centro durante l'ascolto, scelta
   dell'uscita audio.
-- **Scalette**: ogni parte si scrive una volta e la scaletta dice in che ordine suonare le sezioni
+- **Sequenze**: ogni parte si scrive una volta e la sequenza dice in che ordine suonare le sezioni
   (`AAPB | AAPBC | AAPB`), disegnata come un binario; ascolto ed export la seguono.
 - **Registrazione dall'ingresso** (microfono, scheda audio; solo app desktop) su una traccia, dal
   cursore, con il montaggio come base e la latenza misurata per allineare la ripresa; ogni traccia

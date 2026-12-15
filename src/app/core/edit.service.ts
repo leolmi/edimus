@@ -692,12 +692,12 @@ export class EditService {
   /**
    * Back: the playhead to the nearest marker on its left (the edges of the selected range count as
    * markers), or to the start when there is none. While playing, a marker just passed is skipped
-   * (pressing again goes further back, as on players). Along a setlist the stops are the starts of its sections.
+   * (pressing again goes further back, as on players). Along a sequence the stops are the starts of its sections.
    */
   previousMarker(): void {
     const plan = this.routes.active();
     if (plan) {
-      // along a setlist: back to the stop before, of the same pass or of the one before it
+      // along a sequence: back to the stop before, of the same pass or of the one before it
       const now = (this.playback.routeTime() ?? 0) - (this.playback.playing() ? PASSED_MARKER : 0.001);
       const at = Math.max(0, ...plan.steps.map((s) => s.at).filter((t) => t < now));
       return this.playback.seek(toMontageTime(plan, at), at);
