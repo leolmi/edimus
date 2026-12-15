@@ -18,6 +18,16 @@ const MIN_LOOP = 0.05;
 const PUMP_INTERVAL = 250;
 /** Samples read by a level meter (about 40 ms). */
 const METER_WINDOW = 2048;
+/** Wait (ms) after a change of the audio devices before reopening the context (they come in bursts). */
+const RENEW_DELAY = 500;
+/** Interval (ms) of the check of the output while playing (see checkOutput). */
+const CHECK_INTERVAL = 2000;
+/** Longest wait (ms) for a context to start running. */
+const RESUME_TIMEOUT = 1000;
+/** Least time (ms) between two repairs asked by the checks: a failure a repair cannot fix must not loop. */
+const REPAIR_COOLDOWN = 10000;
+/** Share of the audio not delivered to the device, between two checks, above which the output counts as lost. */
+const MAX_FALLBACK = 0.5;
 
 /** Plays the montage, scheduling its mix (see MixService) on a shared AudioContext. */
 @Injectable({ providedIn: 'root' })
@@ -67,6 +77,14 @@ export class PlaybackService {
   private cueAt = 0;
   private frame = 0;
   private pumpTimer?: ReturnType<typeof setInterval>;
+  private checkTimer?: ReturnType<typeof setInterval>;
+  /** Choice of the output device under way on the context. */
+  private outputApplied: Promise<void> = Promise.resolve();
+  private checking = false;
+  /** Time (Date.now) of the last repair asked by the checks of the output. */
+  private lastRepair = 0;
+  /** Playout statistics read by the last check, for the context they belong to. */
+  private lastStats?: { ctx: AudioContext; fallback: number; total: number };
 
   constructor() {
     // edits or sources decoded while playing: reschedule; volumes and effect values change live
@@ -99,8 +117,14 @@ export class PlaybackService {
     effect(() => {
       const id = this.settings.audioOutput()?.id ?? '';
       untracked(() => {
-        if (this.context) void this.applyOutput(this.context, id);
+        if (this.context) this.outputApplied = this.applyOutput(this.context, id);
       });
+    });
+    // a device plugged, unplugged or woken up can leave the context running on a dead output: open a new one
+    let renewTimer: ReturnType<typeof setTimeout> | undefined;
+    navigator.mediaDevices?.addEventListener('devicechange', () => {
+      clearTimeout(renewTimer);
+      renewTimer = setTimeout(() => this.renewContext(), RENEW_DELAY);
     });
     // listening volume on the master gain (short ramp to avoid clicks)
     effect(() => {
@@ -168,6 +192,9 @@ export class PlaybackService {
     }, PUMP_INTERVAL);
     cancelAnimationFrame(this.frame);
     this.frame = requestAnimationFrame(() => this.tick());
+    void this.checkOutput(ctx);
+    clearInterval(this.checkTimer);
+    this.checkTimer = setInterval(() => void this.checkOutput(ctx), CHECK_INTERVAL);
   }
 
   pause(): void {
@@ -330,6 +357,7 @@ export class PlaybackService {
   private halt(): void {
     cancelAnimationFrame(this.frame);
     clearInterval(this.pumpTimer);
+    clearInterval(this.checkTimer);
     this.stopNodes();
     this.playing.set(false);
   }
@@ -352,9 +380,77 @@ export class PlaybackService {
       this.busMeter = createMeter(this.context);
       this.bus.connect(this.busMeter.input);
       const id = this.settings.audioOutput()?.id;
-      if (id) void this.applyOutput(this.context, id);
+      if (id) this.outputApplied = this.applyOutput(this.context, id);
+      // the output failed (device lost): open a new context
+      const ctx = this.context;
+      ctx.addEventListener('error', () => {
+        if (this.context === ctx) this.renewContext();
+      });
     }
     return this.context;
+  }
+
+  /** Drops the audio context for a new one (on the chosen output, if back); the playback goes on from where it is. */
+  private renewContext(): void {
+    const old = this.context;
+    if (!old) return;
+    const playing = this.playing();
+    const now = this.currentTime();
+    const plan = this.following;
+    this.halt();
+    this.context = this.master = this.bus = this.busMeter = undefined;
+    this.meters.clear();
+    void old.close().catch(() => undefined);
+    if (!playing) return;
+    if (plan) this.play(toMontageTime(plan, now), now);
+    else this.play(now);
+  }
+
+  /**
+   * Checks that the context really plays on the output (at the start of the playback and while it goes on): a context
+   * that does not start, or whose audio does not reach the device, is renewed; one that left the chosen device while
+   * it is there goes back to it.
+   */
+  private async checkOutput(ctx: AudioContext): Promise<void> {
+    if (this.checking) return;
+    this.checking = true;
+    try {
+      const problem = await this.outputProblem(ctx);
+      if (!problem || this.context !== ctx || Date.now() - this.lastRepair < REPAIR_COOLDOWN) return;
+      this.lastRepair = Date.now();
+      console.warn(`Audio output: ${problem.reason}, ${problem.repair === 'renew' ? 'reopening the audio context' : 'choosing it again'}`);
+      if (problem.repair === 'renew') this.renewContext();
+      else this.outputApplied = this.applyOutput(ctx, this.settings.audioOutput()?.id ?? '');
+    } finally {
+      this.checking = false;
+    }
+  }
+
+  private async outputProblem(ctx: AudioContext): Promise<{ reason: string; repair: 'renew' | 'sink' } | null> {
+    // the context does not start
+    if (ctx.state !== 'running') {
+      await Promise.race([ctx.resume().catch(() => undefined), new Promise((done) => setTimeout(done, RESUME_TIMEOUT))]);
+      if (this.context !== ctx) return null;
+      const state = ctx.state as AudioContextState; // changed meanwhile: not narrowed
+      if (state !== 'running') return { reason: `context ${ctx.state}`, repair: 'renew' };
+    }
+    // the audio does not reach the device (playout statistics, where the web view has them)
+    const stats = playoutStats(ctx);
+    if (stats) {
+      const last = this.lastStats?.ctx === ctx ? this.lastStats : undefined;
+      this.lastStats = { ctx, ...stats };
+      const total = last ? stats.total - last.total : 0;
+      if (last && total > 0 && (stats.fallback - last.fallback) / total > MAX_FALLBACK) {
+        return { reason: 'audio not delivered to the device', repair: 'renew' };
+      }
+    }
+    // the chosen device is there, but the context fell back on another one
+    await this.outputApplied;
+    const id = this.settings.audioOutput()?.id;
+    const sinkId = (ctx as AudioContext & { sinkId?: unknown }).sinkId;
+    if (!id || typeof sinkId !== 'string' || sinkId === id || this.context !== ctx) return null;
+    const devices = (await navigator.mediaDevices?.enumerateDevices().catch(() => [])) ?? [];
+    return devices.some((d) => d.kind === 'audiooutput' && d.deviceId === id) ? { reason: 'chosen device not in use', repair: 'sink' } : null;
   }
 
   /** Sends the playback to an output device ('' = system default); a missing device falls back to the default. */
@@ -368,6 +464,19 @@ export class PlaybackService {
       await sink.setSinkId('').catch(() => undefined);
     }
   }
+}
+
+/**
+ * Audio not delivered to the device and audio played so far (same unit), from the playout statistics of the context;
+ * undefined where the web view lacks them. Both the names of the standard and the earlier ones of Chromium are read.
+ */
+function playoutStats(ctx: AudioContext): { fallback: number; total: number } | undefined {
+  const stats = (ctx as AudioContext & { playoutStats?: Record<string, unknown> }).playoutStats;
+  if (!stats) return undefined;
+  const pick = (...names: string[]) => names.map((name) => stats[name]).find((value) => typeof value === 'number') as number | undefined;
+  const fallback = pick('underrunDuration', 'fallbackFramesDuration');
+  const total = pick('totalDuration', 'totalFramesDuration');
+  return fallback === undefined || total === undefined ? undefined : { fallback, total };
 }
 
 /** Level meter: the signal split in two channels, each read by an analyser. */
