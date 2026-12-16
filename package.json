@@ -1,6 +1,6 @@
 {
   "name": "edimus",
-  "version": "1.22.8",
+  "version": "1.22.9",
   "scripts": {
     "ng": "ng",
     "setup": "neu update --latest && npm run licenses",

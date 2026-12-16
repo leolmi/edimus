@@ -285,11 +285,11 @@
           <!-- the clock tells the point of the montage: here where it is along the sequence -->
           <span class="length" [matTooltip]="'route.passTooltip' | t">
             <span class="length-label">{{ 'route.pass' | t }}</span>
-            <span class="length-value">{{ route.pass }}</span>
+            <span class="length-value" [style.min-width.ch]="route.pass.length">{{ route.pass }}</span>
           </span>
           <span class="length" [matTooltip]="'route.timeTooltip' | t">
             <span class="length-label">{{ 'route.time' | t }}</span>
-            <span class="length-value">{{ route.time }} / {{ route.length }}</span>
+            <span class="length-value" [style.min-width.ch]="route.time.length + route.length.length + 3">{{ route.time }} / {{ route.length }}</span>
           </span>
         } @else {
         @let heard = audible();
@@ -303,15 +303,15 @@
           [matTooltip]="heard?.tooltip ?? ''"
         >
           <span class="length-label">{{ 'length.audible' | t }}</span>
-          <span class="length-value">{{ heard?.value ?? '–' }}</span>
+          <span class="length-value" [style.min-width.ch]="heard ? heard.value.length : 1">{{ heard?.value ?? '–' }}</span>
         </span>
         <span class="length" [matTooltip]="'length.effectiveTooltip' | t">
           <span class="length-label">{{ 'length.effective' | t }}</span>
-          <span class="length-value">{{ length() }}</span>
+          <span class="length-value" [style.min-width.ch]="length().length">{{ length() }}</span>
         </span>
         }
       </div>
-      <span class="clock">{{ clock() }}</span>
+      <span class="clock" [style.min-width.ch]="clock().length">{{ clock() }}</span>
     </div>
   }
 </footer>

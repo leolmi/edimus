@@ -251,10 +251,13 @@
     }
   }
 
-  // the playhead, large: tabular digits, so it does not shake while running
+  // the playhead, large: tabular digits, so it does not shake while running; its width, as that of the lengths,
+  // comes from the number of characters (min-width in ch, in the template): digits not quite tabular in some fonts
+  // would otherwise move the buttons on its left at every frame
   .clock {
     display: flex;
     align-items: center;
+    justify-content: flex-end;
     height: 100%;
     padding: 0 12px;
     border-left: 1px solid var(--mat-sys-outline-variant);
