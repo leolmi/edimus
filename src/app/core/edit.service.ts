@@ -26,7 +26,7 @@ import { addMarker, removeMarker, renameMarker, sortedMarkers, withMarkers } fro
 import { formatDuration } from './format';
 import { EffectPreset, EffectType, EffectValue, addEffect, applyPreset, moveEffect, newEffect, removeEffect, setEffectBypass, setEffectParams } from './effects/effects';
 import { INSTRUMENT_KITS } from './instruments/kit';
-import { Clip, Montage, TrackClip, TrackInput, audioClips, baseName, beatUnit, clipRate, isAudioClip, isChartClip, isMidiClip, toSource, toTimeline } from './montage/montage.model';
+import { Clip, Marker, Montage, TrackClip, TrackInput, audioClips, baseName, beatUnit, clipRate, isAudioClip, isChartClip, isMidiClip, toSource, toTimeline } from './montage/montage.model';
 import { nextAnchorShift } from './timeline/edge-snap';
 import { toMontageTime } from './montage/route';
 import { RouteService } from './route.service';
@@ -733,10 +733,22 @@ export class EditService {
 
   /** Markers of the timeline, in time order. */
   readonly markers = computed(() => sortedMarkers(this.montages.montage()));
+  /**
+   * Edges of the selected clips the loop repeats (with no range), as markers for as long as it lasts: neither in the
+   * montage nor in the undo history.
+   */
+  readonly loopMarkers = computed<Marker[]>(() => {
+    const span = this.routes.mode() === 'loop' && !this.timeline.range() ? this.timeline.selectionSpan() : null;
+    if (!span) return [];
+    return [
+      { id: 'loop-start', time: span.start, name: this.i18n.t('marker.loopStart') },
+      { id: 'loop-end', time: span.end, name: this.i18n.t('marker.loopEnd') },
+    ];
+  });
 
   /**
-   * Back: the playhead to the nearest marker on its left (the edges of the selected range count as
-   * markers), or to the start when there is none. While playing, a marker just passed is skipped
+   * Back: the playhead to the nearest marker on its left (the edges of the selected range, and of the clips
+   * repeated by the loop, count as markers), or to the start when there is none. While playing, a marker just passed is skipped
    * (pressing again goes further back, as on players). Along a sequence the stops are the starts of its sections.
    */
   previousMarker(): void {
@@ -750,7 +762,7 @@ export class EditService {
     const position = this.playback.position();
     const before = position - (this.playback.playing() ? PASSED_MARKER : 0.001);
     const range = this.timeline.range();
-    const stops = [...this.markers().map((m) => m.time), ...(range ? [range.start, range.end] : [])];
+    const stops = [...this.markers(), ...this.loopMarkers()].map((m) => m.time).concat(range ? [range.start, range.end] : []);
     this.playback.seek(Math.max(0, ...stops.filter((t) => t < before)));
   }
 

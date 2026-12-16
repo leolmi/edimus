@@ -245,6 +245,10 @@ selezionate) e **Maiusc+Spazio** (`EditService.toggleLoop`) ripete l'intervallo 
 selezionate, dal loro inizio (durante l'ascolto mette in pausa; senza selezione è come Spazio). *Seleziona
 l'intervallo della clip* (`EditService.selectClipRange`) fa dell'intervallo il tratto della clip o delle clip
 selezionate, con il playhead al suo inizio. Funzionano anche a montaggio bloccato.
+Finché il loop prende le clip, i loro estremi sono marker temporanei (`EditService.loopMarkers`: né nel
+montaggio né nell'annulla), linee tratteggiate con *Inizio del loop* / *Fine del loop*: li vedono *marker
+precedente* e *Vai al marker*. In loop (di intervallo o di clip) lo stop riporta il playhead all'inizio del
+tratto ripetuto; da lì, uno stop successivo fa come sempre (punto iniziale, poi inizio del montaggio).
 
 **Punto iniziale** (`PlaybackService.cue`): un clic (o trascinamento) sul righello fissa il
 punto iniziale dove viene rilasciato, segnato da una bandierina e una linea tratteggiata.

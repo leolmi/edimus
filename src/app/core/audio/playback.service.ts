@@ -219,11 +219,15 @@ export class PlaybackService {
   }
 
   /**
-   * Stops and brings the playhead back to the start point; when it is already there, the
-   * start point is dropped and the playhead goes to the start of the montage.
+   * Stops and brings the playhead back to the start of the loop, when on; else (or when it is already there) to
+   * the start point; when it is already there too, the start point is dropped and the playhead goes to the start
+   * of the montage.
    */
   stop(): void {
     this.halt();
+    // the loop of clips has no range to click: without this there would be no way to start again from it
+    const loop = this.loopRange();
+    if (loop && Math.abs(this.position() - loop.start) > CUE_TOLERANCE) return this.position.set(loop.start);
     const cue = this.cue();
     if (cue !== null && Math.abs(this.position() - cue) > CUE_TOLERANCE) {
       this.position.set(cue);

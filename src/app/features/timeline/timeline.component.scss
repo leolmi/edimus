@@ -452,6 +452,21 @@
   font: var(--mat-sys-label-small);
 }
 
+/* edges of the clips the loop repeats: temporary, dashed; the end's name on its left, inside the loop */
+.marker.loop {
+  border-left-style: dashed;
+
+  .marker-name {
+    background: color-mix(in srgb, var(--mat-sys-tertiary) 70%, transparent);
+  }
+
+  &.end .marker-name {
+    left: auto;
+    right: 0;
+    border-radius: 4px 0 0 4px;
+  }
+}
+
 .menu-title {
   padding: 6px 16px 2px;
   color: var(--mat-sys-on-surface-variant);

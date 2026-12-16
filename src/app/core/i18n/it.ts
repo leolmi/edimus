@@ -408,6 +408,8 @@ export const it = {
   'marker.rename': 'Rinomina il marker…',
   'marker.remove': 'Elimina il marker',
   'marker.goTo': 'Vai al marker',
+  'marker.loopStart': 'Inizio del loop',
+  'marker.loopEnd': 'Fine del loop',
   'marker.clear': 'Elimina tutti i marker',
   'marker.clearConfirm': 'Eliminare tutti i marker ({n})?',
   'track.resize': 'Trascina per cambiare l’altezza delle tracce (doppio clic: altezza iniziale)',

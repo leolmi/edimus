@@ -219,6 +219,14 @@ export class TimelineComponent {
     }),
   );
 
+  /** Edges of the clips the loop repeats, in view. */
+  protected readonly visibleLoopMarkers = computed(() =>
+    this.edits.loopMarkers().flatMap((marker) => {
+      const x = this.visibleX(marker.time);
+      return x === null ? [] : [{ marker, x }];
+    }),
+  );
+
   /** Selected range in lanes coordinates (clipped to the view), null when none or out of view. */
   protected readonly rangeBox = computed(() => {
     const range = this.timeline.range();

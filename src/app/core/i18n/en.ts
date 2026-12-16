@@ -410,6 +410,8 @@ export const en: Record<TranslationKey, string> = {
   'marker.rename': 'Rename the marker…',
   'marker.remove': 'Delete the marker',
   'marker.goTo': 'Go to marker',
+  'marker.loopStart': 'Loop start',
+  'marker.loopEnd': 'Loop end',
   'marker.clear': 'Delete all markers',
   'marker.clearConfirm': 'Delete all the markers ({n})?',
   'track.resize': 'Drag to change the height of the tracks (double click: initial height)',

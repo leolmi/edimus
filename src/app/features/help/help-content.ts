@@ -148,6 +148,7 @@ const IT: HelpContent = {
           text: [
             'Seleziona un intervallo trascinando su un’area vuota delle tracce, poi scegli Ripeti l’intervallo selezionato dal pulsante del modo di ascolto, in basso a destra: l’ascolto ripete l’intervallo senza pause. Se il cursore è prima dell’intervallo, l’ascolto parte da lì e, una volta entrato, resta nel loop; se è oltre la fine, parte dall’inizio dell’intervallo.',
             'Senza intervallo il loop ripete le clip selezionate, dall’inizio della prima alla fine dell’ultima. Per ripetere una clip in un colpo solo: clic destro sulla clip > Ripeti la clip, oppure selezionala e premi Maiusc+Spazio. Maiusc+Spazio accende il loop e suona dall’inizio dell’intervallo o, se non c’è, delle clip selezionate; premuto di nuovo mette in pausa.',
+            'Mentre il loop ripete delle clip, i loro estremi diventano due marker temporanei tratteggiati, Inizio del loop e Fine del loop: il marker precedente (Backspace) e Vai al marker li raggiungono. In loop lo stop riporta il cursore all’inizio del tratto ripetuto.',
             'Clic destro sulla clip > Seleziona l’intervallo della clip fa dell’intervallo il tratto della clip (o delle clip selezionate) e mette il cursore al suo inizio.',
           ],
         },
@@ -823,6 +824,7 @@ const EN: HelpContent = {
           text: [
             'Select a range by dragging on an empty area of the tracks, then choose Repeat the selected range from the play mode button, at the bottom right: playback repeats the range without gaps. When the playhead is before the range, playback starts from there and, once inside, stays in the loop; when it is past the end, it starts from the beginning of the range.',
             'With no range the loop repeats the selected clips, from the start of the first to the end of the last. To loop a clip in one go: right click on the clip > Loop the clip, or select it and press Shift+Space. Shift+Space turns the loop on and plays from the start of the range or, when there is none, of the selected clips; pressed again it pauses.',
+            'While the loop repeats clips, their edges become two dashed temporary markers, Loop start and Loop end: the previous marker (Backspace) and Go to marker reach them. In loop, stop brings the playhead back to the start of what is repeated.',
             'Right click on the clip > Select the range of the clip makes the range the span of the clip (or of the selected clips) and moves the playhead to its start.',
           ],
         },

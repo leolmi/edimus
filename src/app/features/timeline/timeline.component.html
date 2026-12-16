@@ -406,6 +406,12 @@
     <span class="marker-name">{{ m.marker.name }}</span>
   </div>
 }
+<!-- edges of the clips the loop repeats: temporary markers, dashed -->
+@for (m of visibleLoopMarkers(); track m.marker.id) {
+  <div class="marker loop" [class.end]="m.marker.id === 'loop-end'" [style.left]="'calc(var(--header-width) + ' + m.x + 'px)'">
+    <span class="marker-name">{{ m.marker.name }}</span>
+  </div>
+}
 
 <!-- context menus, opened at the pointer by right click: ruler, tracks area, clip -->
 <div #menuAnchor class="menu-anchor" [matMenuTriggerFor]="contextMenu" #menuTrigger="matMenuTrigger"></div>
@@ -553,7 +559,7 @@
       </button>
       <mat-divider />
     }
-    <button mat-menu-item [disabled]="!edits.markers().length" [matMenuTriggerFor]="markersMenu">
+    <button mat-menu-item [disabled]="!edits.markers().length && !edits.loopMarkers().length" [matMenuTriggerFor]="markersMenu">
       <mat-icon>location_on</mat-icon>{{ 'marker.goTo' | t }}
     </button>
     <button mat-menu-item [disabled]="!edits.markers().length" (click)="edits.clearMarkers()">
@@ -565,6 +571,14 @@
   @for (marker of edits.markers(); track marker.id) {
     <button mat-menu-item (click)="goToMarker(marker)">
       <span class="marker-item">{{ marker.name }}<span class="marker-time">{{ formatTime(marker.time) }}</span></span>
+    </button>
+  }
+  @if (edits.loopMarkers().length && edits.markers().length) {
+    <mat-divider />
+  }
+  @for (marker of edits.loopMarkers(); track marker.id) {
+    <button mat-menu-item (click)="goToMarker(marker)">
+      <mat-icon>repeat</mat-icon><span class="marker-item">{{ marker.name }}<span class="marker-time">{{ formatTime(marker.time) }}</span></span>
     </button>
   }
 </mat-menu>
