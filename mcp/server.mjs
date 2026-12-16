@@ -173,7 +173,7 @@ function call(method, params = {}, instance, timeout = CALL_TIMEOUT) {
 // MCP server
 
 const server = new McpServer(
-  { name: 'edimus', version: '1.22.5' },
+  { name: 'edimus', version: '1.22.6' },
   {
     instructions:
       'edimus is a non-destructive audio montage editor running on this PC. Read the resource ' +
@@ -436,7 +436,7 @@ appTool(
     'its envelope and the track effects stay editable. Allowed also on a locked montage.',
   { clipId: z.string(), locked: z.boolean().optional() },
 );
-appTool('delete_clip', 'Delete clip', 'Removes a clip (and its track when it was the last clip).', { clipId: z.string() }, { destructiveHint: true });
+appTool('delete_clip', 'Delete clip', 'Removes a clip; its track stays, also when emptied (delete_track removes it).', { clipId: z.string() }, { destructiveHint: true });
 appTool(
   'delete_range',
   'Delete range',

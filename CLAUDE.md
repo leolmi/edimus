@@ -95,7 +95,9 @@ public/instruments/     kit di campioni degli strumenti virtuali, per tipo (drum
 - **Piattaforma**: in `src/app` niente `@neutralinojs/lib` né API del browser legate a una
   sola piattaforma: le capacità native passano dalle porte di `core/platform/`, implementate in
   `src/platform/neutralino/` e `src/platform/web/` (una capacità nuova va in entrambe).
-- **Non distruttivo**: mai scrivere sui file sorgente; tutto passa dal montaggio.
+- **Non distruttivo**: mai scrivere sui file sorgente; tutto passa dal montaggio. Unica eccezione:
+  eliminando clip audio l'utente può scegliere di cancellare dal disco i file rimasti senza clip
+  (`EditService.delete`, risposta predefinita no).
 - **Montaggio immutabile**: ogni modifica produce un nuovo `Montage` tramite
   `MontageService.update()` (un passo di annulla) o `preview()` + `commit(from)` per i gesti
   trascinati (un solo passo per tutto il gesto). Le operazioni sul modello stanno in funzioni

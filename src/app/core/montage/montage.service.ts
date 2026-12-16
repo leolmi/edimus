@@ -15,7 +15,6 @@ import {
   audioClips,
   baseName,
   isAudioClip,
-  isRouteTrack,
   trackKind,
   isAudioFile,
   isMontageFile,
@@ -233,20 +232,18 @@ export class MontageService {
     this.update((m) => withoutUnusedSources({ ...m, tracks: m.tracks.filter((t) => t.id !== id) }));
   }
 
-  /** Removes a clip (and its track when it was the last clip). */
+  /** Removes a clip (its track stays, also when emptied). */
   removeClip(id: string): void {
     this.removeClips([id]);
   }
 
-  /** Removes clips in one undo step (and the tracks left without clips). */
+  /** Removes clips in one undo step; their tracks stay, also when emptied. */
   removeClips(ids: readonly string[]): void {
     const removed = new Set(ids);
     this.update((m) =>
       withoutUnusedSources({
         ...m,
-        tracks: m.tracks
-          .map((t) => (t.clips.some((c) => removed.has(c.id)) ? { ...t, clips: t.clips.filter((c) => !removed.has(c.id)) } : t))
-          .filter((t) => t.clips.length > 0 || isRouteTrack(t)),
+        tracks: m.tracks.map((t) => (t.clips.some((c) => removed.has(c.id)) ? { ...t, clips: t.clips.filter((c) => !removed.has(c.id)) } : t)),
       }),
     );
   }

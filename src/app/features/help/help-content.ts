@@ -301,7 +301,7 @@ const IT: HelpContent = {
           keys: ['Canc'],
           text: [
             '“Ritaglia alla selezione” tiene solo l’intervallo selezionato e lo porta all’inizio.',
-            'Canc elimina l’intervallo selezionato da tutte le tracce chiudendo il buco; senza intervallo elimina le clip selezionate (se sono tutte quelle di una traccia, la traccia viene eliminata dopo una conferma).',
+            'Canc elimina l’intervallo selezionato da tutte le tracce chiudendo il buco; senza intervallo elimina le clip selezionate; la traccia resta anche se vuota: si elimina con la sua ×. Se un file audio non è più usato da nessuna clip, chiede se eliminare anche il file dal disco (di norma no: Solo la clip).',
           ],
         },
         {
@@ -972,7 +972,7 @@ const EN: HelpContent = {
           keys: ['Delete'],
           text: [
             '“Crop to selection” keeps only the selected range and moves it to the start.',
-            'Delete removes the selected range from all the tracks closing the gap; with no range it removes the selected clips (when they are all the clips of a track, the track is removed after a confirmation).',
+            'Delete removes the selected range from all the tracks closing the gap; with no range it removes the selected clips; the track stays even when empty: remove it with its ×. When an audio file is no longer used by any clip, it asks whether to delete the file from the disk too (by default no: Only the clip).',
           ],
         },
         {

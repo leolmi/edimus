@@ -136,7 +136,7 @@ di margine per lato), altrimenti all'intero montaggio.
 | Spazio, Home, End | play/pausa, inizio, fine |
 | Spazio o R / Esc | con una traccia in registrazione (pallino rosso dell'intestazione): avvia/ferma la ripresa al posto dell'ascolto / esce dalla registrazione; entrando si ferma l'ascolto; play e stop restano usabili con i pulsanti (spenti solo durante la ripresa); durante la ripresa gli altri tasti sono ignorati |
 | S | divide al playhead (le clip selezionate, o tutte se nessuna) |
-| Canc / Backspace | elimina la selezione (intervallo, altrimenti le clip selezionate; se svuota tracce, chiede conferma) |
+| Canc / Backspace | elimina la selezione (intervallo, altrimenti le clip selezionate; le tracce restano anche vuote). Se dei file audio restano senza clip, un dialogo chiede se eliminarli anche dal disco: la scelta evidenziata è *Solo la clip*; l'eliminazione del file non si annulla |
 | ← / → | sposta le clip selezionate di un pixel allo zoom corrente; tasto tenuto o pressioni a meno di 0,8 s l'una dall'altra = un passo di annulla (`EditService.nudge` / `endNudge`) |
 | Shift+← / → | sposta le clip selezionate al punto di aggancio successivo: bordi e punti d'inviluppo delle altre clip, playhead, raggiunti da bordi o punti d'inviluppo delle clip spostate (`nextAnchorShift`) |
 | E | modalità inviluppo |

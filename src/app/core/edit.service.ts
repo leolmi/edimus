@@ -8,6 +8,7 @@ import { editChart, retimeChart } from './montage/chart';
 import { retimeMidiClip, withMidiClip } from './montage/midi';
 import { TempoDialogComponent, TempoDialogData, TempoDialogResult } from '../features/timeline/tempo-dialog.component';
 import { TrackFile, TrackFilesData, TrackFilesDialogComponent } from '../features/timeline/track-files-dialog.component';
+import { DeleteClipsChoice, DeleteClipsDialogComponent, DeleteClipsDialogData } from '../features/timeline/delete-clips-dialog.component';
 import { AudioLibraryService } from './audio/audio-library.service';
 import { BarFileService } from './audio/bar-file.service';
 import { TempoService } from './audio/tempo.service';
@@ -25,7 +26,7 @@ import { addMarker, removeMarker, renameMarker, sortedMarkers, withMarkers } fro
 import { formatDuration } from './format';
 import { EffectPreset, EffectType, EffectValue, addEffect, applyPreset, moveEffect, newEffect, removeEffect, setEffectBypass, setEffectParams } from './effects/effects';
 import { INSTRUMENT_KITS } from './instruments/kit';
-import { Clip, Montage, TrackClip, TrackInput, audioClips, beatUnit, clipRate, isAudioClip, isChartClip, isMidiClip, toSource, toTimeline } from './montage/montage.model';
+import { Clip, Montage, TrackClip, TrackInput, audioClips, baseName, beatUnit, clipRate, isAudioClip, isChartClip, isMidiClip, toSource, toTimeline } from './montage/montage.model';
 import { nextAnchorShift } from './timeline/edge-snap';
 import { toMontageTime } from './montage/route';
 import { RouteService } from './route.service';
@@ -33,6 +34,8 @@ import { MontageService } from './montage/montage.service';
 import { TimelineService, TrackPanelTab } from './timeline/timeline.service';
 import { I18nService } from './i18n/i18n.service';
 import { ShellPort } from './platform/shell.port';
+import { FileSystemPort } from './platform/file-system.port';
+import { DocumentService } from './document.service';
 
 /** Seconds within which a 1 put by hand lands on an attack (the tracking looks further anyway). */
 const MARK_ONSET_SNAP = 0.07;
@@ -58,6 +61,8 @@ export class EditService {
   private readonly routes = inject(RouteService);
   private readonly shell = inject(ShellPort);
   private readonly barFiles = inject(BarFileService);
+  private readonly files = inject(FileSystemPort);
+  private readonly documents = inject(DocumentService);
 
   private readonly length = (clip: TrackClip) => this.timeline.clipLength(clip);
 
@@ -170,8 +175,9 @@ export class EditService {
   }
 
   /**
-   * Deletes the selected range (closing the gap) or else the selected clips; when these are all
-   * the clips of a track, the track goes too: asked first, as with the remove button of a track.
+   * Deletes the selected range (closing the gap) or else the selected clips; emptied tracks stay
+   * (a track goes only with its own remove button). Audio files left unused by the montage are
+   * deleted from the disk too only when the user chooses so (asked, keeping them by default).
    */
   async delete(): Promise<void> {
     if (this.locked()) return;
@@ -183,18 +189,36 @@ export class EditService {
     }
     const ids = this.timeline.selectedClipIds();
     if (!ids.length || this.montages.refusesLocked({ clips: ids })) return;
-    const selected = new Set(ids);
-    const emptied = this.montages.montage().tracks.filter((t) => t.clips.length && t.clips.every((c) => selected.has(c.id)));
-    if (emptied.length) {
-      const [track] = emptied;
-      const message =
-        emptied.length === 1
-          ? this.i18n.t('track.removeConfirm', { name: track.name, n: track.clips.length })
-          : this.i18n.t('track.removeManyConfirm', { names: emptied.map((t) => `"${t.name}"`).join(', ') });
-      if ((await this.shell.ask(this.i18n.t('track.remove'), message)) !== 'yes') return;
+    const orphans = this.orphanedFiles(new Set(ids));
+    let removeFiles = false;
+    if (orphans.length) {
+      const data: DeleteClipsDialogData = { files: orphans.map(baseName) };
+      const choice = await firstValueFrom(
+        this.dialogs.open<DeleteClipsDialogComponent, DeleteClipsDialogData, DeleteClipsChoice>(DeleteClipsDialogComponent, { data }).afterClosed(),
+      );
+      if (!choice) return;
+      removeFiles = choice === 'files';
     }
     this.timeline.selectClip(null);
     this.montages.removeClips(ids);
+    if (!removeFiles) return;
+    for (const path of orphans) {
+      try {
+        await this.files.remove(path);
+      } catch (err) {
+        this.documents.notify({ key: 'clip.deleteFileError', params: { name: baseName(path), message: String((err as { message?: string })?.message ?? err) } });
+      }
+    }
+  }
+
+  /** Paths of the audio files used only by `ids` among the clips of the montage. */
+  private orphanedFiles(ids: ReadonlySet<string>): string[] {
+    const montage = this.montages.montage();
+    const removed = new Set<string>();
+    const kept = new Set<string>();
+    for (const track of montage.tracks)
+      for (const clip of track.clips) if (isAudioClip(clip)) (ids.has(clip.id) ? removed : kept).add(clip.sourceId);
+    return montage.sources.filter((s) => removed.has(s.id) && !kept.has(s.id)).map((s) => s.path);
   }
 
   /** Montage before a run of nudges (arrow key held, or pressed again soon): one undo step for all. */
