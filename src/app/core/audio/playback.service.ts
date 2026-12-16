@@ -105,10 +105,10 @@ export class PlaybackService {
         }
       });
     });
-    // play mode or range changed while playing: reschedule
+    // play mode or what the loop repeats changed while playing: reschedule
     effect(() => {
       this.routes.mode();
-      this.timeline.range();
+      this.loopRange();
       untracked(() => {
         if (this.playing()) this.resume();
       });
@@ -285,11 +285,17 @@ export class PlaybackService {
     return this.playing() ? (this.mixes[0]?.tracks.get(trackId)?.effects.reduction(effectId) ?? 0) : 0;
   }
 
-  /** Selected range the playback repeats, when the loop is on and the range is long enough. */
-  private loopRange(): { start: number; end: number } | null {
-    const range = this.timeline.range();
-    return this.routes.mode() === 'loop' && range && range.end - range.start >= MIN_LOOP ? range : null;
-  }
+  /**
+   * What the playback repeats (the selected range, or else the selected clips), when the loop is on and it is long
+   * enough; equal by value, so that a selection changed outside the loop does not reschedule.
+   */
+  private readonly loopRange = computed(
+    () => {
+      const span = this.timeline.loopSpan();
+      return this.routes.mode() === 'loop' && span && span.end - span.start >= MIN_LOOP ? span : null;
+    },
+    { equal: (a, b) => a === b || (!!a && !!b && a.start === b.start && a.end === b.end) },
+  );
 
   private tick(): void {
     if (!this.playing()) return;

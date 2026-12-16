@@ -143,10 +143,12 @@ const IT: HelpContent = {
           ],
         },
         {
-          title: 'Ripetere un intervallo (loop)',
+          title: 'Ripetere un intervallo o una clip (loop)',
+          keys: ['Maiusc+Spazio'],
           text: [
             'Seleziona un intervallo trascinando su un’area vuota delle tracce, poi scegli Ripeti l’intervallo selezionato dal pulsante del modo di ascolto, in basso a destra: l’ascolto ripete l’intervallo senza pause. Se il cursore è prima dell’intervallo, l’ascolto parte da lì e, una volta entrato, resta nel loop; se è oltre la fine, parte dall’inizio dell’intervallo.',
-            'Per ripetere esattamente una clip: clic destro sulla clip > Seleziona l’intervallo della clip. L’intervallo va dall’inizio alla fine della clip (o delle clip selezionate) e il cursore si mette al suo inizio.',
+            'Senza intervallo il loop ripete le clip selezionate, dall’inizio della prima alla fine dell’ultima. Per ripetere una clip in un colpo solo: clic destro sulla clip > Ripeti la clip, oppure selezionala e premi Maiusc+Spazio. Maiusc+Spazio accende il loop e suona dall’inizio dell’intervallo o, se non c’è, delle clip selezionate; premuto di nuovo mette in pausa.',
+            'Clic destro sulla clip > Seleziona l’intervallo della clip fa dell’intervallo il tratto della clip (o delle clip selezionate) e mette il cursore al suo inizio.',
           ],
         },
         {
@@ -580,7 +582,7 @@ const IT: HelpContent = {
     },
     {
       title: 'Ascoltare in loop una clip',
-      steps: ['Clic destro sulla clip > Seleziona l’intervallo della clip.', 'Dal pulsante del modo di ascolto, in basso a destra, scegli Ripeti l’intervallo selezionato e premi Spazio.'],
+      steps: ['Clic destro sulla clip > Ripeti la clip: l’ascolto parte dall’inizio della clip e la ripete.', 'Oppure seleziona la clip (o più clip) e premi Maiusc+Spazio; di nuovo Maiusc+Spazio (o Spazio) per fermare.'],
     },
     {
       title: 'Ascoltare un montaggio senza rischiare di modificarlo',
@@ -816,10 +818,12 @@ const EN: HelpContent = {
           ],
         },
         {
-          title: 'Repeating a range (loop)',
+          title: 'Repeating a range or a clip (loop)',
+          keys: ['Shift+Space'],
           text: [
             'Select a range by dragging on an empty area of the tracks, then choose Repeat the selected range from the play mode button, at the bottom right: playback repeats the range without gaps. When the playhead is before the range, playback starts from there and, once inside, stays in the loop; when it is past the end, it starts from the beginning of the range.',
-            'To repeat exactly a clip: right click on the clip > Select the range of the clip. The range goes from the start to the end of the clip (or of the selected clips) and the playhead moves to its start.',
+            'With no range the loop repeats the selected clips, from the start of the first to the end of the last. To loop a clip in one go: right click on the clip > Loop the clip, or select it and press Shift+Space. Shift+Space turns the loop on and plays from the start of the range or, when there is none, of the selected clips; pressed again it pauses.',
+            'Right click on the clip > Select the range of the clip makes the range the span of the clip (or of the selected clips) and moves the playhead to its start.',
           ],
         },
         {
@@ -1246,7 +1250,7 @@ const EN: HelpContent = {
     },
     {
       title: 'Loop a clip',
-      steps: ['Right click on the clip > Select the range of the clip.', 'From the play mode button, at the bottom right, choose Repeat the selected range and press Space.'],
+      steps: ['Right click on the clip > Loop the clip: playback starts from the start of the clip and repeats it.', 'Or select the clip (or several clips) and press Shift+Space; Shift+Space (or Space) again to stop.'],
     },
     {
       title: 'Listen to a montage with no risk of changing it',

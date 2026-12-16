@@ -134,6 +134,7 @@ di margine per lato), altrimenti all'intero montaggio.
 | Ctrl+, / F1 | Impostazioni / Aiuto |
 | Ctrl+Z / Ctrl+Shift+Z / Ctrl+Y | annulla / ripeti |
 | Spazio, Home, End | play/pausa, inizio, fine |
+| Maiusc+Spazio | loop dell'intervallo o, senza, delle clip selezionate, dal loro inizio (vedi Loop) |
 | Spazio o R / Esc | con una traccia in registrazione (pallino rosso dell'intestazione): avvia/ferma la ripresa al posto dell'ascolto / esce dalla registrazione; entrando si ferma l'ascolto; play e stop restano usabili con i pulsanti (spenti solo durante la ripresa); durante la ripresa gli altri tasti sono ignorati |
 | S | divide al playhead (le clip selezionate, o tutte se nessuna) |
 | Canc / Backspace | elimina la selezione (intervallo, altrimenti le clip selezionate; le tracce restano anche vuote). Se dei file audio restano senza clip, un dialogo chiede se eliminarli anche dal disco: la scelta evidenziata è *Solo la clip*; l'eliminazione del file non si annulla |
@@ -231,15 +232,19 @@ corrente/durata.
 ([structure.md](structure.md)); con una sequenza al posto delle durate si leggono il giro e il tempo del
 percorso, e *marker precedente* va alla fermata precedente.
 
-**Loop** (ha effetto solo con un intervallo selezionato): la riproduzione
-ripete l'intervallo. Se il playhead è prima dell'intervallo o dentro, parte da lì e al primo giro
+**Loop** (ha effetto solo con un intervallo o con clip selezionati): la riproduzione
+ripete l'intervallo; senza intervallo, il tratto delle clip selezionate, dal primo inizio all'ultima fine
+(`TimelineService.loopSpan`). Se il playhead è prima dell'intervallo o dentro, parte da lì e al primo giro
 arriva alla fine, poi resta nel loop (così si può ascoltare la rincorsa); se è oltre la fine, parte
 dall'inizio dell'intervallo. Ogni giro è un mix schedulato fino alla fine
 dell'intervallo (`MixService.schedule(…, until)`), con il giro successivo già accodato per
-non avere pause; cambiare modo o intervallo durante l'ascolto rischedula. Per ripetere esattamente
-una clip, il suo menu ha *Seleziona l'intervallo della clip* (`EditService.selectClipRange`):
-intervallo dall'inizio alla fine della clip o delle clip selezionate, playhead al suo inizio;
-funziona anche a montaggio bloccato.
+non avere pause; cambiare modo o tratto ripetuto durante l'ascolto rischedula (una selezione cambiata
+fuori dal loop no). Per ripetere una clip in un gesto solo, il suo menu ha *Ripeti la clip*
+(`EditService.loopClips`: toglie l'intervallo, accende il loop e suona dall'inizio della clip o delle clip
+selezionate) e **Maiusc+Spazio** (`EditService.toggleLoop`) ripete l'intervallo o, senza, le clip
+selezionate, dal loro inizio (durante l'ascolto mette in pausa; senza selezione è come Spazio). *Seleziona
+l'intervallo della clip* (`EditService.selectClipRange`) fa dell'intervallo il tratto della clip o delle clip
+selezionate, con il playhead al suo inizio. Funzionano anche a montaggio bloccato.
 
 **Punto iniziale** (`PlaybackService.cue`): un clic (o trascinamento) sul righello fissa il
 punto iniziale dove viene rilasciato, segnato da una bandierina e una linea tratteggiata.

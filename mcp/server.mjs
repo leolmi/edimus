@@ -173,7 +173,7 @@ function call(method, params = {}, instance, timeout = CALL_TIMEOUT) {
 // MCP server
 
 const server = new McpServer(
-  { name: 'edimus', version: '1.22.6' },
+  { name: 'edimus', version: '1.22.7' },
   {
     instructions:
       'edimus is a non-destructive audio montage editor running on this PC. Read the resource ' +
@@ -364,7 +364,7 @@ appTool(
   'play',
   'Play',
   'Plays the montage from `from` (default: playhead), stopping at `to` if given. `mode` sets how it is played, also from then on: ' +
-    '"normal", "loop" (the selected range over and over) or the trackId of a sequence, whose route is followed (see set_route); get_state tells it as playMode.',
+    '"normal", "loop" (the selected range over and over; with no range, the span of the selected clips) or the trackId of a sequence, whose route is followed (see set_route); get_state tells it as playMode.',
   {
     from: z.number().min(0).optional().describe('Timeline seconds, also along a sequence'),
     to: z.number().min(0).optional().describe('Not along a sequence'),

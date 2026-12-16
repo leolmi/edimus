@@ -499,9 +499,12 @@
       <button mat-menu-item [disabled]="locked || clip.locked || !clip.atPlayhead" (click)="edits.split()">
         <mat-icon>content_cut</mat-icon>{{ 'clipMenu.split' | t }}
       </button>
-      <!-- only a selection: also on a locked montage -->
+      <!-- only listening and a selection: also on a locked montage -->
+      <button mat-menu-item (click)="edits.loopClips(clip.clipId)">
+        <mat-icon>repeat</mat-icon>{{ (clip.count > 1 ? 'clipMenu.loopMany' : 'clipMenu.loop') | t: { n: clip.count } }}
+      </button>
       <button mat-menu-item (click)="edits.selectClipRange(clip.clipId)">
-        <mat-icon>repeat</mat-icon>{{ (clip.count > 1 ? 'clipMenu.rangeMany' : 'clipMenu.range') | t: { n: clip.count } }}
+        <mat-icon>width</mat-icon>{{ (clip.count > 1 ? 'clipMenu.rangeMany' : 'clipMenu.range') | t: { n: clip.count } }}
       </button>
       <mat-divider />
       @if (!section) {

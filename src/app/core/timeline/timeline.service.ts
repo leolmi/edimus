@@ -66,6 +66,16 @@ export class TimelineService {
   readonly chartEditorClipId = signal<string | null>(null);
   /** Selected time range (seconds), across all the tracks. */
   readonly range = signal<{ start: number; end: number } | null>(null);
+  /** Span of the selected clips, from the first start to the last end; null with none selected. */
+  readonly selectionSpan = computed<{ start: number; end: number } | null>(() => {
+    const ids = this.selectedClips();
+    if (!ids.size) return null;
+    const clips = this.montages.montage().tracks.flatMap((t) => t.clips.filter((c) => ids.has(c.id)));
+    if (!clips.length) return null;
+    return { start: Math.min(...clips.map((c) => c.start)), end: Math.max(...clips.map((c) => c.start + this.clipLength(c))) };
+  });
+  /** What the loop repeats: the selected range, or else the selected clips (no range to drag just to repeat a clip). */
+  readonly loopSpan = computed(() => this.range() ?? this.selectionSpan());
 
   /** End of the last clip that plays (seconds): where the playback and the export end. The structure track does not count. */
   readonly duration = computed(() => this.endOf(false));

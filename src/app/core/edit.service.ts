@@ -336,6 +336,27 @@ export class EditService {
     this.playback.seek(start);
   }
 
+  /**
+   * Repeats the selected clips (or `clipId` when it is not among them) from their start: drops the range, which
+   * the loop would repeat instead, and turns the loop on.
+   */
+  loopClips(clipId?: string): void {
+    if (clipId && !this.timeline.selectedClips().has(clipId)) this.timeline.selectClip(clipId);
+    const span = this.timeline.selectionSpan();
+    if (!span) return;
+    this.timeline.range.set(null);
+    this.routes.mode.set('loop');
+    this.playback.play(span.start);
+  }
+
+  /** Shift+Space: repeats the selected range or else the selected clips, from the start; pauses when playing, plays as Space with nothing selected. */
+  toggleLoop(): void {
+    const span = this.timeline.loopSpan();
+    if (this.playback.playing() || !span) return this.playback.toggle();
+    this.routes.mode.set('loop');
+    this.playback.play(span.start);
+  }
+
   /** Sets speed and pitch (semitones) of a clip. */
   setTiming(clipId: string, rate: number, pitch: number, varispeed?: boolean): void {
     const clip = this.montages.montage().tracks.flatMap(audioClips).find((c) => c.id === clipId);

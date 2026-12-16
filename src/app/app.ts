@@ -250,7 +250,7 @@ export class App {
     switch (event.code) {
       case 'Space':
         event.preventDefault();
-        return this.playback.toggle();
+        return event.shiftKey ? this.edits.toggleLoop() : this.playback.toggle();
       case 'Home':
         event.preventDefault();
         return this.playback.seek(0, 0);

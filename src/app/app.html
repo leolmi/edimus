@@ -250,7 +250,7 @@
       <!-- how the montage is played: as it is, the range over and over, along a sequence -->
       <button
         mat-icon-button
-        [class.toggled]="!!routes.active() || (routes.mode() === 'loop' && edits.hasRange())"
+        [class.toggled]="!!routes.active() || (routes.mode() === 'loop' && !!timeline.loopSpan())"
         [disabled]="recorder.busy()"
         [matMenuTriggerFor]="playModes"
         [matTooltip]="'transport.mode' | t"
@@ -262,7 +262,7 @@
           <mat-icon>arrow_right_alt</mat-icon>{{ 'transport.modeNormal' | t }}
         </button>
         <button mat-menu-item [class.mode-on]="routes.mode() === 'loop'" (click)="routes.mode.set('loop')">
-          <mat-icon>repeat</mat-icon>{{ (edits.hasRange() ? 'transport.modeLoop' : 'transport.modeLoopNoRange') | t }}
+          <mat-icon>repeat</mat-icon>{{ (edits.hasRange() ? 'transport.modeLoop' : timeline.selectionSpan() ? 'transport.modeLoopClips' : 'transport.modeLoopNoRange') | t }}
         </button>
         @for (track of routes.tracks(); track track.id) {
           <button mat-menu-item [class.mode-on]="routes.mode() === track.id" [disabled]="!routes.plan(track.id)" (click)="routes.mode.set(track.id)">
