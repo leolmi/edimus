@@ -167,7 +167,8 @@ ExportService: render offline ─▶ f32le ─▶ ffmpeg encoder (wav/mp3/flac/o
   Allo stop si chiede dove e con che nome salvare (`FileSystemPort.recordingPath`: dialog di
   salvataggio); la ripresa diventa un WAV a
   24 bit (`AudioEnginePort.encode`) e una clip della traccia al punto di partenza, in un solo passo di
-  annulla. Annullando il dialog la ripresa è scartata.
+  annulla. Annullando il dialog la ripresa è scartata. Con una sequenza in ascolto non si registra: va prima srotolata
+  nel montaggio (docs/structure.md).
 
 ## Stato e servizi
 

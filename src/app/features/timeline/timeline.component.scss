@@ -527,6 +527,13 @@
   }
 }
 
+.unroll-button {
+  --mat-button-outlined-container-height: 26px;
+  --mat-button-outlined-horizontal-padding: 10px;
+  align-self: flex-start;
+  margin-top: 2px;
+}
+
 /* square toggles, then the volume and pan knobs */
 .mix-row {
   display: flex;

@@ -1,7 +1,21 @@
-import { chartClips, chartLength } from './chart';
+import { chartClips, chartLength, chartPortion } from './chart';
 import { ClipLength } from './edits';
 import { withFade } from './envelope';
-import { ChartClip, Clip, MidiClip, Montage, TrackClip, beatLength, clipRate, isAudioClip, isMidiClip, isSoundTrack } from './montage.model';
+import { midiPortion } from './midi';
+import {
+  ChartClip,
+  Clip,
+  MidiClip,
+  Montage,
+  TrackClip,
+  beatLength,
+  clipRate,
+  isAudioClip,
+  isChartClip,
+  isMidiClip,
+  isRouteTrack,
+  isSoundTrack,
+} from './montage.model';
 
 /** Splice (s) of an audio clip cut by a jump of the route: long enough not to click, too short to be heard. */
 const SPLICE = 0.01;
@@ -149,6 +163,44 @@ export function unroll(montage: Montage, plan: RoutePlan, length: ClipLength): M
       clips: plan.spans.flatMap((span, i) => track.clips.flatMap((clip) => played(clip, length(clip), span, i === plan.spans.length - 1) ?? [])),
     })),
   };
+}
+
+/**
+ * The montage unrolled along a sequence for good (an edit, unlike `unroll`): every pass becomes its own copy of the
+ * clips and of the sections, laid out in a straight line, so that a take can be recorded over the whole piece. The
+ * MIDI clips and the sections are cut at the nearest bar lines; what the route never plays is dropped, the markers
+ * go to the first pass through them and every sequence is removed: on a montage in a straight line they would play
+ * the first copies of the sections only.
+ */
+export function flattenRoute(montage: Montage, plan: RoutePlan, length: ClipLength): Montage {
+  const seen = new Set<string>();
+  // the first copy of a clip keeps its id
+  const fresh = (clip: TrackClip): TrackClip => {
+    if (!seen.has(clip.id)) {
+      seen.add(clip.id);
+      return clip;
+    }
+    return { ...clip, id: crypto.randomUUID() };
+  };
+  const part = (clip: TrackClip, span: RouteSpan, last: boolean): TrackClip | null => {
+    if (isAudioClip(clip)) return played(clip, length(clip), span, last);
+    const shift = span.at - span.from;
+    const from = Math.max(span.from, clip.start);
+    if (isMidiClip(clip)) return midiPortion(clip, span.from, span.to, from + shift);
+    return isChartClip(clip) ? chartPortion(clip, span.from, span.to, from + shift) : null;
+  };
+  const markers = (montage.markers ?? []).flatMap((m) => {
+    const time = toRouteTime(plan, m.time);
+    return time === null ? [] : [{ ...m, time }];
+  });
+  const result: Montage = {
+    ...montage,
+    tracks: montage.tracks
+      .filter((t) => !isRouteTrack(t))
+      .map((track) => ({ ...track, clips: plan.spans.flatMap((span, i) => track.clips.flatMap((clip) => part(clip, span, i === plan.spans.length - 1) ?? [])).map(fresh) })),
+  };
+  if (montage.markers) result.markers = markers;
+  return result;
 }
 
 // ---------------------------------------------------------------------------------------------

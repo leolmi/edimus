@@ -95,6 +95,8 @@ stereo mix, which is rendered by \`export\`.
 - The jumps cut no tails (cymbals, reverbs). What comes before the first section, a count-in, plays once. Keep
   the clips within their sections: a clip crossing a jump is cut there, notes held included. A part that must
   differ in one pass (a fill, an ending) is a section of its own.
+- No recording while a sequence is followed (a take has one place in the montage, a section plays more than once):
+  \`unroll_route\` {trackId} lays the piece out in a straight line first, every pass a copy of its own; every sequence is removed (undoable).
 
 ## Drums: composing in words
 1. \`list_instruments\` once: piece names (kick, snare, hh, hhopen, ride, crash, tomhi, tomlo, rim, …).

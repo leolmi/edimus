@@ -28,7 +28,7 @@ import { EffectPreset, EffectType, EffectValue, addEffect, applyPreset, moveEffe
 import { INSTRUMENT_KITS } from './instruments/kit';
 import { Clip, Marker, Montage, TrackClip, TrackInput, audioClips, baseName, beatUnit, clipRate, isAudioClip, isChartClip, isMidiClip, toSource, toTimeline } from './montage/montage.model';
 import { nextAnchorShift } from './timeline/edge-snap';
-import { toMontageTime } from './montage/route';
+import { flattenRoute, toMontageTime, toRouteTime } from './montage/route';
 import { RouteService } from './route.service';
 import { MontageService } from './montage/montage.service';
 import { TimelineService, TrackPanelTab } from './timeline/timeline.service';
@@ -355,6 +355,36 @@ export class EditService {
     if (this.playback.playing() || !span) return this.playback.toggle();
     this.routes.mode.set('loop');
     this.playback.play(span.start);
+  }
+
+  /** Unrolls a sequence after a confirmation telling what it does (from the interface; the AI asks the user itself). */
+  async confirmUnrollRoute(trackId: string): Promise<void> {
+    const plan = this.routes.plan(trackId);
+    const track = this.montages.montage().tracks.find((t) => t.id === trackId);
+    if (this.locked() || !plan || !track) return;
+    const others = this.routes.tracks().length - 1;
+    const params = { passes: plan.rows, duration: formatDuration(plan.duration), n: others };
+    const message = this.i18n.t(others ? (others === 1 ? 'route.unrollConfirmOne' : 'route.unrollConfirmMany') : 'route.unrollConfirm', params);
+    if ((await this.shell.ask(this.i18n.t('route.unrollTitle', { name: track.name }), message)) === 'yes') this.unrollRoute(trackId);
+  }
+
+  /**
+   * Unrolls a sequence into the montage for good (one undo step: see `flattenRoute`), so that a take can be recorded
+   * over the whole piece; the montage is then heard as it is, from the same point of the piece. False when nothing changed.
+   */
+  unrollRoute(trackId: string): boolean {
+    const plan = this.routes.plan(trackId);
+    if (this.locked() || !plan) return false;
+    const before = this.montages.montage();
+    const at = this.routes.active()?.trackId === trackId ? this.playback.routeTime() : toRouteTime(plan, this.playback.position());
+    this.playback.pause();
+    this.montages.edit((m) => flattenRoute(m, plan, this.length));
+    if (this.montages.montage() === before) return false;
+    this.routes.mode.set('normal');
+    this.clearSelection();
+    this.playback.seek(at ?? 0);
+    this.documents.notify({ key: 'route.unrolled' });
+    return true;
   }
 
   /** Sets speed and pitch (semitones) of a clip. */

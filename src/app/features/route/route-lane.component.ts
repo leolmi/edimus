@@ -20,7 +20,7 @@ const TOP = 34;
 const ROW = 46;
 const BOTTOM = 26;
 /** Lowest lane: the header needs it. */
-const MIN_HEIGHT = 72;
+const MIN_HEIGHT = 100;
 
 /** Radius (px) of a stop, of the point being played and of the end of the line, where the route grows. */
 const STOP = 6;

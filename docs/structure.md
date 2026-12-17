@@ -133,10 +133,20 @@ ricominciano il giro.
   nel file e un altro montaggio riparte da *normale*. `PlaybackService.position` resta il punto del montaggio;
   `routeTime` è il punto del percorso. Spostando il playhead si resta nel giro in cui si è, se passa di lì,
   altrimenti nel primo che ci passa; da un punto fuori dal percorso l'ascolto parte dall'inizio.
-- **Export**: il dialogo propone la sequenza in ascolto (`ExportOptions.route`). La base di una registrazione resta
-  il montaggio com'è.
+- **Export**: il dialogo propone la sequenza in ascolto (`ExportOptions.route`).
+- **Registrazione**: con una sequenza in ascolto non si registra (`RecordingService.refusesSequence`: né entrando in
+  registrazione né avviando la ripresa), perché una ripresa ha un solo posto nel montaggio mentre una sezione suona più
+  volte. Per suonare sopra tutto il pezzo la si **srotola** prima.
+- **Srotola** (pulsante con etichetta sotto il percorso, nell'intestazione; `EditService.confirmUnrollRoute` chiede conferma
+  spiegando cosa succede, poi `unrollRoute`, un passo di annulla; l'MCP non chiede): `flattenRoute` fa davvero
+  del percorso il montaggio, come `unroll` ma salvato: ogni giro è una copia delle clip e delle sezioni (la prima tiene
+  l'id), in fila; le clip audio tagliate ai salti con la stessa dissolvenza, le clip MIDI e le sezioni alla battuta più
+  vicina; quello che il percorso non suona sparisce, i marker vanno al primo giro che li attraversa (gli altri
+  spariscono), tutte le sequenze sono tolte (sul montaggio in fila le altre suonerebbero solo le prime copie delle
+  sezioni; la conferma lo dice). Si torna all'ascolto normale, nel punto del pezzo in
+  cui si era. Rifiutato se sposterebbe una clip bloccata.
 
 ### Strumenti MCP
 
-`set_route` crea o cambia una sequenza (testo del percorso, nome); `play` con `mode` (e `pass`) e `export` con `route` la
+`set_route` crea o cambia una sequenza (testo del percorso, nome), `unroll_route` la srotola nel montaggio; `play` con `mode` (e `pass`) e `export` con `route` la
 seguono; `get_state` dà giri, durata e passi. `set_chart` con `replace` riporta le sequenze sulle sezioni con lo stesso nome.

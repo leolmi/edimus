@@ -13,6 +13,7 @@ import { CLICK_COUNT, CLICK_INTERVAL, clickBuffer, measureLatency } from './late
 import { MixService } from './mix.service';
 import { ResolvedInput, TrackInputService } from './track-input';
 import { PlaybackService } from './playback.service';
+import { RouteService } from '../route.service';
 
 export type RecordingState = 'idle' | 'preparing' | 'recording' | 'saving' | 'calibrating';
 
@@ -58,6 +59,7 @@ export class RecordingService {
   private readonly engine = inject(AudioEnginePort);
   private readonly i18n = inject(I18nService);
   private readonly inputs = inject(TrackInputService);
+  private readonly routes = inject(RouteService);
   /** Recording is a feature of the desktop app only. */
   readonly available = inject(PlatformInfo).canRecord;
 
@@ -85,8 +87,19 @@ export class RecordingService {
     if (this.state() !== 'idle' || !this.available) return;
     // a MIDI track plays an instrument, the structure is written: nothing to record on them
     if (this.montages.montage().tracks.find((t) => t.id === trackId)?.kind) return;
+    if (this.refusesSequence()) return;
     this.playback.pause();
     this.armedTrackId.set(trackId);
+  }
+
+  /**
+   * A sequence being followed plays the sections more than once, while a take has one place in the montage: no
+   * recording along it (the sequence can be unrolled into the montage first, see `EditService.unrollRoute`).
+   */
+  private refusesSequence(): boolean {
+    if (!this.routes.active()) return false;
+    this.documents.notify({ key: 'record.inSequence' });
+    return true;
   }
 
   /** Leaves the recording mode. */
@@ -103,7 +116,7 @@ export class RecordingService {
   /** Starts recording on the armed track from the playhead. */
   async start(): Promise<void> {
     const trackId = this.armedTrackId();
-    if (this.state() !== 'idle' || !trackId) return;
+    if (this.state() !== 'idle' || !trackId || this.refusesSequence()) return;
     this.playback.pause();
     if (!this.mixer.isComplete()) return this.documents.notify({ key: 'export.notReady' });
     this.state.set('preparing');

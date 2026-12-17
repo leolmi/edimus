@@ -124,6 +124,7 @@ const LOCKED_COMMANDS = new Set([
   'import_midi',
   'set_chart',
   'set_route',
+  'unroll_route',
   'move_track',
 ]);
 
@@ -631,6 +632,13 @@ export class AiCommandsService {
       if (!given) return this.trackState(this.track(this.routes.add(route, name)));
       this.montages.updateTrack(given.id, (t) => ({ ...t, name: name ?? t.name, route: route ?? t.route }));
       return this.trackState(this.track(given.id));
+    },
+
+    unroll_route: async (p) => {
+      const track = this.routeTrack(String(p['trackId']));
+      if (!this.routes.plan(track.id)) throw new Error('The sequence plays no section: nothing to unroll');
+      if (!this.edits.unrollRoute(track.id)) throw new Error('Not unrolled: a locked clip would move (unlock it with lock_clip)');
+      return this.state();
     },
 
     // --- volume

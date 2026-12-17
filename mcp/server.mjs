@@ -173,7 +173,7 @@ function call(method, params = {}, instance, timeout = CALL_TIMEOUT) {
 // MCP server
 
 const server = new McpServer(
-  { name: 'edimus', version: '1.22.9' },
+  { name: 'edimus', version: '1.22.10' },
   {
     instructions:
       'edimus is a non-destructive audio montage editor running on this PC. Read the resource ' +
@@ -587,6 +587,16 @@ appTool(
     route: z.string().optional().describe('The route (see above); a new one without it plays every section once'),
     name: z.string().optional(),
   },
+);
+appTool(
+  'unroll_route',
+  'Unroll a sequence',
+  'Lays a sequence out in the montage for good, in one undoable step: every pass becomes its own copy of the clips and of the sections, ' +
+    'in a straight line (MIDI clips and sections cut at the nearest bar line), what the route never plays is dropped, the markers go to their ' +
+    'first pass and every sequence of the montage is removed (on a straight line they would make no sense). The montage is then played as it is. Needed before recording ' +
+    'a take over the whole piece: no recording while a sequence is followed.',
+  { trackId: z.string().describe('The sequence to unroll') },
+  { destructiveHint: true },
 );
 appTool(
   'import_midi',

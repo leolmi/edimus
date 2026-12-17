@@ -135,6 +135,17 @@
                 @let text = routeLabel(track);
                 <span class="info" [title]="text">{{ text || ('route.empty' | t) }}</span>
               </div>
+              <!-- a big change to the montage (one undo step): in sight, with a confirmation telling what it does -->
+              <button
+                mat-stroked-button
+                class="unroll-button"
+                [disabled]="!routes.plan(track.id) || edits.locked() || recorder.busy()"
+                (click)="edits.confirmUnrollRoute(track.id)"
+                [matTooltip]="'route.unroll' | t"
+              >
+                <mat-icon>linear_scale</mat-icon>
+                {{ 'route.unrollShort' | t }}
+              </button>
             } @else if (!track.clips.length) {
               <span class="info">{{
                 (chart ? 'chart.empty' : track.kind === 'midi' ? 'track.emptyMidi' : recorder.available ? 'track.empty' : 'track.emptyNoRecord') | t
