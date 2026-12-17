@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
-import { app, events, os, window as appWindow, type Icon, type MessageBoxChoice } from '@neutralinojs/lib';
-import { AskChoice, ShellPort } from '../../app/core/platform/shell.port';
+import { app, events, os, window as appWindow } from '@neutralinojs/lib';
+import { ShellPort } from '../../app/core/platform/shell.port';
 import { revealFile } from './reveal';
 
 /** Command line option carrying a file to open at startup. */
@@ -26,16 +26,6 @@ export class NeutralinoShell extends ShellPort {
 
   async exit(): Promise<void> {
     await app.exit();
-  }
-
-  async ask(title: string, message: string, cancellable = false): Promise<AskChoice> {
-    const choice = await os.showMessageBox(
-      title,
-      message,
-      (cancellable ? 'YES_NO_CANCEL' : 'YES_NO') as MessageBoxChoice,
-      'QUESTION' as Icon,
-    );
-    return choice === 'YES' ? 'yes' : choice === 'NO' ? 'no' : 'cancel';
   }
 
   async openUrl(url: string): Promise<void> {

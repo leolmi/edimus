@@ -10,7 +10,7 @@
   | `FileSystemPort` | lettura/scrittura file, percorsi relativi, dialoghi apri/salva, file trascinati |
   | `AudioEnginePort` | probe, decodifica (con velocità/pitch, `AudioProcessing`), encoding dell'export |
   | `SettingsPort` | archivio delle impostazioni |
-  | `ShellPort` | titolo e chiusura della finestra, domande sì/no, link esterni, mostra file |
+  | `ShellPort` | titolo e chiusura della finestra, link esterni, mostra file (le domande all'utente no: `AskService`, dialog dell'app) |
   | `PlatformInfo` | capacità della piattaforma (mostra file, configurazione AI, file accanto alle sorgenti, strumenti sviluppatori): la UI nasconde ciò che manca |
 
   | `DevToolsPort` | strumenti per sviluppatori della finestra (solo desktop) |

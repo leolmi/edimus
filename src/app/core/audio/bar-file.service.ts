@@ -1,3 +1,4 @@
+import { AskService } from '../ask.service';
 import { Injectable, effect, inject, untracked } from '@angular/core';
 import { DocumentService } from '../document.service';
 import { I18nService } from '../i18n/i18n.service';
@@ -6,7 +7,6 @@ import { fileName } from '../montage/montage.model';
 import { MontageService } from '../montage/montage.service';
 import { FileSystemPort } from '../platform/file-system.port';
 import { PlatformInfo } from '../platform/platform-info';
-import { ShellPort } from '../platform/shell.port';
 import { SettingsService } from '../settings.service';
 import { TimelineService } from '../timeline/timeline.service';
 import { BARS_EXTENSION, barFilePath, readBarFile, writeBarFile } from './bar-file';
@@ -29,7 +29,7 @@ export class BarFileService {
   private readonly files = inject(FileSystemPort);
   private readonly platform = inject(PlatformInfo);
   private readonly settings = inject(SettingsService);
-  private readonly shell = inject(ShellPort);
+  private readonly asks = inject(AskService);
   private readonly i18n = inject(I18nService);
   private readonly documents = inject(DocumentService);
   private readonly timeline = inject(TimelineService);
@@ -110,7 +110,7 @@ export class BarFileService {
       const file = readBarFile(await this.files.readText(path));
       const fingerprint = await fileFingerprint(this.files, source.path);
       if (!force && file.fingerprint && fingerprint && file.fingerprint !== fingerprint) {
-        const answer = await this.shell.ask(this.i18n.t('bars.openTitle'), this.i18n.t('bars.otherAudio', { name: fileName(source.path) }));
+        const answer = await this.asks.ask(this.i18n.t('bars.openTitle'), this.i18n.t('bars.otherAudio', { name: fileName(source.path) }));
         if (answer !== 'yes') return undefined;
       }
       this.montages.setSourceTempo(sourceId, file.tempo);

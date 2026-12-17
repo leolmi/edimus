@@ -1,3 +1,4 @@
+import { AskService } from './ask.service';
 import { Injectable, Injector, computed, effect, inject, signal, untracked } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
 import { firstValueFrom } from 'rxjs';
@@ -60,6 +61,7 @@ export class DocumentService {
   private readonly files = inject(FileSystemPort);
   private readonly sourceFiles = inject(SourceFilesService);
   private readonly shell = inject(ShellPort);
+  private readonly asks = inject(AskService);
   private readonly recent = inject(RecentFilesService);
   // LinkImportService adds its files through this one: taken when needed
   private readonly injector = inject(Injector);
@@ -334,7 +336,7 @@ export class DocumentService {
   /** With unsaved changes asks whether to save them; false when the user cancels (or saving fails). */
   async confirmDiscard(): Promise<boolean> {
     if (!this.montages.dirty()) return true;
-    const choice = await this.shell.ask(this.title(), this.i18n.t('montage.unsaved'), true);
+    const choice = await this.asks.ask(this.title(), this.i18n.t('montage.unsaved'), { cancellable: true, yes: this.i18n.t('ask.save'), no: this.i18n.t('ask.dontSave') });
     if (choice === 'cancel') return false;
     return choice === 'no' || this.save();
   }

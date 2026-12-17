@@ -1,3 +1,4 @@
+import { AskService } from './ask.service';
 import { Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
 import { firstValueFrom } from 'rxjs';
@@ -34,7 +35,6 @@ import { chooseTake, takesOf } from './montage/takes';
 import { MontageService } from './montage/montage.service';
 import { TimelineService, TrackPanelTab } from './timeline/timeline.service';
 import { I18nService } from './i18n/i18n.service';
-import { ShellPort } from './platform/shell.port';
 import { FileSystemPort } from './platform/file-system.port';
 import { DocumentService } from './document.service';
 
@@ -60,7 +60,7 @@ export class EditService {
   private readonly library = inject(AudioLibraryService);
   private readonly i18n = inject(I18nService);
   private readonly routes = inject(RouteService);
-  private readonly shell = inject(ShellPort);
+  private readonly asks = inject(AskService);
   private readonly barFiles = inject(BarFileService);
   private readonly files = inject(FileSystemPort);
   private readonly documents = inject(DocumentService);
@@ -393,7 +393,7 @@ export class EditService {
     const others = this.routes.tracks().length - 1;
     const params = { passes: plan.rows, duration: formatDuration(plan.duration), n: others };
     const message = this.i18n.t(others ? (others === 1 ? 'route.unrollConfirmOne' : 'route.unrollConfirmMany') : 'route.unrollConfirm', params);
-    if ((await this.shell.ask(this.i18n.t('route.unrollTitle', { name: track.name }), message)) === 'yes') this.unrollRoute(trackId);
+    if ((await this.asks.ask(this.i18n.t('route.unrollTitle', { name: track.name }), message, { yes: this.i18n.t('ask.unroll') })) === 'yes') this.unrollRoute(trackId);
   }
 
   /**
@@ -868,7 +868,7 @@ export class EditService {
   /** Removes every marker, after a confirmation. */
   async clearMarkers(): Promise<void> {
     const n = this.markers().length;
-    if (!n || (await this.shell.ask(this.i18n.t('marker.clear'), this.i18n.t('marker.clearConfirm', { n }))) !== 'yes') return;
+    if (!n || (await this.asks.ask(this.i18n.t('marker.clear'), this.i18n.t('marker.clearConfirm', { n }), { yes: this.i18n.t('ask.delete'), danger: true })) !== 'yes') return;
     this.montages.update((m) => withMarkers(m, []), true);
   }
 

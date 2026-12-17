@@ -109,7 +109,9 @@ public/instruments/     kit di campioni degli strumenti virtuali, per tipo (drum
 - **UI**: solo Angular Material e token del tema (`--mat-sys-*`), nessun colore fisso;
   per il canvas usare `ThemeColorsService`. Icone nei pulsanti mai ridimensionate a mano
   (usare i token Material); quelle che Material Symbols non ha stanno in `app-icons.ts` (SVG sulla
-  sua griglia 960, `svgIcon`). Ogni testo visibile va in `i18n/it.ts` **e** `i18n/en.ts`.
+  sua griglia 960, `svgIcon`). Ogni testo visibile va in `i18n/it.ts` **e** `i18n/en.ts`. Niente finestre
+  di sistema o del browser (`alert`, `confirm`, `prompt`, message box di Neutralino): le domande passano da
+  `AskService` (dialog dell'app, pulsanti che dicono cosa fanno), il resto da dialog Material propri.
 - **Codice e commenti in inglese**, documentazione in italiano. Commenti brevi che dicono
   il *perché*, come quelli esistenti.
 - **Funzioni esposte all'AI**: una nuova capacità di editing va aggiunta anche a

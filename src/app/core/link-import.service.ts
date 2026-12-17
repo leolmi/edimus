@@ -1,3 +1,4 @@
+import { AskService } from './ask.service';
 import { Injectable, Injector, inject, signal } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
 import { firstValueFrom } from 'rxjs';
@@ -9,7 +10,6 @@ import { MontageService } from './montage/montage.service';
 import { FileSystemPort } from './platform/file-system.port';
 import { LinkImportPort, YTDLP_PAGE } from './platform/link-import.port';
 import { PlatformInfo } from './platform/platform-info';
-import { ShellPort } from './platform/shell.port';
 
 const errorMessage = (err: unknown) => String((err as { message?: string })?.message ?? err);
 
@@ -36,7 +36,7 @@ export class LinkImportService {
   private readonly files = inject(FileSystemPort);
   private readonly i18n = inject(I18nService);
   private readonly dialogs = inject(MatDialog);
-  private readonly shell = inject(ShellPort);
+  private readonly asks = inject(AskService);
   // DocumentService opens this dialog: taken when needed
   private readonly injector = inject(Injector);
   private get documents(): DocumentService {
@@ -67,7 +67,7 @@ export class LinkImportService {
 
   /** yt-dlp is not there yet: asks to download it. */
   private async offerTool(): Promise<boolean> {
-    if ((await this.shell.ask(this.i18n.t('link.toolTitle'), this.i18n.t('link.toolAsk', { page: YTDLP_PAGE }))) !== 'yes') return false;
+    if ((await this.asks.ask(this.i18n.t('link.toolTitle'), this.i18n.t('link.toolAsk', { page: YTDLP_PAGE }), { yes: this.i18n.t('ask.download') })) !== 'yes') return false;
     return this.installTool();
   }
 

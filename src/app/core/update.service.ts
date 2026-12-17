@@ -1,3 +1,4 @@
+import { AskService } from './ask.service';
 import { Injectable, inject, signal } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
 import { firstValueFrom } from 'rxjs';
@@ -5,7 +6,6 @@ import { UpdateDialogComponent, UpdateDialogData, UpdateChoice } from '../featur
 import { DocumentService } from './document.service';
 import { I18nService } from './i18n/i18n.service';
 import { PlatformInfo } from './platform/platform-info';
-import { ShellPort } from './platform/shell.port';
 import { AppRelease, FFMPEG_PAGE, FfmpegBuild, UpdaterPort } from './platform/updater.port';
 import { SettingsService } from './settings.service';
 import { compareVersions } from './version';
@@ -28,7 +28,7 @@ export class UpdateService {
   private readonly documents = inject(DocumentService);
   private readonly i18n = inject(I18nService);
   private readonly dialogs = inject(MatDialog);
-  private readonly shell = inject(ShellPort);
+  private readonly asks = inject(AskService);
 
   /** Looking for a release or downloading one. */
   readonly busy = signal(false);
@@ -52,7 +52,7 @@ export class UpdateService {
   private async offerFfmpeg(): Promise<void> {
     const build = this.updater.ffmpegBuild;
     const message = this.i18n.t('ffmpeg.missing', { version: build.version, size: (build.size / 1048576).toFixed(0), page: FFMPEG_PAGE });
-    if ((await this.shell.ask(this.i18n.t('ffmpeg.title'), message)) === 'yes') await this.installFfmpeg(build);
+    if ((await this.asks.ask(this.i18n.t('ffmpeg.title'), message, { yes: this.i18n.t('ask.download') })) === 'yes') await this.installFfmpeg(build);
   }
 
   /** Downloads `build` of ffmpeg into the folder of the app, showing the progress; true when done. */

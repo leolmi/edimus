@@ -1,3 +1,4 @@
+import { AskService } from '../../core/ask.service';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -36,7 +37,6 @@ import { TranslatePipe } from '../../core/i18n/translate.pipe';
 import { chartClips } from '../../core/montage/chart';
 import { routeText } from '../../core/montage/route';
 import { moveClips, moveTrack, trimClip, withSourceTempo } from '../../core/montage/edits';
-import { ShellPort } from '../../core/platform/shell.port';
 import { EnvelopePoint, MAX_GAIN, curveThroughMidpoint, insertPoint, movePoint, setCurve } from '../../core/montage/envelope';
 import { KnobComponent } from '../../shared/controls/knob.component';
 import { TrackMeterComponent } from './track-meter.component';
@@ -170,7 +170,7 @@ export class TimelineComponent {
   private readonly theme = inject(ThemeColorsService);
   protected readonly settings = inject(SettingsService);
   private readonly i18n = inject(I18nService);
-  private readonly shell = inject(ShellPort);
+  private readonly asks = inject(AskService);
   protected readonly recorder = inject(RecordingService);
   protected readonly inputs = inject(TrackInputService);
 
@@ -1020,9 +1020,10 @@ export class TimelineComponent {
   /** Removes a track after a confirmation. */
   protected async removeTrack(track: Track): Promise<void> {
     if (this.montages.refusesLocked({ tracks: [track.id] })) return;
-    const choice = await this.shell.ask(
+    const choice = await this.asks.ask(
       this.i18n.t('track.remove'),
       this.i18n.t(isRouteTrack(track) ? 'route.removeConfirm' : 'track.removeConfirm', { name: track.name, n: track.clips.length }),
+      { yes: this.i18n.t('ask.delete'), danger: true },
     );
     if (choice === 'yes') this.montages.removeTrack(track.id);
   }

@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { AskChoice, ShellPort } from '../../app/core/platform/shell.port';
+import { ShellPort } from '../../app/core/platform/shell.port';
 
 /** The browser tab as the window of the app. */
 @Injectable()
@@ -18,12 +18,6 @@ export class WebShell extends ShellPort {
 
   async exit(): Promise<void> {
     // a page cannot close the tab it was not opened by
-  }
-
-  // provisional: browser dialog, without the cancel choice
-  async ask(title: string, message: string, cancellable = false): Promise<AskChoice> {
-    if (confirm(`${title}\n\n${message}`)) return 'yes';
-    return cancellable ? 'cancel' : 'no';
   }
 
   async openUrl(url: string): Promise<void> {
