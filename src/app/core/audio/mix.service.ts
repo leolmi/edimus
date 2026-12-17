@@ -14,6 +14,7 @@ import {
   audioClips,
   clipRate,
   isAudioClip,
+  heardClips,
   isMidiClip,
   isMidiTrack,
   isProcessed,
@@ -243,7 +244,7 @@ export class MixService {
         if (kit) mix.midi.push({ input, hits: prepareHits(track, kit, from - longestSample(kit), until), next: 0, ringing: [] });
         continue;
       }
-      for (const clip of audioClips(track)) {
+      for (const clip of heardClips(track)) {
         const buffer = this.bufferOf(clip);
         const length = this.timeline.clipLength(clip);
         if (!buffer || clip.start + length <= from || clip.start >= until) continue;
@@ -270,6 +271,22 @@ export class MixService {
     // offline: all at once; live: the first stretch, the rest from `pump`
     this.pump(mix, ctx instanceof OfflineAudioContext ? Infinity : when + MIDI_LOOKAHEAD);
     return mix;
+  }
+
+  /**
+   * The live input of a track heard as the track sounds (its effects, volume and pan), at the listening volume
+   * `level`: what is played while recording. `input`: the channels of the track (one is heard on both sides).
+   */
+  monitor(ctx: BaseAudioContext, input: AudioNode, track: Track, level: number): void {
+    const effects = new EffectChain(ctx, track.effects ?? [], this.trackBpm(track));
+    const volume = new GainNode(ctx, { gain: trackVolume(track) });
+    const pan = new Balance(ctx, trackPan(track));
+    const listening = new GainNode(ctx, { gain: level });
+    input.connect(effects.input);
+    effects.output.connect(volume);
+    volume.connect(pan.input);
+    pan.output.connect(listening);
+    listening.connect(ctx.destination);
   }
 
   /** Schedules the hits of the MIDI tracks of a mix up to context time `horizon`. */
@@ -394,7 +411,7 @@ export class MixService {
         end = Math.max(end, lastSound(hits));
         continue;
       }
-      for (const clip of audioClips(track)) {
+      for (const clip of heardClips(track)) {
         const buffer = this.bufferOf(clip);
         if (!buffer) return null;
         const length = this.timeline.clipLength(clip);
@@ -440,7 +457,7 @@ export class MixService {
       .tracks.every((t) =>
         isMidiTrack(t)
           ? !t.clips.length || !t.instrument || !!this.instruments.ready(t.instrument.kit)
-          : audioClips(t).every((c) => this.bufferOf(c) !== undefined),
+          : heardClips(t).every((c) => this.bufferOf(c) !== undefined),
       );
   }
 

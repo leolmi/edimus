@@ -4,8 +4,12 @@ import type { Tempo } from '../audio/tempo';
 import { FileSystemPort } from '../platform/file-system.port';
 import { keepsLockedClips, withSourceTempo } from './edits';
 import { readMontage, writeMontage } from './montage-file';
+import { addTake, normalizeTakes } from './takes';
 import {
   AudioSource,
+  Clip,
+  TrackClip,
+  clipRate,
   Instrument,
   MONTAGE_EXTENSION,
   MidiClip,
@@ -86,7 +90,8 @@ export class MontageService {
 
   /** Starts over with a new, empty montage. */
   reset(opened: Montage = emptyMontage(), path: string | null = null): void {
-    const { title, ...montage } = opened;
+    const { title, ...read } = opened;
+    const montage = normalizeTakes(read, this.knownLength);
     this.title.set(title ?? null);
     this.montage.set(montage);
     this.path.set(path);
@@ -169,6 +174,17 @@ export class MontageService {
       tracks: m.tracks.map((t) => (t.id === trackId ? { ...t, clips: [...t.clips, ...clips] } : t)),
     }));
     return audio.length;
+  }
+
+  /**
+   * Adds a recording to a track at `start` (`length`: its duration, in seconds): a new take of the passage when it
+   * covers a clip already there (see `addTake`), otherwise a plain clip.
+   */
+  addRecording(trackId: string, path: string, start: number, length: number): void {
+    if (!this.montage().tracks.some((t) => t.id === trackId && trackKind(t) === 'audio')) return;
+    const source: AudioSource = { id: crypto.randomUUID(), path };
+    const clip: Clip = { id: crypto.randomUUID(), sourceId: source.id, start, offset: 0, duration: length };
+    this.update((m) => addTake({ ...m, sources: [...m.sources, source] }, trackId, clip, this.knownLength));
   }
 
   /** Adds an empty track at the bottom (to record on it or to drop files on it); returns its id. */
@@ -306,9 +322,18 @@ export class MontageService {
     };
   }
 
-  /** Replaces the montage, decoding the sources it adds. */
-  private apply(montage: Montage): void {
+  /** Length of an audio clip on the timeline; 0 when unknown (its source not decoded yet) or not an audio clip. */
+  private readonly knownLength = (clip: TrackClip): number => {
+    if (!isAudioClip(clip)) return 0;
+    if (clip.duration > 0) return clip.duration / clipRate(clip);
+    const source = this.library.ready(clip.sourceId);
+    return source ? Math.max(0, source.buffer.duration - clip.offset) / clipRate(clip) : 0;
+  };
+
+  /** Replaces the montage (its takes kept consistent, see `normalizeTakes`), decoding the sources it adds. */
+  private apply(edited: Montage): void {
     const before = this.montage().sources;
+    const montage = normalizeTakes(edited, this.knownLength);
     this.montage.set(montage);
     if (montage.sources !== before) void this.library.sync(montage.sources);
   }

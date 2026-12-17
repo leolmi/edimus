@@ -140,6 +140,7 @@ const IT: HelpContent = {
           text: [
             'Il clic destro sul righello dei tempi crea un marker in quel punto, con il nome che scegli: una linea sulle tracce con il nome sul righello, salvata nel montaggio. Il clic destro su un marker lo fa partire da lì (Avvia da qui), lo rinomina o lo elimina.',
             'Il clic destro ovunque nell’area delle tracce offre Vai al marker (porta il cursore sul marker scelto) ed Elimina tutti i marker. I marker si possono gestire anche con il montaggio bloccato.',
+            'Nel trasporto ⏮ (o Backspace) porta il cursore al marker precedente e ⏭ a quello successivo; senza marker vanno all’inizio o alla fine.',
           ],
         },
         {
@@ -175,8 +176,17 @@ const IT: HelpContent = {
           text: [
             'Solo nell’app desktop. Il + sotto le tracce aggiunge una traccia vuota. Il pallino rosso nell’intestazione di una traccia la mette in registrazione: l’intestazione mostra solo i comandi per registrare, l’ingresso usato (quello della traccia, scelto nel pannello Info, o altrimenti quello predefinito delle Impostazioni) e lo stato; la × (o Esc) torna alla traccia normale. Entrando in registrazione l’ascolto si ferma; Spazio avvia e ferma la ripresa invece dell’ascolto, mentre play e stop restano disponibili (spenti solo durante la ripresa) per riascoltare subito.',
             '“Registra” (o Spazio, o R) registra dal cursore mentre il montaggio suona come base: sulla traccia compare la clip in registrazione, che si allunga verso destra finché non premi “Ferma” (Spazio o R). Poi scegli dove e con che nome salvare il file WAV, che diventa la clip della traccia (si annulla con Ctrl+Z); annullando la scelta la registrazione viene scartata.',
-            'Prima di partire la base viene preparata come un unico mix (lo stesso dell’esportazione): lo stesso montaggio si sente identico, e la registrazione si allinea alla base togliendo la latenza, cioè il ritardo tra il suono emesso e quello che torna dal microfono. Si misura una volta nelle Impostazioni (pulsante “Misura”: casse accese e microfono vicino); senza misura si usa una stima, meno precisa.',
+            'Due interruttori accanto a “Registra”, accesi di serie: la cuffia fa sentire ciò che suoni attraverso la traccia, con i suoi effetti, volume e pan (spegnila se la scheda audio lo fa già, o sentiresti il suono due volte); il timer fa precedere la registrazione da una battuta di metronomo nel tempo del pezzo al cursore (primo battito più acuto; senza tempo noto quattro battiti a 120), che continua nella musica senza interruzioni. I marker precedente e successivo (⏮ ⏭ nel trasporto) aiutano a mettere il cursore dove partire.',
+            'Prima di partire la base viene preparata come un unico mix (lo stesso dell’esportazione, senza la traccia che stai registrando: una take nuova si suona senza sentire quella di prima): il montaggio si sente identico, e la registrazione si allinea alla base togliendo la latenza, cioè il ritardo tra il suono emesso e quello che torna dal microfono. Si misura una volta nelle Impostazioni (pulsante “Misura”: casse accese e microfono vicino); senza misura si usa una stima, meno precisa.',
             'Il segnale si registra così com’è: cancellazione dell’eco, riduzione del rumore e guadagno automatico restano spenti. Ascolta la base in cuffia, se non vuoi che finisca nella registrazione.',
+          ],
+        },
+        {
+          title: 'Take: più registrazioni dello stesso passaggio',
+          text: [
+            'Registrando di nuovo sopra una clip della traccia, la nuova registrazione non la sostituisce: diventa la take successiva dello stesso passaggio. Ogni take ha un numero che non cambia mai (Take 1, Take 2, Take 3…), così chi ascolta può dire “della chitarra sulla parte C prendi la take 3”.',
+            'Suona una take sola: quella grande, con il numero davanti al nome del file. Le altre restano mute, in righe grigie e basse sotto la traccia, ognuna con il suo numero. Un clic su una riga fa suonare quella take (Ctrl+Z torna alla precedente); il tasto destro sulla riga permette anche di eliminarla.',
+            'Spostando o tagliando la take che suona si spostano e si tagliano anche le altre. Tagliando, ogni parte sceglie la sua take: per esempio la strofa dalla take 2 e il ritornello dalla take 4. Quando hai deciso, “Tieni solo la take n” (tasto destro sulla take che suona) elimina le altre.',
           ],
         },
       ],
@@ -563,7 +573,7 @@ const IT: HelpContent = {
         'Nell’app desktop, nelle Impostazioni scegli l’ingresso e, la prima volta, misura la latenza (per un ingresso diverso su una traccia: pulsante i della traccia, scheda Info).',
         'Aggiungi una traccia con il + sotto le tracce e premi il suo pallino rosso.',
         'Porta il cursore dove vuoi partire (un po’ prima, per avere tempo di prepararti).',
-        'Premi “Registra” (o Spazio), registra, e ferma con “Ferma” (o di nuovo Spazio).',
+        'Premi “Registra” (o Spazio): dopo una battuta di metronomo parte la base; registra, e ferma con “Ferma” (o di nuovo Spazio).',
         'Scegli dove e con che nome salvare il file.',
       ],
       note: 'La registrazione è una clip come le altre: si taglia, si sposta e si rifinisce.',
@@ -585,6 +595,17 @@ const IT: HelpContent = {
         'Metti la traccia in registrazione con il pallino rosso e registra come al solito.',
       ],
       note: 'Con una sequenza in ascolto la registrazione non parte. Ctrl+Z annulla lo srotolamento.',
+    },
+    {
+      title: 'Registrare più take di un passaggio e scegliere la migliore',
+      steps: [
+        'Porta il cursore poco prima del passaggio e registra come al solito.',
+        'Riporta il cursore allo stesso punto e registra di nuovo: la nuova registrazione diventa la take successiva e suona al posto delle altre, che restano sotto la traccia con il loro numero.',
+        'Ascolta le take facendo clic sulla loro riga: suona quella scelta.',
+        'Per prendere parti da take diverse taglia il passaggio dove serve (S) e scegli una take per ogni parte.',
+        'Quando hai deciso, tasto destro sulla take che suona → Tieni solo la take n.',
+      ],
+      note: 'I numeri delle take non cambiano mai: si può dire “prendi la take 3” e ritrovarla.',
     },
     {
       title: 'Ascoltare in loop un passaggio',
@@ -825,6 +846,7 @@ const EN: HelpContent = {
           text: [
             'A right click on the time ruler creates a marker there, with the name you choose: a line over the tracks with the name on the ruler, saved in the montage. A right click on a marker plays from there (Play from here), renames it or deletes it.',
             'A right click anywhere in the tracks area offers Go to marker (brings the playhead to the chosen marker) and Delete all markers. Markers can be managed also with the montage locked.',
+            'In the transport ⏮ (or Backspace) brings the playhead to the previous marker and ⏭ to the next one; with no markers they go to the start or the end.',
           ],
         },
         {
@@ -860,8 +882,17 @@ const EN: HelpContent = {
           text: [
             'Desktop app only. The + below the tracks adds an empty track. The red dot in the header of a track puts it in recording mode: the header shows only the recording commands, the input used (the one of the track, chosen in the Info panel, or else the default one of the Settings) and the state; the × (or Esc) goes back to the normal track. Entering recording mode stops the playback; Space starts and stops the take instead of the playback, while play and stop stay available (off only during the take) to listen back at once.',
             '“Record” (or Space, or R) records from the playhead while the montage plays as the backing: the clip being recorded appears on the track and grows to the right until you press “Stop” (Space or R). Then you choose where and with which name to save the WAV file, which becomes the clip of the track (undone with Ctrl+Z); cancelling the choice discards the recording.',
-            'Before starting, the backing is prepared as a single mix (the same as the export): the montage sounds the same, and the recording is lined up with it by removing the latency, that is, the delay between the sound played and the one coming back from the microphone. It is measured once in the Settings (“Measure” button: speakers on and the microphone close); without a measure an estimate is used, less precise.',
+            'Two switches next to “Record”, on by default: the headphones let you hear what you play through the track, with its effects, volume and pan (turn them off if the audio card does it already, or you would hear the sound twice); the timer puts a bar of metronome before the recording, in the tempo of the piece at the playhead (first beat higher; with no known tempo four beats at 120), going on into the music without a break. The previous and next markers (⏮ ⏭ in the transport) help putting the playhead where to start.',
+            'Before starting, the backing is prepared as a single mix (the same as the export, without the track you are recording: a new take is played without hearing the one before): the montage sounds the same, and the recording is lined up with it by removing the latency, that is, the delay between the sound played and the one coming back from the microphone. It is measured once in the Settings (“Measure” button: speakers on and the microphone close); without a measure an estimate is used, less precise.',
             'The signal is recorded as it is: echo cancellation, noise suppression and automatic gain stay off. Listen to the backing on headphones if you do not want it in the recording.',
+          ],
+        },
+        {
+          title: 'Takes: several recordings of the same passage',
+          text: [
+            'Recording again over a clip of the track does not replace it: the new recording becomes the next take of the same passage. Every take has a number that never changes (Take 1, Take 2, Take 3…), so that whoever listens can say “for the guitar in part C take 3”.',
+            'One take plays: the large one, with its number before the name of the file. The others stay silent, in low grey rows under the track, each with its number. A click on a row makes that take play (Ctrl+Z goes back to the previous one); a right click on the row also lets you delete it.',
+            'Moving or cutting the take that plays moves and cuts the others too. After a cut each part chooses its own take: say the verse from take 2 and the chorus from take 4. Once you have decided, “Keep only take n” (right click on the take that plays) deletes the others.',
           ],
         },
       ],
@@ -1241,7 +1272,7 @@ const EN: HelpContent = {
         'In the desktop app, in the Settings choose the input and, the first time, measure the latency (for a different input on a track: i button of the track, Info tab).',
         'Add a track with the + below the tracks and press its red dot.',
         'Move the playhead where you want to start (a little earlier, to have time to get ready).',
-        'Press “Record” (or Space), record, and stop with “Stop” (or Space again).',
+        'Press “Record” (or Space): after a bar of metronome the backing starts; record, and stop with “Stop” (or Space again).',
         'Choose where and with which name to save the file.',
       ],
       note: 'The recording is a clip like the others: it is cut, moved and refined.',
@@ -1263,6 +1294,17 @@ const EN: HelpContent = {
         'Put the track in recording mode with the red dot and record as usual.',
       ],
       note: 'While a sequence is followed the recording does not start. Ctrl+Z undoes the unrolling.',
+    },
+    {
+      title: 'Record several takes of a passage and choose the best',
+      steps: [
+        'Put the playhead a little before the passage and record as usual.',
+        'Bring the playhead back to the same point and record again: the new recording becomes the next take and plays instead of the others, which stay under the track with their numbers.',
+        'Listen to the takes by clicking their rows: the chosen one plays.',
+        'To take parts from different takes, cut the passage where needed (S) and choose a take for each part.',
+        'Once you have decided, right click on the take that plays → Keep only take n.',
+      ],
+      note: 'The numbers of the takes never change: you can say “take 3” and find it again.',
     },
     {
       title: 'Loop a passage',

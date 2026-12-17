@@ -1,7 +1,7 @@
 import type { Tempo } from '../audio/tempo';
 import { barAt, barLengthAt, gridPoints, stepsInBar } from '../audio/tempo-map';
 import { asGridClip, ownTempo } from '../montage/chart';
-import { Clip, Montage, TrackClip, clipRate, isAudioClip } from '../montage/montage.model';
+import { Clip, Montage, TrackClip, clipRate, isAudioClip, isChartClip, isHeard, isMidiClip, isSoundTrack } from '../montage/montage.model';
 import type { SnapStep } from '../settings.service';
 
 export interface SnapContext {
@@ -69,4 +69,50 @@ export function snapToBeats(montage: Montage, clipId: string, start: number, ori
   const steps = stepsInBar(tempo, Math.floor(barAt(tempo, dragged.offset)), context.step);
   const step = barLengthAt(tempo, dragged.offset) / steps / clipRate(dragged);
   return Math.max(0, originalStart + Math.round((start - originalStart) / step) * step);
+}
+
+/** A beat of a count-in: timeline time, and whether it is the first of its bar. */
+export interface CountBeat {
+  time: number;
+  downbeat: boolean;
+}
+
+/**
+ * The bar of beats leading into `time`, in the tempo of the montage there: the beats of the grid that come right
+ * before the first beat at or after `time`, as many as that bar has, so that the count goes on into the music
+ * without a break. The grid is the one of the section of the structure, else of the MIDI clip, else of the audio
+ * clip (with a known tempo) covering `time` or the first one after it. Null when there is none.
+ */
+export function countInBeats(montage: Montage, time: number, context: Pick<SnapContext, 'tempoOf' | 'length'>): CountBeat[] | null {
+  const tempoOf = (clip: TrackClip) => (isAudioClip(clip) ? context.tempoOf(clip.sourceId) : ownTempo(clip));
+  const rank = (clip: TrackClip) => (isChartClip(clip) ? 0 : isMidiClip(clip) ? 1 : 2);
+  const candidates = montage.tracks
+    .filter((t) => isSoundTrack(t) || t.kind === 'chart')
+    .flatMap((t) => t.clips)
+    .filter((c) => (!isAudioClip(c) || isHeard(c)) && c.start + context.length(c) > time && tempoOf(c))
+    // covering `time` first (by kind), then the nearest after it
+    .sort((a, b) => Math.max(a.start, time) - Math.max(b.start, time) || rank(a) - rank(b));
+  const found = candidates[0];
+  if (!found) return null;
+  const tempo = tempoOf(found)!;
+  const clip = asGridClip(found);
+  const rate = clipRate(clip);
+  const toSource = (t: number) => clip.offset + (t - clip.start) * rate;
+  const toTimeline = (s: number) => clip.start + (s - clip.offset) / rate;
+  const at = Math.max(time, clip.start);
+  // a little more than a long bar before and after: the beats to count back from
+  const points = gridPoints(tempo, 'beat', toSource(at - 8), toSource(at + 8)).map((p) => ({ ...p, time: toTimeline(p.time) }));
+  const next = points.findIndex((p) => p.time >= at - 1e-3);
+  if (next < 0) return null;
+  const count = stepsInBar(tempo, points[next].bar, 'beat');
+  const pace = next > 0 ? points[next].time - points[next - 1].time : (points[next + 1]?.time ?? points[next].time + 0.5) - points[next].time;
+  // beat k from the first one at or after `at`; past the grid (before the clip starts) at the same pace
+  const beatAt = (k: number) => points[next + k] ?? { time: points[next].time + k * pace, index: (((points[next].index + k) % count) + count) % count };
+  // the first beat at or after `time` (before `at` when the clip starts later)
+  let first = 0;
+  while (beatAt(first - 1).time >= time - 1e-3) first--;
+  return Array.from({ length: count }, (_, i) => {
+    const beat = beatAt(first - count + i);
+    return { time: beat.time, downbeat: beat.index === 0 };
+  });
 }

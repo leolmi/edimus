@@ -427,12 +427,19 @@
   }
 }
 
-/* secondary markers: a line across the tracks, the name on the ruler */
+/* secondary markers: a dash-dot line across the tracks (apart from the solid playhead), the name on the ruler */
 .marker {
   position: absolute;
   top: 0;
   bottom: 0;
-  border-left: 1px solid var(--mat-sys-tertiary);
+  width: 1px;
+  background: repeating-linear-gradient(
+    to bottom,
+    var(--app-marker) 0 8px,
+    transparent 8px 11px,
+    var(--app-marker) 11px 13px,
+    transparent 13px 16px
+  );
   opacity: 0.8;
   pointer-events: none;
 }
@@ -447,17 +454,17 @@
   white-space: nowrap;
   text-overflow: ellipsis;
   border-radius: 0 4px 4px 0;
-  background: var(--mat-sys-tertiary);
-  color: var(--mat-sys-on-tertiary);
+  background: var(--app-marker);
+  color: var(--app-on-marker);
   font: var(--mat-sys-label-small);
 }
 
 /* edges of the clips the loop repeats: temporary, dashed; the end's name on its left, inside the loop */
 .marker.loop {
-  border-left-style: dashed;
+  background: repeating-linear-gradient(to bottom, var(--app-marker) 0 4px, transparent 4px 8px);
 
   .marker-name {
-    background: color-mix(in srgb, var(--mat-sys-tertiary) 70%, transparent);
+    background: color-mix(in srgb, var(--app-marker) 70%, transparent);
   }
 
   &.end .marker-name {

@@ -145,7 +145,8 @@ ExportService: render offline ─▶ f32le ─▶ ffmpeg encoder (wav/mp3/flac/o
 - **Registrazione** (`RecordingService`, solo desktop: `PlatformInfo.canRecord`, nel web pulsante e
   impostazioni nascosti): si registra su una traccia messa in registrazione
   (`armedTrackId`, una alla volta; il `+` sotto le tracce ne aggiunge una vuota). La base è il montaggio dal cursore alla fine (più le code
-  degli effetti) renderizzato offline da `MixService.render` (lo stesso render dell'export) e suonato
+  degli effetti), senza le clip della traccia in registrazione (una take nuova si suona senza sentire quella di prima),
+  renderizzato offline da `MixService.render` (lo stesso render dell'export) e suonato
   come un solo buffer su un `AudioContext` dedicato, inviato all'uscita scelta: ascolto stabile e
   ritardo costante. L'ingresso (`getUserMedia` con cancellazione dell'eco, riduzione del rumore e
   guadagno automatico spenti) passa da un AudioWorklet inline (`input-capture.ts`) che etichetta ogni
@@ -162,12 +163,20 @@ ExportService: render offline ─▶ f32le ─▶ ffmpeg encoder (wav/mp3/flac/o
   si misura e si salva per il dispositivo della traccia. Nel pannello Info `InputMonitor.channelsOf` legge i canali del
   dispositivo aprendolo e chiudendolo subito (una volta per dispositivo), mentre `InputMonitor.open`
   tiene aperto l'ingresso senza registrare solo con *Prova l'ingresso* acceso (picchi per il
-  misuratore), chiuso durante ripresa e misura. Durante la ripresa la clip in corso (`TimelineService.recordingClip`, fuori
+  misuratore), chiuso durante ripresa e misura. Con *senti l'ingresso* acceso (`Settings.monitorInput`, di serie)
+  l'ingresso si ascolta durante la ripresa attraverso la traccia: i suoi canali, i suoi effetti, volume e pan
+  (`MixService.monitor`), al volume d'ascolto. Con il *conteggio* acceso (`Settings.countIn`, di serie) la base parte
+  dopo una battuta di metronomo (`metronome.ts`, il primo battito più acuto): i battiti della griglia che precedono
+  il primo battito dal cursore in poi (`countInBeats`: la griglia della sezione della struttura, altrimenti della clip
+  MIDI, altrimenti della clip audio con tempo noto, sotto il cursore o la prima dopo; prima dell'inizio della clip la
+  pulsazione continua uguale), quanti ne ha quella battuta; senza tempo 4 battiti a 120 BPM. I clic stanno prima
+  della base, quindi fuori dalla ripresa. Durante la ripresa la clip in corso (`TimelineService.recordingClip`, fuori
   dal montaggio) si disegna sulla lane e cresce fino al playhead, che la vista segue come nell'ascolto.
   Allo stop si chiede dove e con che nome salvare (`FileSystemPort.recordingPath`: dialog di
   salvataggio); la ripresa diventa un WAV a
   24 bit (`AudioEnginePort.encode`) e una clip della traccia al punto di partenza, in un solo passo di
-  annulla. Annullando il dialog la ripresa è scartata. Con una sequenza in ascolto non si registra: va prima srotolata
+  annulla (`MontageService.addRecording`): registrata sopra una clip della traccia, ne diventa la take successiva e
+  quella che suona (docs/data-model.md, *Take*). Annullando il dialog la ripresa è scartata. Con una sequenza in ascolto non si registra: va prima srotolata
   nel montaggio (docs/structure.md).
 
 ## Stato e servizi

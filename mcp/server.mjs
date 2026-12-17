@@ -436,6 +436,13 @@ appTool(
     'its envelope and the track effects stay editable. Allowed also on a locked montage.',
   { clipId: z.string(), locked: z.boolean().optional() },
 );
+appTool(
+  'choose_take',
+  'Choose take',
+  'Makes a take (a clip with take in get_state: one of the recordings of the same passage of a track) the one that plays; ' +
+    'the other takes of its group go silent. Returns the takes of the group. The user names takes by number ("take 3").',
+  { clipId: z.string() },
+);
 appTool('delete_clip', 'Delete clip', 'Removes a clip; its track stays, also when emptied (delete_track removes it).', { clipId: z.string() }, { destructiveHint: true });
 appTool(
   'delete_range',

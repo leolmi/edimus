@@ -29,7 +29,7 @@
     <div
       class="track"
       [class.chart]="chart"
-      [style.height.px]="route ? routeHeight(track) : null"
+      [style.height.px]="route ? routeHeight(track) : takesHeight(track)"
       [attr.data-drop-track]="sound ? track.id : 'new'"
       cdkDrag
       cdkDragPreviewContainer="parent"
@@ -58,6 +58,27 @@
               >
                 <mat-icon>{{ state === 'recording' ? 'stop' : 'fiber_manual_record' }}</mat-icon>
                 {{ (state === 'recording' ? 'record.stopShort' : 'record.startShort') | t }}
+              </button>
+              <!-- hear what is played, and a bar of metronome before the take: on by default, saved in the settings -->
+              <button
+                mat-icon-button
+                class="small"
+                [class.active]="settings.monitorInput()"
+                [disabled]="state !== 'idle'"
+                (click)="settings.toggleMonitorInput()"
+                [matTooltip]="(settings.monitorInput() ? 'record.monitorOn' : 'record.monitorOff') | t"
+              >
+                <mat-icon>{{ settings.monitorInput() ? 'headphones' : 'headset_off' }}</mat-icon>
+              </button>
+              <button
+                mat-icon-button
+                class="small"
+                [class.active]="settings.countIn()"
+                [disabled]="state !== 'idle'"
+                (click)="settings.toggleCountIn()"
+                [matTooltip]="(settings.countIn() ? 'record.countInOn' : 'record.countInOff') | t"
+              >
+                <mat-icon>{{ settings.countIn() ? 'timer' : 'timer_off' }}</mat-icon>
               </button>
               <button
                 mat-icon-button
@@ -444,6 +465,16 @@
         <mat-icon>wrong_location</mat-icon>{{ 'marker.remove' | t }}
       </button>
     }
+  } @else if (takeMenu(); as take) {
+    <!-- a silent take: made the one that plays, or deleted -->
+    @let locked = edits.locked();
+    <div class="menu-title">{{ 'take.label' | t: { n: take.n } }}</div>
+    <button mat-menu-item [disabled]="locked" (click)="edits.chooseTake(take.clipId)">
+      <mat-icon>play_circle</mat-icon>{{ 'take.use' | t }}
+    </button>
+    <button mat-menu-item [disabled]="locked" (click)="edits.deleteTake(take.clipId)">
+      <mat-icon>delete</mat-icon>{{ 'take.delete' | t }}
+    </button>
   } @else if (barMenu(); as at) {
     @if (at.bar !== null) {
       <div class="menu-title">{{ 'tempo.barMenu' | t: { bar: at.bar + 1 } }}</div>
@@ -556,6 +587,12 @@
       <button mat-menu-item [disabled]="locked || clip.stuck" (click)="deleteSelectedClips()">
         <mat-icon>delete</mat-icon>{{ (clip.count > 1 ? 'clipMenu.deleteMany' : 'clipMenu.delete') | t: { n: clip.count } }}
       </button>
+      @if (clip.take !== null) {
+        <!-- the take that plays of a passage: the others go -->
+        <button mat-menu-item [disabled]="locked || clip.locked" (click)="edits.keepOnlyTake(clip.clipId)">
+          <mat-icon>check_circle</mat-icon>{{ 'take.keepOnly' | t: { n: clip.take } }}
+        </button>
+      }
       <mat-divider />
     }
     <!-- the menu of the tracks: anywhere in the tracks area -->

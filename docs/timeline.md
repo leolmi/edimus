@@ -46,6 +46,16 @@ Nell'ordine:
 6. inviluppo di volume di ogni clip, dentro i suoi bordi (sempre se ha punti; in modalità
    inviluppo anche senza, con punti e maniglie; i punti nascosti da un trim non si vedono).
 
+Le **take** mute (vedi [data-model.md](data-model.md), *Take*) non sono disegnate tra le clip: stanno in righe basse
+(`TAKE_ROW`, 18 px) sotto la traccia, che si allunga di una riga per ognuna (`takeRows`: le take mute di un gruppo in
+ordine di numero; i gruppi non si sovrappongono, quindi condividono le righe). Ogni riga è grigia, con la forma d'onda
+del primo canale e il numero ("Take 2") tenuto in vista. La take attiva si disegna come le altre clip, con il numero
+davanti al nome del file. Un clic su una riga rende attiva quella take (un passo di annulla, `EditService.chooseTake`);
+il tasto destro apre il suo menu (*Ascolta questa take*, *Elimina questa take*). Nel menu della take attiva *Tieni solo
+la take n* elimina le altre del gruppo (con la domanda sui file rimasti senza clip, come *Elimina*). Selezione,
+spostamento, taglio e inviluppo agiscono sulla take attiva; spostando o tagliando si portano dietro tutte le take del
+gruppo.
+
 L'intestazione della traccia ha sul lato destro il misuratore di picco (`TrackMeterComponent`:
 una barra per canale, due se la traccia ha audio stereo; verde, arancio sopra −6 dB, rosso
 sopra 0 dB, da −48 a +6 dBFS, con il picco più alto segnato per un secondo; letto a ogni frame
@@ -196,6 +206,11 @@ all'ascolto: si modificano anche con il montaggio bloccato (`update(…, true)`)
 un passo di annulla e finisce nel file. Il punto iniziale degli stop (`PlaybackService.cue`) resta
 il marker primario, non salvato.
 
+I pulsanti del trasporto *marker precedente* (⏮, Backspace, `EditService.previousMarker`) e *marker successivo*
+(⏭, dopo il play, `nextMarker`) portano il cursore al marker più vicino a sinistra o a destra (contano anche gli
+estremi dell'intervallo selezionato e i marker del loop di clip); senza marker vanno all'inizio o alla fine. Servono
+anche a mettere il cursore dove partire con una registrazione.
+
 ## Blocco del montaggio
 
 `MontageService.locked`, pulsante lucchetto accanto al titolo (grigio aperto, rosso chiuso) o
@@ -230,7 +245,7 @@ corrente/durata.
 
 **Modo di ascolto** (`RouteService.mode`, menu): normale, loop o una delle sequenze
 ([structure.md](structure.md)); con una sequenza al posto delle durate si leggono il giro e il tempo del
-percorso, e *marker precedente* va alla fermata precedente.
+percorso, e *marker precedente* / *successivo* vanno alla fermata precedente / successiva.
 
 **Loop** (ha effetto solo con un intervallo o con clip selezionati): la riproduzione
 ripete l'intervallo; senza intervallo, il tratto delle clip selezionate, dal primo inizio all'ultima fine

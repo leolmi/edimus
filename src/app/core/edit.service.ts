@@ -30,6 +30,7 @@ import { Clip, Marker, Montage, TrackClip, TrackInput, audioClips, baseName, bea
 import { nextAnchorShift } from './timeline/edge-snap';
 import { flattenRoute, toMontageTime, toRouteTime } from './montage/route';
 import { RouteService } from './route.service';
+import { chooseTake, takesOf } from './montage/takes';
 import { MontageService } from './montage/montage.service';
 import { TimelineService, TrackPanelTab } from './timeline/timeline.service';
 import { I18nService } from './i18n/i18n.service';
@@ -188,7 +189,12 @@ export class EditService {
       return this.playback.seek(range.start);
     }
     const ids = this.timeline.selectedClipIds();
-    if (!ids.length || this.montages.refusesLocked({ clips: ids })) return;
+    if (await this.deleteClips(ids)) this.timeline.selectClip(null);
+  }
+
+  /** Deletes clips, asking whether to delete also the audio files left unused (see `delete`); false when not deleted. */
+  private async deleteClips(ids: readonly string[]): Promise<boolean> {
+    if (!ids.length || this.montages.refusesLocked({ clips: ids })) return false;
     const orphans = this.orphanedFiles(new Set(ids));
     let removeFiles = false;
     if (orphans.length) {
@@ -196,12 +202,11 @@ export class EditService {
       const choice = await firstValueFrom(
         this.dialogs.open<DeleteClipsDialogComponent, DeleteClipsDialogData, DeleteClipsChoice>(DeleteClipsDialogComponent, { data }).afterClosed(),
       );
-      if (!choice) return;
+      if (!choice) return false;
       removeFiles = choice === 'files';
     }
-    this.timeline.selectClip(null);
     this.montages.removeClips(ids);
-    if (!removeFiles) return;
+    if (!removeFiles) return true;
     for (const path of orphans) {
       try {
         await this.files.remove(path);
@@ -209,6 +214,29 @@ export class EditService {
         this.documents.notify({ key: 'clip.deleteFileError', params: { name: baseName(path), message: String((err as { message?: string })?.message ?? err) } });
       }
     }
+    return true;
+  }
+
+  /** Makes a take the one that plays in its passage (the others go silent) and selects it. */
+  chooseTake(clipId: string): void {
+    if (this.locked()) return;
+    this.montages.update((m) => chooseTake(m, clipId));
+    this.timeline.selectClip(clipId);
+  }
+
+  /** Deletes a take (asking about its file as `delete` does); the others of its passage stay. */
+  async deleteTake(clipId: string): Promise<void> {
+    if (!this.locked()) await this.deleteClips([clipId]);
+  }
+
+  /** Keeps only a take of its passage, deleting the others (and, if the user chooses so, their files): it becomes a plain clip. */
+  async keepOnlyTake(clipId: string): Promise<void> {
+    if (this.locked()) return;
+    const track = this.montages.montage().tracks.find((t) => t.clips.some((c) => c.id === clipId));
+    const clip = track?.clips.find((c) => c.id === clipId);
+    if (!track || !clip) return;
+    const others = takesOf(track, clip).filter((c) => c.id !== clipId);
+    if (await this.deleteClips(others.map((c) => c.id))) this.timeline.selectClip(clipId);
   }
 
   /** Paths of the audio files used only by `ids` among the clips of the montage. */
@@ -794,6 +822,26 @@ export class EditService {
     const range = this.timeline.range();
     const stops = [...this.markers(), ...this.loopMarkers()].map((m) => m.time).concat(range ? [range.start, range.end] : []);
     this.playback.seek(Math.max(0, ...stops.filter((t) => t < before)));
+  }
+
+  /**
+   * Forward: the playhead to the nearest marker on its right (the same stops as `previousMarker`), or to the end
+   * when there is none; along a sequence, to the start of the next section played.
+   */
+  nextMarker(): void {
+    const plan = this.routes.active();
+    if (plan) {
+      const now = (this.playback.routeTime() ?? 0) + 0.001;
+      const at = Math.min(plan.duration, ...plan.steps.map((s) => s.at).filter((t) => t > now));
+      return this.playback.seek(toMontageTime(plan, at), at);
+    }
+    const after = this.playback.position() + 0.001;
+    const range = this.timeline.range();
+    const stops = [...this.markers(), ...this.loopMarkers()].map((m) => m.time).concat(range ? [range.start, range.end] : []);
+    const later = stops.filter((t) => t > after);
+    // a marker also past the end of the clips (where a recording will go)
+    if (later.length) return this.playback.seek(Math.min(...later));
+    if (this.timeline.duration() > after) this.playback.seek(this.timeline.duration());
   }
 
   /** New marker at a timeline time, named in a dialog ("Marker n" proposed). */

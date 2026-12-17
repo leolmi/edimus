@@ -5,7 +5,7 @@ Tipi in `src/app/core/montage/montage.model.ts`, `envelope.ts`, `src/app/core/au
 ## Montage
 
 ```ts
-Montage { version: 10; title?: string; channels: 1 | 2; sources: AudioSource[]; tracks: Track[]; markers?: Marker[] }
+Montage { version: 11; title?: string; channels: 1 | 2; sources: AudioSource[]; tracks: Track[]; markers?: Marker[] }
 Marker { id: string; time: number; name: string }
 ```
 
@@ -92,6 +92,7 @@ annotazioni. Campi, invarianti e testo in [structure.md](structure.md).
 | `pitch?` | semitoni | trasposizione indipendente dalla velocità; default 0 |
 | `varispeed?` | | `true`: la velocità cambia anche il pitch (nastro), `pitch` si somma; `false`: stretch Rubber Band |
 | `envelope?` | s sorgente | inviluppo di volume della clip (dissolvenze), ordinato per tempo; assente = guadagno unitario |
+| `take?` | | una delle riprese di un passaggio: `{ group, n, active? }` (vedi *Take*); assente = clip normale |
 
 Conversioni (usare sempre queste):
 
@@ -101,6 +102,26 @@ Conversioni (usare sempre queste):
 
 `isProcessed(clip)` (rate ≠ 1 o pitch ≠ 0) indica che la clip suona un render (vedi
 [architecture.md](architecture.md)).
+
+### Take
+
+Le registrazioni ripetute dello stesso passaggio su una traccia (`core/montage/takes.ts`). Sono clip audio
+sovrapposte con lo stesso `take.group`; `take.n` è il numero della take (da 1, mai cambiato: è quello che si ricorda
+chi ascolta, "prendi la take 3"); suona solo quella con `active` (`isHeard`, `heardClips`: mix, export, durata
+udibile, dissolvenze), le altre restano mute.
+
+- Una registrazione nuova (`addTake`, da `MontageService.addRecording`) entra nel gruppo della clip audio che copre di
+  più, se la sovrapposizione è almeno metà della più corta delle due: diventa la take successiva e quella attiva (una
+  clip normale diventa la take 1). Altrimenti è una clip normale.
+- `normalizeTakes`, applicata a ogni stato del montaggio (`MontageService.apply` e apertura), tiene le take coerenti
+  dopo qualunque modifica: le take di un gruppo che non si sovrappongono più (taglio, intervallo eliminato, take
+  spostata via) diventano gruppi diversi, uno per ogni insieme sovrapposto; un gruppo con una sola clip la rende
+  normale; senza take attiva (o con più di una) suona quella col numero più alto. Una clip di durata non ancora nota
+  (sorgente non decodificata) resta nel suo gruppo.
+- Spostamento e taglio (`moveClips`, `splitAt`) prendono con una clip tutte le take del suo gruppo (`withTakes`): il
+  taglio divide il passaggio in due gruppi, e in ognuno si sceglie una take diversa (comping). `chooseTake` sceglie la
+  take attiva. Incollando, le take copiate insieme formano un gruppo nuovo; una take copiata da sola diventa una clip
+  normale.
 
 ## Inviluppo di volume
 
@@ -231,3 +252,4 @@ Migrazioni:
 - **7 → 8**: aggiunge solo il pianoforte e il suo pedale (`MidiClip.pedal`), nulla da convertire (stesso motivo dell'incremento).
 - **8 → 9**: aggiunge solo la tromba (tipo di strumento `trumpet`), nulla da convertire (stesso motivo dell'incremento).
 - **9 → 10**: aggiunge solo le sequenze (tracce `route`), nulla da convertire (stesso motivo dell'incremento).
+- **10 → 11**: aggiunge solo le take (`Clip.take`), nulla da convertire: le versioni precedenti le suonerebbero tutte.

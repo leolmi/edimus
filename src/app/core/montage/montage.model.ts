@@ -9,9 +9,10 @@ export const BUNDLE_EXTENSION = 'edimuspack';
 /**
  * 2: volume envelopes on the clips (in source time) and a single volume per track; 3: effects per track; 4: markers,
  * track pan and locked clips; 5: audio input of a track; 6: MIDI tracks (instrument) and MIDI clips;
- * 7: structure track (chart clips); 8: piano, with its pedal; 9: trumpet; 10: sequences (route tracks), tracks in any order.
+ * 7: structure track (chart clips); 8: piano, with its pedal; 9: trumpet; 10: sequences (route tracks), tracks in any order;
+ * 11: takes (several recordings of a passage on a track, one heard).
  */
-export const MONTAGE_VERSION = 10;
+export const MONTAGE_VERSION = 11;
 
 export const AUDIO_EXTENSIONS = ['wav', 'mp3', 'flac', 'ogg', 'oga', 'opus', 'm4a', 'aac', 'aif', 'aiff', 'wma'];
 
@@ -60,6 +61,21 @@ export interface Clip {
    * track effects stay editable); an edit that would move, cut or remove it is refused.
    */
   locked?: boolean;
+  /** One of the takes of the same passage, recorded again on the track (see takes.ts); none = a plain clip. */
+  take?: ClipTake;
+}
+
+/**
+ * Place of an audio clip among the takes of a passage: the takes of a group overlap on their track and only the
+ * active one plays; the others stay silent, drawn small under it.
+ */
+export interface ClipTake {
+  /** Id shared by the takes of the passage (on one track). */
+  group: string;
+  /** Number of the take in its group, from 1, never changed: the one people remember ("take 3"). */
+  n: number;
+  /** The take that plays: exactly one per group. */
+  active?: boolean;
 }
 
 /**
@@ -188,6 +204,12 @@ export const clipKind = (clip: TrackClip): TrackKind => (isAudioClip(clip) ? 'au
 
 /** Audio clips of a track (none on a MIDI track nor on the structure track). */
 export const audioClips = (track: Track): Clip[] => track.clips.filter(isAudioClip);
+
+/** False for a take that is not the active one of its group: it stays silent. */
+export const isHeard = (clip: Clip) => !clip.take || !!clip.take.active;
+
+/** Audio clips of a track that play: the silent takes left out. */
+export const heardClips = (track: Track): Clip[] => audioClips(track).filter(isHeard);
 
 /** Denominator of the meter of a MIDI clip (or of a section). */
 export const beatUnit = (clip: { beatUnit?: 4 | 8 }): 4 | 8 => clip.beatUnit ?? 4;

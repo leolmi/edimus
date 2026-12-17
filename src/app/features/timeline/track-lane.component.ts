@@ -17,6 +17,7 @@ import {
   isCompound,
   isMidiClip,
   isMidiTrack,
+  isHeard,
   isProcessed,
   midiClipLength,
   toSource,
@@ -43,9 +44,13 @@ import { envelopeAnchors } from '../../core/timeline/edge-snap';
 import { TimelineService } from '../../core/timeline/timeline.service';
 import { observeSize, prepareCanvas } from './canvas';
 import { TranslatePipe } from '../../core/i18n/translate.pipe';
+import { takeRows } from '../../core/montage/takes';
 
 /** Distance (px) from a clip edge within which the pointer grabs the edge to trim it. */
 const EDGE_GRAB = 6;
+
+/** Height (px) of a row of the silent takes, under the track. */
+export const TAKE_ROW = 18;
 
 export interface ClipHit {
   clip: TrackClip;
@@ -109,7 +114,13 @@ const BAR_NUMBER_Y = 24;
     <canvas #canvas></canvas>
     @for (name of names(); track name.id) {
       <!-- as wide as the clip: the name sticks to the left edge of the view while the clip runs past it, and stays inside the clip -->
-      <div class="clip-name" [class.section]="name.section" [style.left.px]="name.left" [style.width.px]="name.width">
+      <div
+        class="clip-name"
+        [class.section]="name.section"
+        [style.left.px]="name.left"
+        [style.width.px]="name.width"
+        [style.bottom.px]="name.section ? null : takeRoom() + 3"
+      >
         <span [matTooltip]="name.summary" matTooltipShowDelay="400">{{ name.text }}</span>
       </div>
     }
@@ -250,13 +261,16 @@ export class TrackLaneComponent {
         });
         return [{ id: clip.id, left, width: right - left, text, summary: `${text} · ${label}`, section: true }];
       }
-      if (!this.library.ready(clip.sourceId)) return [];
+      // the silent takes have their number in their own row
+      if (!this.library.ready(clip.sourceId) || !isHeard(clip)) return [];
       const span = this.clipSpan(clip);
       if (span.x1 <= 0 || span.x0 >= width) return [];
       const left = Math.max(span.x0, -NAME_ROOM);
       const right = Math.min(span.x1, width + NAME_ROOM);
       const path = sources.find((s) => s.id === clip.sourceId)?.path ?? '';
-      return [{ id: clip.id, left, width: right - left, text: fileName(path), summary: this.summaries.summary(clip.sourceId) ?? '' }];
+      // the number of the take first: the one people remember
+      const text = clip.take ? `${this.i18n.t('take.label', { n: clip.take.n })} · ${fileName(path)}` : fileName(path);
+      return [{ id: clip.id, left, width: right - left, text, summary: this.summaries.summary(clip.sourceId) ?? '' }];
     });
   });
 
@@ -264,7 +278,7 @@ export class TrackLaneComponent {
   protected readonly locks = computed(() => {
     const width = this.size().width;
     const hovered = this.hovered();
-    return this.track().clips.flatMap((clip) => {
+    return this.stacked().flatMap((clip) => {
       if (!clip.locked && clip.id !== hovered) return [];
       const span = this.clipSpan(clip);
       const x0 = Math.max(span.x0, 0);
@@ -275,10 +289,35 @@ export class TrackLaneComponent {
     });
   });
 
-  /** Clips in drawing order: the selected ones last, on top of the others (so their edges stay reachable). */
+  /** Rows of the silent takes under the track (see `takeRows`). */
+  protected readonly takes = computed(() => takeRows(this.track()));
+  /** Height (px) of the rows of the silent takes, at the bottom of the lane. */
+  protected readonly takeRoom = computed(() => this.takes().rows * TAKE_ROW);
+  /** Height (px) of the clips that play, above the rows of the silent takes. */
+  private mainHeight(): number {
+    return this.size().height - this.takeRoom();
+  }
+
+  /** Silent take under (x, y), in the rows at the bottom of the lane. */
+  takeAt(x: number, y: number): Clip | undefined {
+    const main = this.mainHeight();
+    if (y < main) return undefined;
+    const row = Math.floor((y - main) / TAKE_ROW) + 1;
+    const { row: rows } = this.takes();
+    return this.track().clips.find((c): c is Clip => {
+      if (!isAudioClip(c) || rows.get(c.id) !== row) return false;
+      const span = this.clipSpan(c);
+      return x >= span.x0 && x <= span.x1;
+    });
+  }
+
+  /**
+   * Clips in drawing order: the selected ones last, on top of the others (so their edges stay reachable). The
+   * silent takes are not among them: they have their own rows.
+   */
   private stacked(): TrackClip[] {
     const selected = this.timeline.selectedClips();
-    const clips = this.track().clips;
+    const clips = this.track().clips.filter((c) => !isAudioClip(c) || isHeard(c));
     return [...clips.filter((c) => !selected.has(c.id)), ...clips.filter((c) => selected.has(c.id))];
   }
 
@@ -437,13 +476,13 @@ export class TrackLaneComponent {
 
   /** Gain at the vertical coordinate y of the lane. */
   yToGain(y: number): number {
-    const height = this.size().height - 2 * ENVELOPE_MARGIN;
+    const height = this.mainHeight() - 2 * ENVELOPE_MARGIN;
     return Math.min(MAX_GAIN, Math.max(0, (1 - (y - ENVELOPE_MARGIN) / height) * MAX_GAIN));
   }
 
   /** Vertical coordinate of a gain in the lane. */
   gainToY(gain: number): number {
-    const height = this.size().height - 2 * ENVELOPE_MARGIN;
+    const height = this.mainHeight() - 2 * ENVELOPE_MARGIN;
     return ENVELOPE_MARGIN + (1 - gain / MAX_GAIN) * height;
   }
 
@@ -451,6 +490,11 @@ export class TrackLaneComponent {
     if (event.buttons) return;
     const rect = (event.currentTarget as HTMLElement).getBoundingClientRect();
     const x = event.clientX - rect.left;
+    // a silent take is chosen with a click
+    if (event.clientY - rect.top >= this.mainHeight()) {
+      this.hovered.set(null);
+      return this.cursor.set(!this.montages.locked() && this.takeAt(x, event.clientY - rect.top) ? 'pointer' : null);
+    }
     this.hovered.set(this.clipAt(x)?.clip.id ?? null);
     // a drag inside the selected range moves it
     const range = this.timeline.range();
@@ -482,9 +526,11 @@ export class TrackLaneComponent {
   }
 
   private draw(): void {
-    const size = this.size();
+    const full = this.size();
     const colors = this.theme.colors();
-    const ctx = prepareCanvas(this.canvas().nativeElement, size);
+    const ctx = prepareCanvas(this.canvas().nativeElement, full);
+    // the clips that play above, the silent takes in their rows below
+    const size = { width: full.width, height: this.mainHeight() };
     const selection = this.timeline.selectedClips();
     ctx.globalAlpha = this.silent() ? 0.35 : 1;
     for (const clip of this.stacked()) {
@@ -562,13 +608,77 @@ export class TrackLaneComponent {
         });
       }
     }
+    this.drawTakes(ctx, colors, size);
     ctx.globalAlpha = 1;
     // a section shows its bars already
-    if (this.timeline.beatGrid()) for (const clip of this.track().clips) if (!isChartClip(clip)) this.drawBeats(ctx, colors, clip, size.width, size.height);
+    if (this.timeline.beatGrid()) for (const clip of this.stacked()) if (!isChartClip(clip)) this.drawBeats(ctx, colors, clip, size.width, size.height);
     this.drawRecording(ctx, colors, size);
     this.drawEnvelopeGuides(ctx, colors, size.width, size.height);
     this.drawMarks(ctx, colors, size.width, size.height);
     this.drawEnvelope(ctx, colors, size.width);
+  }
+
+  /**
+   * Silent takes, in their rows under the clips that play (`size`: the area of these): grey and low, with their
+   * waveform and their number, kept in view.
+   */
+  private drawTakes(ctx: CanvasRenderingContext2D, colors: CanvasColors, size: { width: number; height: number }): void {
+    const { row } = this.takes();
+    if (!row.size) return;
+    const alpha = ctx.globalAlpha;
+    for (const clip of this.track().clips) {
+      const index = row.get(clip.id);
+      if (!index || !isAudioClip(clip)) continue;
+      const length = this.timeline.clipLength(clip);
+      const x0 = this.timeline.timeToX(clip.start);
+      const x1 = this.timeline.timeToX(clip.start + length);
+      if (x1 < 0 || x0 > size.width) continue;
+      const left = Math.max(0, Math.floor(x0));
+      const right = Math.min(size.width, Math.ceil(x1));
+      const top = size.height + (index - 1) * TAKE_ROW + 1;
+      const height = TAKE_ROW - 2;
+      ctx.fillStyle = colors.grid;
+      ctx.globalAlpha = alpha * 0.5;
+      ctx.fillRect(left, top, right - left, height);
+      ctx.globalAlpha = alpha;
+      ctx.strokeStyle = colors.axis;
+      ctx.strokeRect(Math.round(x0) + 0.5, top + 0.5, Math.round(x1 - x0) - 1, height - 1);
+      const source = this.library.ready(clip.sourceId);
+      const audio = source && (isProcessed(clip) ? this.processed.ready(clip) : source);
+      if (audio) {
+        const bufferOffset = isProcessed(clip) ? clip.offset / clipRate(clip) : clip.offset;
+        const { buffer, peaks } = audio;
+        ctx.globalAlpha = alpha * 0.6;
+        this.drawChannel(ctx, { ...colors, waveform: colors.axis, grid: 'transparent' }, buffer.getChannelData(0), peaks[0], {
+          left,
+          right,
+          top: top + 1,
+          height: height - 2,
+          sampleAtZero: (bufferOffset + (this.timeline.scroll() - clip.start)) * buffer.sampleRate,
+          samplesPerPx: buffer.sampleRate / this.timeline.pxPerSec(),
+          offsetSample: bufferOffset * buffer.sampleRate,
+          endSample: (bufferOffset + length) * buffer.sampleRate,
+          gainAtX: (x) => clipGainAt(clip, this.timeline.xToTime(x)),
+        });
+        ctx.globalAlpha = alpha;
+      }
+      // the number, at the left of the view while the take runs past it
+      const label = this.i18n.t('take.label', { n: clip.take?.n ?? 1 });
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(left, top, right - left, height);
+      ctx.clip();
+      ctx.font = colors.font;
+      ctx.textBaseline = 'middle';
+      const lx = Math.max(left, x0) + 6;
+      ctx.fillStyle = colors.surface;
+      ctx.globalAlpha = alpha * 0.7;
+      ctx.fillRect(lx - 3, top + 1, ctx.measureText(label).width + 6, height - 2);
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = colors.text;
+      ctx.fillText(label, lx, top + height / 2 + 1);
+      ctx.restore();
+    }
   }
 
   /**
@@ -759,7 +869,8 @@ export class TrackLaneComponent {
     ctx.fillStyle = color;
     ctx.font = colors.font;
     ctx.textBaseline = 'middle';
-    ctx.fillText(`${failed ? '⚠' : '…'} ${fileName(path)}`, Math.max(0, x0) + 8, size.height / 2);
+    const take = clip.take ? `${this.i18n.t('take.label', { n: clip.take.n })} · ` : '';
+    ctx.fillText(`${failed ? '⚠' : '…'} ${take}${fileName(path)}`, Math.max(0, x0) + 8, size.height / 2);
     ctx.restore();
   }
 

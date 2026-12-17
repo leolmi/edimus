@@ -26,6 +26,10 @@ interface Settings {
   audioInput: AudioDevice | null;
   /** Measured round-trip latency (s) of the recording, by input and output (see `latencyKey`). */
   recordingLatency: Record<string, number>;
+  /** While recording, the input is heard through the track (its effects, volume and pan): off with a card that monitors it itself. */
+  monitorInput: boolean;
+  /** A bar of metronome before the recording starts, in the tempo at the playhead. */
+  countIn: boolean;
   snapStep: SnapStep;
   soloMode: SoloMode;
   /** Height of the tracks of the timeline (px), the same for all. */
@@ -56,6 +60,8 @@ const DEFAULTS: Settings = {
   audioOutput: null,
   audioInput: null,
   recordingLatency: {},
+  monitorInput: true,
+  countIn: true,
   snapStep: 'beat',
   soloMode: 'exclusive',
   trackHeight: MIN_TRACK_HEIGHT,
@@ -83,6 +89,8 @@ export class SettingsService {
   readonly audioOutput = signal<AudioDevice | null>(DEFAULTS.audioOutput);
   readonly audioInput = signal<AudioDevice | null>(DEFAULTS.audioInput);
   readonly recordingLatency = signal<Record<string, number>>(DEFAULTS.recordingLatency);
+  readonly monitorInput = signal(DEFAULTS.monitorInput);
+  readonly countIn = signal(DEFAULTS.countIn);
   readonly snapStep = signal<SnapStep>(DEFAULTS.snapStep);
   readonly soloMode = signal<SoloMode>(DEFAULTS.soloMode);
   readonly trackHeight = signal(DEFAULTS.trackHeight);
@@ -114,6 +122,8 @@ export class SettingsService {
       if (saved.audioOutput?.id) this.audioOutput.set(saved.audioOutput);
       if (saved.audioInput?.id) this.audioInput.set(saved.audioInput);
       if (saved.recordingLatency && typeof saved.recordingLatency === 'object') this.recordingLatency.set(saved.recordingLatency);
+      if (typeof saved.monitorInput === 'boolean') this.monitorInput.set(saved.monitorInput);
+      if (typeof saved.countIn === 'boolean') this.countIn.set(saved.countIn);
       if (saved.snapStep === 'bar' || saved.snapStep === 'beat' || saved.snapStep === 'half') this.snapStep.set(saved.snapStep);
       if (saved.soloMode === 'exclusive' || saved.soloMode === 'additive') this.soloMode.set(saved.soloMode);
       if (typeof saved.trackHeight === 'number') this.setTrackHeight(saved.trackHeight, false);
@@ -143,6 +153,16 @@ export class SettingsService {
     this.volume.set(Math.min(10 ** (MAX_VOLUME_DB / 20), Math.max(0, volume)));
     this.muted.set(false);
     if (persist) void this.save();
+  }
+
+  toggleMonitorInput(): void {
+    this.monitorInput.update((on) => !on);
+    void this.save();
+  }
+
+  toggleCountIn(): void {
+    this.countIn.update((on) => !on);
+    void this.save();
   }
 
   toggleMuted(): void {
@@ -242,6 +262,8 @@ export class SettingsService {
       audioOutput: this.audioOutput(),
       audioInput: this.audioInput(),
       recordingLatency: this.recordingLatency(),
+      monitorInput: this.monitorInput(),
+      countIn: this.countIn(),
       snapStep: this.snapStep(),
       soloMode: this.soloMode(),
       trackHeight: this.trackHeight(),

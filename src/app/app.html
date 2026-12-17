@@ -279,6 +279,9 @@
       <button mat-icon-button class="square" [class.play]="!playback.playing()" [class.pause]="playback.playing()" [disabled]="recorder.busy()" (click)="playback.toggle()" [matTooltip]="(playback.playing() ? 'transport.pause' : 'transport.play') | t">
         <mat-icon>{{ playback.playing() ? 'pause' : 'play_arrow' }}</mat-icon>
       </button>
+      <button mat-icon-button [disabled]="recorder.busy()" (click)="edits.nextMarker()" [matTooltip]="'transport.nextMarker' | t">
+        <mat-icon>skip_next</mat-icon>
+      </button>
       <!-- lengths in small, the playhead in large: it is what is read while playing -->
       <div class="lengths">
         @if (routeStatus(); as route) {

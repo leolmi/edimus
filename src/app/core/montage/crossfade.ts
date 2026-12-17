@@ -1,5 +1,5 @@
 import { curveThroughMidpoint, withFade } from './envelope';
-import { Clip, Montage, audioClips, isAudioClip, toSource } from './montage.model';
+import { Clip, Montage, heardClips, isAudioClip, toSource } from './montage.model';
 
 type ClipLength = (clip: Clip) => number;
 
@@ -27,7 +27,8 @@ const OUT_CURVE = curveThroughMidpoint(1 - Math.SQRT1_2);
  * with the widest span wins.
  */
 export function findCrossfade(montage: Montage, from: number, to: number, length: ClipLength, clipIds?: ReadonlySet<string>): Crossfade | null {
-  const clips = montage.tracks.flatMap(audioClips).filter((c) => !clipIds || clipIds.has(c.id));
+  // the silent takes never fade
+  const clips = montage.tracks.flatMap(heardClips).filter((c) => !clipIds || clipIds.has(c.id));
   let best: Crossfade | null = null;
   for (const outClip of clips) {
     const outEnd = outClip.start + length(outClip);

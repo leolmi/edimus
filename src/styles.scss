@@ -24,6 +24,9 @@ html {
   --app-on-success-container: light-dark(#{map.get(mat.$green-palette, 10)}, #{map.get(mat.$green-palette, 90)});
   // green of the level meters, below the orange (tertiary) and red (error) zones
   --app-success: light-dark(#{map.get(mat.$green-palette, 50)}, #{map.get(mat.$green-palette, 70)});
+  // violet of the markers: apart from the red playhead and the orange (tertiary) envelopes
+  --app-marker: light-dark(#{map.get(mat.$violet-palette, 50)}, #{map.get(mat.$violet-palette, 80)});
+  --app-on-marker: light-dark(#{map.get(mat.$violet-palette, 100)}, #{map.get(mat.$violet-palette, 10)});
 
   &.theme-light {
     color-scheme: light;

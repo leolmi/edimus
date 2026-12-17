@@ -1,14 +1,17 @@
 import { Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
 import { DocumentService } from '../document.service';
 import { I18nService } from '../i18n/i18n.service';
-import { dirName } from '../montage/montage.model';
+import { Track, dirName } from '../montage/montage.model';
 import { MontageService } from '../montage/montage.service';
 import { AudioEnginePort } from '../platform/audio-engine.port';
 import { FileSystemPort } from '../platform/file-system.port';
 import { PlatformInfo } from '../platform/platform-info';
 import { SettingsService } from '../settings.service';
 import { TimelineService } from '../timeline/timeline.service';
-import { CapturedAudio, InputCapture, openInput } from './input-capture';
+import { CapturedAudio, InputCapture, openInput, streamChannels } from './input-capture';
+import { metronomeClick, plainCountIn } from './metronome';
+import { TempoService } from './tempo.service';
+import { countInBeats } from '../timeline/beat-snap';
 import { CLICK_COUNT, CLICK_INTERVAL, clickBuffer, measureLatency } from './latency';
 import { MixService } from './mix.service';
 import { ResolvedInput, TrackInputService } from './track-input';
@@ -45,7 +48,8 @@ const errorMessage = (err: unknown) => String((err as { message?: string })?.mes
  * Records the audio input on a track armed for recording, from the playhead, while the montage plays. The
  * montage is heard as a single buffer rendered beforehand (the backing, same mix as the export): steady playback
  * and a constant delay, so that the take can be lined up with it by removing the round-trip latency (measured by
- * `calibrate`). At the stop the user chooses where to save the take, which becomes a clip of the track.
+ * `calibrate`). At the stop the user chooses where to save the take, which becomes a clip of the track: recorded
+ * again over a passage, the next take of it (see takes.ts).
  */
 @Injectable({ providedIn: 'root' })
 export class RecordingService {
@@ -60,6 +64,7 @@ export class RecordingService {
   private readonly i18n = inject(I18nService);
   private readonly inputs = inject(TrackInputService);
   private readonly routes = inject(RouteService);
+  private readonly tempos = inject(TempoService);
   /** Recording is a feature of the desktop app only. */
   readonly available = inject(PlatformInfo).canRecord;
 
@@ -131,11 +136,17 @@ export class RecordingService {
       const from = this.playback.position();
       // the stops go back to where the take started (a second stop to the start of the montage)
       this.playback.setCue(from);
-      const backing = await this.backing(ctx, from);
+      const backing = await this.backing(ctx, from, trackId);
       const capture = await InputCapture.start(ctx, stream);
+      const track = this.montages.montage().tracks.find((t) => t.id === trackId);
+      // what is played is heard through the track, also during the count-in
+      if (track && this.settings.monitorInput()) this.monitor(ctx, stream, track, input.channels);
       await ctx.resume();
-      const when = ctx.currentTime + LEAD;
+      // a bar of metronome before the backing, in its tempo: the take starts after it
+      const count = this.settings.countIn() ? (this.countIn(from) ?? plainCountIn(from)) : [];
+      const when = ctx.currentTime + LEAD + (count.length ? from - count[0].time : 0);
       backing?.start(when);
+      this.metronome(ctx, count.map((beat) => ({ at: when + beat.time - from, downbeat: beat.downbeat })));
       const latency = this.settings.latencyOf(input.deviceId) ?? estimatedLatency(ctx, stream);
       this.take = { ctx, stream, capture, backing, trackId, from, when, latency, channels: input.channels };
       this.timeline.recordingClip.set({ trackId, start: from, end: from });
@@ -176,7 +187,8 @@ export class RecordingService {
         bitrate: 0,
         quality: 0,
       });
-      this.montages.addAudioToTrack(take.trackId, [path], take.from, [channels[0].length / take.ctx.sampleRate]);
+      // over a clip already there: its next take
+      this.montages.addRecording(take.trackId, path, take.from, channels[0].length / take.ctx.sampleRate);
       this.documents.notify({ key: 'record.done', params: { path } });
     } catch (err) {
       release(take);
@@ -266,11 +278,50 @@ export class RecordingService {
     return ctx;
   }
 
-  /** The montage from `from` to its end, rendered and ready to play at the listening volume. */
-  private async backing(ctx: AudioContext, from: number): Promise<AudioBufferSourceNode | undefined> {
+  /** The bar of beats leading into `from`, in the tempo of the montage there (null when it has none). */
+  private countIn(from: number) {
+    return countInBeats(this.montages.montage(), from, {
+      tempoOf: (sourceId) => this.tempos.sourceTempo(sourceId),
+      length: (clip) => this.timeline.clipLength(clip),
+    });
+  }
+
+  /** The input of a track (its channels, by default the first two) heard through it, at the listening volume. */
+  private monitor(ctx: AudioContext, stream: MediaStream, track: Track, channels?: number[]): void {
+    const source = ctx.createMediaStreamSource(stream);
+    const count = streamChannels(stream);
+    const picked = channels?.length ? channels : [0, 1].slice(0, Math.min(2, count));
+    const splitter = ctx.createChannelSplitter(count);
+    const merger = ctx.createChannelMerger(picked.length);
+    source.connect(splitter);
+    picked.forEach((c, i) => splitter.connect(merger, Math.min(c, count - 1), i));
+    this.mixer.monitor(ctx, merger, track, this.settings.muted() ? 0 : this.settings.volume());
+  }
+
+  /** Ticks of the metronome at the context times given, at the listening volume. */
+  private metronome(ctx: AudioContext, ticks: { at: number; downbeat: boolean }[]): void {
+    if (!ticks.length) return;
+    const volume = new GainNode(ctx, { gain: this.settings.muted() ? 0 : this.settings.volume() });
+    volume.connect(ctx.destination);
+    const strong = metronomeClick(ctx.sampleRate, true);
+    const weak = metronomeClick(ctx.sampleRate, false);
+    for (const tick of ticks) {
+      const node = new AudioBufferSourceNode(ctx, { buffer: tick.downbeat ? strong : weak });
+      node.connect(volume);
+      node.start(tick.at);
+    }
+  }
+
+  /**
+   * The montage from `from` to its end, rendered and ready to play at the listening volume. The track being recorded
+   * is left out: a new take is played without hearing the one before.
+   */
+  private async backing(ctx: AudioContext, from: number, trackId: string): Promise<AudioBufferSourceNode | undefined> {
     const duration = this.timeline.duration() + this.mixer.tail() - from;
     if (this.timeline.duration() <= 0 || duration <= 0) return undefined;
-    const buffer = await this.mixer.render(from, duration, this.montages.montage().channels, ctx.sampleRate);
+    const current = this.montages.montage();
+    const montage = { ...current, tracks: current.tracks.map((t) => (t.id === trackId ? { ...t, clips: [] } : t)) };
+    const buffer = await this.mixer.render(from, duration, montage.channels, ctx.sampleRate, undefined, montage);
     const volume = ctx.createGain();
     volume.gain.value = this.settings.muted() ? 0 : this.settings.volume();
     volume.connect(ctx.destination);

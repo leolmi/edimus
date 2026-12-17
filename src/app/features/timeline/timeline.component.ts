@@ -80,7 +80,8 @@ import { EffectChainComponent } from '../effects/effect-chain.component';
 import { RouteDialogService } from '../route/route-dialog.service';
 import { RouteLaneComponent, routeLaneHeight } from '../route/route-lane.component';
 import { RulerComponent } from './ruler.component';
-import { ClipHit, TrackLaneComponent } from './track-lane.component';
+import { ClipHit, TAKE_ROW, TrackLaneComponent } from './track-lane.component';
+import { takeRows, withTakes } from '../../core/montage/takes';
 
 /** Replaces the envelope of a clip (none when empty). */
 function withClipEnvelope(montage: Montage, clipId: string, points: EnvelopePoint[]): Montage {
@@ -184,12 +185,17 @@ export class TimelineComponent {
    */
   protected readonly menu = signal<
     | { kind: 'ruler'; time: number; marker: Marker | null }
+    /** A silent take, in its row under the track. */
+    | { kind: 'take'; clipId: string; n: number }
     /** While marking the 1s: a bar of the grid (number as in the map) and a 1 under the pointer. */
     | { kind: 'bar'; bar: number | null; meter: number | null; mark: number | null }
     | {
         kind: 'tracks';
-        /** On a clip: `locked` the clip itself, `stuck` some clip of the selection it is in (they do not move nor go). */
-        clip: { clipId: string; track: Track; count: number; atPlayhead: boolean; locked: boolean; stuck: boolean } | null;
+        /**
+         * On a clip: `locked` the clip itself, `stuck` some clip of the selection it is in (they do not move nor go);
+         * `take` its number when it is the take that plays of a passage.
+         */
+        clip: { clipId: string; track: Track; count: number; atPlayhead: boolean; locked: boolean; stuck: boolean; take: number | null } | null;
         /** On a track: where Paste here puts the copied clips. */
         at?: { time: number; trackId: string };
       }
@@ -199,6 +205,10 @@ export class TimelineComponent {
   protected readonly rulerMenu = computed(() => {
     const menu = this.menu();
     return menu?.kind === 'ruler' ? menu : null;
+  });
+  protected readonly takeMenu = computed(() => {
+    const menu = this.menu();
+    return menu?.kind === 'take' ? menu : null;
   });
   protected readonly barMenu = computed(() => {
     const menu = this.menu();
@@ -402,6 +412,9 @@ export class TimelineComponent {
     }
     // locked: the clips cannot be touched, the lanes only move the playhead and select ranges
     const locked = this.montages.locked();
+    // a click on a silent take makes it the one that plays
+    const take = !locked && event.button === 0 ? lane.takeAt(this.xAt(event), event.clientY - target.getBoundingClientRect().top) : undefined;
+    if (take) return this.edits.chooseTake(take.id);
     if (this.timeline.envelopeMode() && !locked) return this.onEnvelopeDown(event, lane, target);
     // Shift on a bar line of the grid: drag to pin the bar there, right click to unpin it
     const barLine = event.shiftKey && !locked ? lane.barLineAt(this.xAt(event)) : undefined;
@@ -447,13 +460,13 @@ export class TimelineComponent {
       this.gesture = { kind: 'range', anchor: time, anchorX: event.clientX };
       return;
     }
-    // grabbing a selected clip moves the whole selection
+    // grabbing a selected clip moves the whole selection, with the other takes of their passages
     target.style.cursor = 'grabbing';
     this.gesture = {
       kind: 'move',
       from,
       clipId: hit.clip.id,
-      group: selected,
+      group: withTakes(from, selected),
       trackIndex,
       clipStart: hit.clip.start,
       pointerTime: this.timeAt(event),
@@ -644,6 +657,8 @@ export class TimelineComponent {
     const x = event.clientX - this.lanes().nativeElement.getBoundingClientRect().left;
     if (this.timeline.beatMarking()) return this.onMarkingContextMenu(event, lane, x);
     const y = event.clientY - (event.currentTarget as HTMLElement).getBoundingClientRect().top;
+    const take = lane.takeAt(x, y);
+    if (take) return this.openMenu(event, { kind: 'take', clipId: take.id, n: take.take?.n ?? 1 });
     if (this.timeline.envelopeMode() && lane.pointAt(x, y)) return;
     if (event.shiftKey && lane.barLineAt(x)) return;
     const hit = lane.clipAt(x);
@@ -660,6 +675,7 @@ export class TimelineComponent {
         atPlayhead: position > hit.clip.start && position < hit.clip.start + this.length(hit.clip),
         locked: !!hit.clip.locked,
         stuck: this.montages.montage().tracks.some((t) => t.clips.some((c) => c.locked && this.timeline.selectedClips().has(c.id))),
+        take: isAudioClip(hit.clip) ? (hit.clip.take?.n ?? null) : null,
       },
       at,
     });
@@ -723,6 +739,12 @@ export class TimelineComponent {
   protected onTrackDropped(event: CdkDragDrop<unknown>): void {
     const track = this.montages.montage().tracks[event.previousIndex];
     if (track) this.montages.update((m) => moveTrack(m, track.id, event.currentIndex));
+  }
+
+  /** Height of a track with silent takes: its rows under the clips (null: the height of all the tracks). */
+  protected takesHeight(track: Track): number | null {
+    const rows = takeRows(track).rows;
+    return rows ? this.settings.trackHeight() + rows * TAKE_ROW : null;
   }
 
   protected routeHeight(track: Track): number {

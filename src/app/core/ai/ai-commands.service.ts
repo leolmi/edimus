@@ -70,6 +70,7 @@ import { addChartClips, chartBarTime, chartBeatTime, chartClips, chartOverlaps, 
 import { type ChartIssue, formatChart, isKnownChord, parseChart, withChartText } from '../montage/chart-text';
 import { ChartService } from '../chart.service';
 import { I18nService } from '../i18n/i18n.service';
+import { chooseTake, takesOf } from '../montage/takes';
 import { MontageService } from '../montage/montage.service';
 import { EditService } from '../edit.service';
 import { SourceFilesService } from '../montage/source-files.service';
@@ -126,6 +127,7 @@ const LOCKED_COMMANDS = new Set([
   'set_route',
   'unroll_route',
   'move_track',
+  'choose_take',
 ]);
 
 /** set_track changing only mute and solo: how the montage is heard, allowed while locked. */
@@ -893,6 +895,14 @@ export class AiCommandsService {
       return this.clipState(clip.id);
     },
 
+    // --- takes
+    choose_take: async (p) => {
+      const { clip, track } = this.clip(String(p['clipId']));
+      if (!clip.take) throw new Error('Not a take: the clip is not one of several recordings of a passage');
+      this.montages.update((m) => chooseTake(m, clip.id));
+      return { takes: takesOf(this.track(track.id), clip).map((c) => this.clipState(c.id)) };
+    },
+
     // --- markers (they only help finding passages: allowed also on a locked montage)
     set_markers: async (p) => {
       const given = (p['markers'] as { name?: unknown; time?: unknown }[] | undefined) ?? [];
@@ -1112,6 +1122,8 @@ export class AiCommandsService {
       mode: clip.varispeed ? 'varispeed' : 'stretch',
       // locked by the user: it keeps place, length and timing
       locked: !!clip.locked,
+      // one of the takes of a passage: its number, its group, and whether it is the one that plays
+      ...(clip.take ? { take: { n: clip.take.n, group: clip.take.group, active: !!clip.take.active } } : {}),
       bpm: tempo ? round(meanBpm(tempo) * clipRate(clip), 2) : null,
       status: render ? render.status : (source?.status ?? 'unknown'),
       // timeline seconds; points outside [start, end] are hidden by a trim but still shape the gain

@@ -43,7 +43,14 @@ stereo mix, which is rendered by \`export\`.
   - \`envelope\`: its volume points (fades);
   - \`locked\`: locked by the user (padlock on the clip): it keeps track, place, length and
     timing, and edits that would move, cut or remove it fail (envelope and effects still work);
-    \`lock_clip\` locks or unlocks it, but ask the user before unlocking a clip they locked.
+    \`lock_clip\` locks or unlocks it, but ask the user before unlocking a clip they locked;
+  - \`take\` (only on a take): \`{n, group, active}\`. Recording again over a passage of a track makes the
+    **takes** of it: overlapping clips of one group, numbered from 1 for good (people say "take 3" to pick one);
+    only the \`active\` one plays (mix, export, audible), the others are silent rows under it. \`choose_take\`
+    {clipId} makes a take the one that plays; \`delete_clip\` removes one (the highest left plays when the active one
+    goes); a group left with one clip becomes a plain clip. \`split\` cuts all the takes of a passage (each part then
+    has its own group, so a different take can play in each part: comping); \`move_clip\` moves one take only (to line
+    it up; moved away from the others it leaves the group).
 - **envelope** — volume points of a **clip**, in **dB** (0 dB = unchanged, -100 dB or less =
   silence, max +6 dB), given and returned in timeline seconds. It belongs to the clip: moving,
   splitting, trimming or changing the speed of the clip carries it along. Before the first point
