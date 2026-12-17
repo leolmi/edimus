@@ -265,7 +265,7 @@ const IT: HelpContent = {
             'Per costruire il percorso trascina il cerchio con il + in fondo alla linea sulla sezione che deve seguire (o fai clic e sceglila da un elenco); il clic destro su una fermata la ripete, ne aggiunge una dopo o la toglie. Oppure scrivilo: Scrivi il percorso… (la matita sulla traccia) accetta nomi o iniziali delle sezioni. Un nome ripetuto prende le sue sezioni nell’ordine: con due A, AA sono la prima e la seconda; A2 è direttamente la seconda.',
             'Per ascoltarla scegli la sequenza dal pulsante del modo di ascolto, in basso a destra (Normale, Ripeti l’intervallo selezionato, le sequenze). Da una parte all’altra si passa senza pause e senza tagliare piatti e riverberi. In basso si leggono il giro e il tempo dall’inizio del percorso; l’orologio grande resta il punto del montaggio. Quello che viene prima della prima sezione (il quattro) suona solo all’inizio.',
             'In Esporta audio si sceglie cosa esportare: il montaggio com’è o una sequenza.',
-            'Con una sequenza in ascolto non si registra: una ripresa ha un solo posto nel montaggio, mentre una sezione suona più volte. Per suonare sopra tutto il pezzo usa Srotola (il pulsante sotto il percorso, nell’intestazione della sequenza; prima di procedere una conferma spiega cosa succede): ogni giro diventa una copia delle sue clip e delle sue sezioni, in fila nel montaggio, e tutte le sequenze del montaggio vengono tolte. Si torna indietro con Ctrl+Z.',
+            'Con una sequenza in ascolto non si registra: una ripresa ha un solo posto nel montaggio, mentre una sezione suona più volte. Per suonare sopra tutto il pezzo usa Srotola (il pulsante sotto il percorso, nell’intestazione della sequenza; prima di procedere una conferma spiega cosa succede): ogni giro diventa una copia delle sue clip e delle sue sezioni, in fila nel montaggio, e tutte le sequenze del montaggio vengono tolte. Prima, il montaggio con le sequenze viene salvato in una copia accanto al suo file («nome (con sequenza)»; se non ha ancora un file, chiede dove).',
           ],
         },
         {
@@ -594,7 +594,7 @@ const IT: HelpContent = {
         'Nell’intestazione della sequenza premi Srotola e conferma: il pezzo diventa lineare nel montaggio, un giro dopo l’altro.',
         'Metti la traccia in registrazione con il pallino rosso e registra come al solito.',
       ],
-      note: 'Con una sequenza in ascolto la registrazione non parte. Ctrl+Z annulla lo srotolamento.',
+      note: 'Con una sequenza in ascolto la registrazione non parte. Prima di srotolare il montaggio con le sequenze viene salvato in una copia accanto al suo file («nome (con sequenza)»): per riavere le sequenze apri quella.',
     },
     {
       title: 'Registrare più take di un passaggio e scegliere la migliore',
@@ -969,7 +969,7 @@ const EN: HelpContent = {
             'To build the route drag the circle with the + at the end of the line onto the section that follows (or click it and choose the section from a list); a right click on a stop repeats it, adds one after it or removes it. Or write it: Write the route… (the pencil on the track) takes names or first letters of the sections. A repeated name takes its sections in order: with two A sections, AA are the first and the second one; A2 is the second one directly.',
             'To listen to it choose the sequence from the play mode button, at the bottom right (Normal, Repeat the selected range, the sequences). Parts follow each other without gaps and without cutting cymbals and reverbs. At the bottom you read the pass and the time from the beginning of the route; the large clock is still the point of the montage. What comes before the first section (the count-in) plays only at the beginning.',
             'In Export audio you choose what to export: the montage as it is or a sequence.',
-            'No recording while a sequence is followed: a take has one place in the montage, while a section plays more than once. To play over the whole piece use Unroll (the button under the route, in the header of the sequence; a confirmation tells what happens before going on): every pass becomes a copy of its clips and of its sections, in a row in the montage, and every sequence of the montage is removed. Ctrl+Z takes you back.',
+            'No recording while a sequence is followed: a take has one place in the montage, while a section plays more than once. To play over the whole piece use Unroll (the button under the route, in the header of the sequence; a confirmation tells what happens before going on): every pass becomes a copy of its clips and of its sections, in a row in the montage, and every sequence of the montage is removed. First, the montage with its sequences is saved in a copy beside its file (“name (with sequence)”; without a file yet, it asks where).',
           ],
         },
         {
@@ -1293,7 +1293,7 @@ const EN: HelpContent = {
         'In the header of the sequence press Unroll and confirm: the piece becomes a straight line in the montage, one pass after the other.',
         'Put the track in recording mode with the red dot and record as usual.',
       ],
-      note: 'While a sequence is followed the recording does not start. Ctrl+Z undoes the unrolling.',
+      note: 'While a sequence is followed the recording does not start. Before unrolling, the montage with its sequences is saved in a copy beside its file (“name (with sequence)”): open that one to get the sequences back.',
     },
     {
       title: 'Record several takes of a passage and choose the best',

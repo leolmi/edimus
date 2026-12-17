@@ -27,7 +27,7 @@ import { addMarker, removeMarker, renameMarker, sortedMarkers, withMarkers } fro
 import { formatDuration } from './format';
 import { EffectPreset, EffectType, EffectValue, addEffect, applyPreset, moveEffect, newEffect, removeEffect, setEffectBypass, setEffectParams } from './effects/effects';
 import { INSTRUMENT_KITS } from './instruments/kit';
-import { Clip, Marker, Montage, TrackClip, TrackInput, audioClips, baseName, beatUnit, clipRate, isAudioClip, isChartClip, isMidiClip, toSource, toTimeline } from './montage/montage.model';
+import { Clip, Marker, Montage, TrackClip, TrackInput, audioClips, baseName, beatUnit, clipRate, fileName, isAudioClip, isChartClip, isMidiClip, toSource, toTimeline } from './montage/montage.model';
 import { nextAnchorShift } from './timeline/edge-snap';
 import { flattenRoute, toMontageTime, toRouteTime } from './montage/route';
 import { RouteService } from './route.service';
@@ -392,8 +392,16 @@ export class EditService {
     if (this.locked() || !plan || !track) return;
     const others = this.routes.tracks().length - 1;
     const params = { passes: plan.rows, duration: formatDuration(plan.duration), n: others };
-    const message = this.i18n.t(others ? (others === 1 ? 'route.unrollConfirmOne' : 'route.unrollConfirmMany') : 'route.unrollConfirm', params);
-    if ((await this.asks.ask(this.i18n.t('route.unrollTitle', { name: track.name }), message, { yes: this.i18n.t('ask.unroll') })) === 'yes') this.unrollRoute(trackId);
+    const label = this.i18n.t('route.copyLabel');
+    const copy = await this.documents.copyPath(label);
+    const message =
+      this.i18n.t(others ? (others === 1 ? 'route.unrollConfirmOne' : 'route.unrollConfirmMany') : 'route.unrollConfirm', params) +
+      '\n\n' +
+      (copy ? this.i18n.t('route.unrollCopy', { name: fileName(copy) }) : this.i18n.t('route.unrollCopyAsk'));
+    if ((await this.asks.ask(this.i18n.t('route.unrollTitle', { name: track.name }), message, { yes: this.i18n.t('ask.unroll') })) !== 'yes') return;
+    // the montage with its sequences stays in a file of its own: after closing, Ctrl+Z could not bring them back
+    const saved = await this.documents.saveCopy(copy, label);
+    if (saved && this.unrollRoute(trackId)) this.documents.notify({ key: 'route.unrolledCopy', params: { name: fileName(saved) } });
   }
 
   /**

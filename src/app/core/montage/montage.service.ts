@@ -307,6 +307,13 @@ export class MontageService {
    * The montage with the length of the clips that run to the end of their source written
    * out: a montage opened without its files still knows where its clips end.
    */
+  /** Writes the montage as it is now to `path`, as a copy: the open montage stays on its file, with its changes still to save. */
+  async writeCopy(path: string): Promise<void> {
+    const { version, ...content } = this.withLengths(this.montage());
+    const title = this.title();
+    await writeMontage(this.files, path, { version, ...(title ? { title } : {}), ...content });
+  }
+
   private withLengths(montage: Montage): Montage {
     const length = (sourceId: string) => this.library.ready(sourceId)?.buffer.duration;
     return {

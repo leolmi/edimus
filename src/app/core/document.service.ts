@@ -32,6 +32,7 @@ import { SourceFilesService } from './montage/source-files.service';
 import { AudioEnginePort } from './platform/audio-engine.port';
 import { DevToolsPort } from './platform/dev-tools.port';
 import { FileSystemPort } from './platform/file-system.port';
+import { PlatformInfo } from './platform/platform-info';
 import { ShellPort } from './platform/shell.port';
 import { SettingsService } from './settings.service';
 
@@ -48,6 +49,7 @@ const errorMessage = (err: unknown) => String((err as { message?: string })?.mes
 @Injectable({ providedIn: 'root' })
 export class DocumentService {
   private readonly montages = inject(MontageService);
+  private readonly platform = inject(PlatformInfo);
   private readonly i18n = inject(I18nService);
   private readonly routes = inject(RouteService);
   private readonly dialogs = inject(MatDialog);
@@ -282,6 +284,44 @@ export class DocumentService {
       defaultPath,
     );
     return path ? this.write(path) : false;
+  }
+
+  /**
+   * Where a copy of the montage as it is now goes before a change that cannot be taken back once the montage is closed
+   * (e.g. unrolling a sequence): beside its file, named after it with `label` (numbered when taken). Undefined when it
+   * must be asked (no file yet, or a platform that cannot write beside it).
+   */
+  async copyPath(label: string): Promise<string | undefined> {
+    const path = this.montages.path();
+    if (!path || !this.platform.filesBesideSources) return undefined;
+    const name = `${dirName(path)}/${baseName(path)}`;
+    const extension = fileExtension(path);
+    for (let n = 1; ; n++) {
+      const copy = `${name} (${label}${n > 1 ? ` ${n}` : ''}).${extension}`;
+      if (!(await this.files.exists(copy))) return copy;
+    }
+  }
+
+  /** Saves the copy (see `copyPath`), asking where when `path` is undefined; the path written, undefined when cancelled or failed. */
+  async saveCopy(path: string | undefined, label: string): Promise<string | undefined> {
+    if (!path) {
+      const near = this.montages.path() ?? this.montages.montage().sources[0]?.path;
+      const file = `${this.montages.fileName() ?? this.proposedName()} (${label}).${MONTAGE_EXTENSION}`;
+      path = await this.files.showSaveDialog(
+        this.i18n.t('dialog.save.title'),
+        [{ name: this.i18n.t('filter.montage'), extensions: [MONTAGE_EXTENSION] }],
+        near ? `${dirName(near)}/${file}` : file,
+      );
+      if (!path) return undefined;
+      if (!isMontageFile(path)) path = `${path}.${MONTAGE_EXTENSION}`;
+    }
+    try {
+      await this.montages.writeCopy(path);
+      return path;
+    } catch (err) {
+      this.message.set({ key: 'save.error', params: { message: errorMessage(err) } });
+      return undefined;
+    }
   }
 
   /** Mixdown: asks format and quality, then where to save the file. */

@@ -138,7 +138,9 @@ ricominciano il giro.
   registrazione né avviando la ripresa), perché una ripresa ha un solo posto nel montaggio mentre una sezione suona più
   volte. Per suonare sopra tutto il pezzo la si **srotola** prima.
 - **Srotola** (pulsante con etichetta sotto il percorso, nell'intestazione; `EditService.confirmUnrollRoute` chiede conferma
-  spiegando cosa succede, poi `unrollRoute`, un passo di annulla; l'MCP non chiede): `flattenRoute` fa davvero
+  spiegando cosa succede, salva il montaggio com'è, con le sequenze, in una copia accanto al suo file
+  (`DocumentService.copyPath`/`saveCopy`: «nome (con sequenza).edimus», numerata se c'è già; senza file, o nel
+  browser, chiede dove; annullando non srotola), poi `unrollRoute`, un passo di annulla; l'MCP non chiede né salva copie): `flattenRoute` fa davvero
   del percorso il montaggio, come `unroll` ma salvato: ogni giro è una copia delle clip e delle sezioni (la prima tiene
   l'id), in fila; le clip audio tagliate ai salti con la stessa dissolvenza, le clip MIDI e le sezioni alla battuta più
   vicina; quello che il percorso non suona sparisce, i marker vanno al primo giro che li attraversa (gli altri
