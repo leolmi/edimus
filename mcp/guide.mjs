@@ -125,7 +125,9 @@ stereo mix, which is rendered by \`export\`.
    bars), \`overwrite\` (the bars are cleared first), \`merge\` (only adds). The clip grows to hold it.
 4. \`get_pattern\` reads it back (format events for exact velocities), \`play\` {from, to} lets the
    user hear the passage; adjust from what they say. \`show_note_editor\` {clipId} opens the clip in the
-   note editor under the tracks: the user sees the hits on a grid and can change them by hand.
+   note editor under the tracks: the user sees the hits on a grid and can change them by hand. While
+   the editor is open the play mode is loop over that clip (or the selected range); closing it brings
+   back the mode there was.
 - Musical choices: backbeat = snare on 2 and 4; syncopation = kick on the "e"/"a" (2nd/4th
   sixteenth of a beat); ghost notes = \`g\` on the snare between the backbeats; a fill = toms and
   snare in the last beat(s) of a phrase (every 4 or 8 bars), with a crash on the next 1; open

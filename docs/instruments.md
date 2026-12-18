@@ -426,7 +426,8 @@ richieste musicali (sincopi, ghost note, fill, swing) in modifiche.
 - **Editor delle note** (`features/midi-editor/drum-editor.component.ts`): pannello sotto le
   tracce, aperto con doppio clic su una clip MIDI, con *Modifica le note…* nel suo menu o da
   `show_note_editor`; segue la clip (`TimelineService.midiEditorClipId`) e si chiude quando
-  sparisce. Un solo canvas sticky dentro un'area a scorrimento: nomi dei pezzi a sinistra,
+  sparisce. Finché è aperto il play ripete la clip in loop (o l'intervallo selezionato, se c'è); chiuso, torna il
+  modo di ascolto di prima ([timeline.md](timeline.md), Loop). Un solo canvas sticky dentro un'area a scorrimento: nomi dei pezzi a sinistra,
   numeri delle battute in alto, una cella per passo.
   - Righe: cassa, rullante e charleston sempre, poi i pezzi usati (gli alias sulla riga del loro
     pezzo), dal basso nell'ordine della notazione (`rowOrder`); un pulsante mostra tutti i pezzi

@@ -258,7 +258,7 @@ export class AiCommandsService {
       if (p['mode'] !== undefined) {
         const mode = String(p['mode']);
         if (mode === 'loop' && !this.timeline.loopSpan()) {
-          throw new Error('loop repeats the selected range, or else the selected clips: set one first with select {from, to} or select {clipIds}');
+          throw new Error('loop repeats the selected range, else the clip open in the note editor, else the selected clips: set one first with select {from, to}, show_note_editor or select {clipIds}');
         }
         this.routes.mode.set(mode === 'normal' || mode === 'loop' ? mode : this.routeTrack(mode).id);
       }

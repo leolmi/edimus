@@ -804,7 +804,7 @@ export class EditService {
    * montage nor in the undo history.
    */
   readonly loopMarkers = computed<Marker[]>(() => {
-    const span = this.routes.mode() === 'loop' && !this.timeline.range() ? this.timeline.selectionSpan() : null;
+    const span = this.routes.mode() === 'loop' && !this.timeline.range() ? (this.timeline.editorSpan() ?? this.timeline.selectionSpan()) : null;
     if (!span) return [];
     return [
       { id: 'loop-start', time: span.start, name: this.i18n.t('marker.loopStart') },

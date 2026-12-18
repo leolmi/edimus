@@ -262,7 +262,7 @@
           <mat-icon>arrow_right_alt</mat-icon>{{ 'transport.modeNormal' | t }}
         </button>
         <button mat-menu-item [class.mode-on]="routes.mode() === 'loop'" (click)="routes.mode.set('loop')">
-          <mat-icon>repeat</mat-icon>{{ (edits.hasRange() ? 'transport.modeLoop' : timeline.selectionSpan() ? 'transport.modeLoopClips' : 'transport.modeLoopNoRange') | t }}
+          <mat-icon>repeat</mat-icon>{{ (edits.hasRange() ? 'transport.modeLoop' : timeline.editorSpan() ? 'transport.modeLoopEditor' : timeline.selectionSpan() ? 'transport.modeLoopClips' : 'transport.modeLoopNoRange') | t }}
         </button>
         @for (track of routes.tracks(); track track.id) {
           <button mat-menu-item [class.mode-on]="routes.mode() === track.id" [disabled]="!routes.plan(track.id)" (click)="routes.mode.set(track.id)">

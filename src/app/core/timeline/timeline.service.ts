@@ -74,8 +74,17 @@ export class TimelineService {
     if (!clips.length) return null;
     return { start: Math.min(...clips.map((c) => c.start)), end: Math.max(...clips.map((c) => c.start + this.clipLength(c))) };
   });
-  /** What the loop repeats: the selected range, or else the selected clips (no range to drag just to repeat a clip). */
-  readonly loopSpan = computed(() => this.range() ?? this.selectionSpan());
+  /** Span of the MIDI clip open in the note editor; null when the editor is closed. */
+  readonly editorSpan = computed<{ start: number; end: number } | null>(() => {
+    const id = this.midiEditorClipId();
+    const clip = id ? this.montages.montage().tracks.flatMap((t) => t.clips).find((c) => c.id === id) : undefined;
+    return clip ? { start: clip.start, end: clip.start + this.clipLength(clip) } : null;
+  });
+  /**
+   * What the loop repeats: the selected range, else the clip open in the note editor, else the selected clips (no
+   * range to drag just to repeat a clip).
+   */
+  readonly loopSpan = computed(() => this.range() ?? this.editorSpan() ?? this.selectionSpan());
 
   /** End of the last clip that plays (seconds): where the playback and the export end. The structure track does not count. */
   readonly duration = computed(() => this.endOf(false));

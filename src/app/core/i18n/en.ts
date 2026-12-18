@@ -526,6 +526,7 @@ export const en: Record<TranslationKey, string> = {
   'transport.modeNormal': 'Normal',
   'transport.modeLoop': 'Repeat the selected range',
   'transport.modeLoopClips': 'Repeat the selected clips',
+  'transport.modeLoopEditor': 'Repeat the clip open in the editor',
   'transport.modeLoopNoRange': 'Repeat the range (to be selected)',
   'output.title': 'Audio output',
   'output.default': 'System default',

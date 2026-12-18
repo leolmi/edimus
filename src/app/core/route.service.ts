@@ -44,6 +44,20 @@ export class RouteService {
       this.montages.generation();
       untracked(() => this.mode.set('normal'));
     });
+    // the note editor open: the loop repeats its clip; closed, the mode there was before (unless changed meanwhile)
+    let before: PlayMode | null = null;
+    effect(() => {
+      const open = !!this.timeline.midiEditorClipId();
+      untracked(() => {
+        if (open && before === null) {
+          before = this.mode();
+          this.mode.set('loop');
+        } else if (!open && before !== null) {
+          if (this.mode() === 'loop') this.mode.set(before);
+          before = null;
+        }
+      });
+    });
   }
 
   plan(trackId: string): RoutePlan | null {

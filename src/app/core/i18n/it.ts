@@ -525,6 +525,7 @@ export const it = {
   'transport.modeNormal': 'Normale',
   'transport.modeLoop': 'Ripeti l’intervallo selezionato',
   'transport.modeLoopClips': 'Ripeti le clip selezionate',
+  'transport.modeLoopEditor': 'Ripeti la clip aperta nell’editor',
   'transport.modeLoopNoRange': 'Ripeti l’intervallo (da selezionare)',
   'output.title': 'Uscita audio',
   'output.default': 'Predefinita di sistema',

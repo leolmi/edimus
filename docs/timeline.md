@@ -247,9 +247,11 @@ corrente/durata.
 ([structure.md](structure.md)); con una sequenza al posto delle durate si leggono il giro e il tempo del
 percorso, e *marker precedente* / *successivo* vanno alla fermata precedente / successiva.
 
-**Loop** (ha effetto solo con un intervallo o con clip selezionati): la riproduzione
-ripete l'intervallo; senza intervallo, il tratto delle clip selezionate, dal primo inizio all'ultima fine
-(`TimelineService.loopSpan`). Se il playhead è prima dell'intervallo o dentro, parte da lì e al primo giro
+**Loop** (ha effetto solo con un intervallo, con l'editor delle note aperto o con clip selezionati): la riproduzione
+ripete l'intervallo; senza intervallo, la clip aperta nell'editor delle note; altrimenti il tratto delle clip selezionate,
+dal primo inizio all'ultima fine (`TimelineService.loopSpan`). Aprire l'editor delle note accende il loop
+(`RouteService`), chiuderlo rimette il modo di prima se nel frattempo è rimasto in loop; con l'editor aperto un
+playhead prima del tratto ripetuto parte dal suo inizio, senza rincorsa. Altrimenti, se il playhead è prima dell'intervallo o dentro, parte da lì e al primo giro
 arriva alla fine, poi resta nel loop (così si può ascoltare la rincorsa); se è oltre la fine, parte
 dall'inizio dell'intervallo. Ogni giro è un mix schedulato fino alla fine
 dell'intervallo (`MixService.schedule(…, until)`), con il giro successivo già accodato per

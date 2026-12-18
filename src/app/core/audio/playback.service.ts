@@ -180,7 +180,8 @@ export class PlaybackService {
     const when = ctx.currentTime + 0.03;
     const range = this.loopRange();
     if (range) {
-      if (from >= range.end) from = range.start;
+      // with the note editor open no lead-in: the playhead may be far from the clip being edited
+      if (from >= range.end || (from < range.start && this.timeline.editorSpan())) from = range.start;
       // this pass up to the end of the range (with the lead-in, when starting before it), and the next whole one already queued
       const next = when + (range.end - from);
       this.mixes = [
