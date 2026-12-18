@@ -32,7 +32,7 @@ import { DrumEditorComponent } from './features/midi-editor/drum-editor.componen
 import { HelpDialogComponent, HelpTab } from './features/help/help-dialog.component';
 import { SettingsDialogComponent } from './features/settings/settings-dialog.component';
 import { TimelineComponent } from './features/timeline/timeline.component';
-import { TrackMeterComponent } from './features/timeline/track-meter.component';
+import { MasterStripComponent } from './features/master/master-strip.component';
 import { KnobComponent } from './shared/controls/knob.component';
 
 /** Keys that still work with the montage locked. */
@@ -50,7 +50,7 @@ const LISTENING_KEYS = new Set(['Space', 'Home', 'End', 'Backspace', 'KeyB', 'Es
     MatTooltipModule,
     MatProgressBarModule,
     KnobComponent,
-    TrackMeterComponent,
+    MasterStripComponent,
     TranslatePipe,
     TimelineComponent,
     ClipBarComponent,

@@ -290,7 +290,7 @@ appTool(
   'get_state',
   'Montage state',
   'The montage: file, audible span (mix without leading/trailing silence), tracks (mute/solo, volume envelope), clips (timeline start/end, source offset, speed, pitch, BPM), ' +
-    'sources (file, format, length, tempo), playhead, selection; MIDI tracks with kind midi and their instrument, MIDI clips with bpm, meter, bars and number of notes. ' +
+    'sources (file, format, length, tempo), playhead, selection, master channel (volume and effects of the whole mix); MIDI tracks with kind midi and their instrument, MIDI clips with bpm, meter, bars and number of notes. ' +
     'Ids returned here are used by all the other tools.',
   {},
   { readOnlyHint: true },
@@ -458,8 +458,9 @@ appTool(
   { from: z.number().min(0), to: z.number().min(0) },
   { destructiveHint: true },
 );
-appTool('set_track', 'Track properties', 'Renames, mutes or solos a track (mute and solo exclude each other: switching one on switches the other off), sets the volume (dB) and the pan of the whole track, the audio input it records from, or for a MIDI track the kit that plays it (the notes stay).', {
-  trackId: z.string(),
+appTool('set_track', 'Track properties', 'Renames, mutes or solos a track (mute and solo exclude each other: switching one on switches the other off), sets the volume (dB) and the pan of the whole track, the audio input it records from, or for a MIDI track the kit that plays it (the notes stay). ' +
+  'trackId "master": the master channel, the sum of all the tracks (only volumeDb).', {
+  trackId: z.string().describe('Track id, or "master" for the master channel'),
   name: z.string().optional(),
   muted: z.boolean().optional(),
   solo: z.boolean().optional(),
@@ -480,11 +481,12 @@ appTool(
   'set_effects',
   'Set track effects',
   'Replaces the effect chain of a track (applied in order to the sum of its clips, before the track volume; empty list = no effects). ' +
+    'trackId "master": the chain of the master channel, applied to the mix of all the tracks before the master volume (e.g. a gentle compressor and a limiter at the end). ' +
     'Types: eq, compressor, echo, reverb, saturation; parameter ids, units and ranges from list_effects (missing parameters keep ' +
     'their current value when the effect stays in the same position with the same type, otherwise their default). ' +
     'bypass: true keeps the effect but lets the audio through unchanged. The export keeps the tails of echoes and reverbs.',
   {
-    trackId: z.string(),
+    trackId: z.string().describe('Track id, or "master" for the master channel'),
     effects: z.array(
       z.object({
         type: z.enum(['eq', 'compressor', 'echo', 'reverb', 'saturation']),

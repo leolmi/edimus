@@ -10,9 +10,9 @@ export const BUNDLE_EXTENSION = 'edimuspack';
  * 2: volume envelopes on the clips (in source time) and a single volume per track; 3: effects per track; 4: markers,
  * track pan and locked clips; 5: audio input of a track; 6: MIDI tracks (instrument) and MIDI clips;
  * 7: structure track (chart clips); 8: piano, with its pedal; 9: trumpet; 10: sequences (route tracks), tracks in any order;
- * 11: takes (several recordings of a passage on a track, one heard).
+ * 11: takes (several recordings of a passage on a track, one heard); 12: master channel (volume and effects of the mix).
  */
-export const MONTAGE_VERSION = 11;
+export const MONTAGE_VERSION = 12;
 
 export const AUDIO_EXTENSIONS = ['wav', 'mp3', 'flac', 'ogg', 'oga', 'opus', 'm4a', 'aac', 'aif', 'aiff', 'wma'];
 
@@ -314,7 +314,52 @@ export interface Montage {
   tracks: Track[];
   /** Named points of the timeline set by the user, to find passages again (none when absent). */
   markers?: Marker[];
+  /** Master channel: the sum of the tracks goes through it (none = unity gain, no effects). */
+  master?: MasterChannel;
 }
+
+/** Master channel: effects applied in order to the sum of the tracks, then the volume, before the listening volume. */
+export interface MasterChannel {
+  /** Linear gain, up to MAX_GAIN; default 1. */
+  volume?: number;
+  effects?: TrackEffect[];
+}
+
+/**
+ * Id the master channel goes by where a track id is expected (effect edits, side panel, meters, MCP): never the id
+ * of a track (those are UUIDs).
+ */
+export const MASTER_ID = 'master';
+
+/** Volume of the master channel (linear gain). */
+export const masterVolume = (montage: Montage) => montage.master?.volume ?? 1;
+
+/** Montage with a master channel changed: an empty one is dropped (the file stays as before). */
+export function withMaster(montage: Montage, master: MasterChannel): Montage {
+  const { master: _, ...rest } = montage;
+  const clean: MasterChannel = {
+    ...(master.volume !== undefined && master.volume !== 1 ? { volume: master.volume } : {}),
+    ...(master.effects?.length ? { effects: master.effects } : {}),
+  };
+  return clean.volume !== undefined || clean.effects ? { ...rest, master: clean } : rest;
+}
+
+/** Highest volume of the master channel (dB), as for a track. */
+export const MAX_MASTER_DB = 6;
+/** Lowest of the fader (dB), as for a track. */
+export const MIN_MASTER_DB = -30;
+
+/** Montage with the master volume set in dB (kept within the range of the fader). */
+export function withMasterVolume(montage: Montage, db: number): Montage {
+  const clamped = Math.max(MIN_MASTER_DB, Math.min(MAX_MASTER_DB, db));
+  return withMaster(montage, { ...montage.master, volume: clamped === 0 ? undefined : Math.pow(10, clamped / 20) });
+}
+
+/** Master volume in dB, rounded to half a dB. */
+export const masterVolumeDb = (montage: Montage) => {
+  const volume = masterVolume(montage);
+  return volume <= 0 ? MIN_MASTER_DB : Math.max(MIN_MASTER_DB, Math.round(40 * Math.log10(volume)) / 2);
+};
 
 /** A named point of the timeline (secondary marker: the start point of the stops is the primary one). */
 export interface Marker {

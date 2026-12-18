@@ -369,6 +369,14 @@ const IT: HelpContent = {
           ],
         },
         {
+          title: 'Canale master',
+          text: [
+            'La striscia stretta a sinistra delle tracce è il master: tutte le tracce, dopo i loro effetti, volumi e pan, si sommano lì. Il misuratore mostra il livello del mix che arriva all’export (rosso sopra 0 dB: rischia di distorcere), il fader ne regola il volume (doppio clic: 0 dB).',
+            'Il pulsante FX della striscia apre a destra gli effetti del master, con gli stessi effetti, preset e controlli delle tracce; sotto il pulsante la catena li mostra in ordine. Agiscono sul mix intero, prima del volume del master: per esempio un compressore leggero e, in fondo, il preset Limitatore per tenere i picchi sotto 0 dB.',
+            'Il volume d’ascolto della toolbar viene dopo il master e non cambia l’export; il volume del master sì.',
+          ],
+        },
+        {
           title: 'Manopole e fader',
           text: [
             'Si regolano trascinando in verticale (con Maiusc più finemente), con la rotellina o con le frecce dopo averli selezionati; doppio clic torna al valore iniziale. Un clic sul valore sotto la manopola permette di scriverlo (es. 1,5k per 1500 Hz).',
@@ -559,6 +567,15 @@ const IT: HelpContent = {
         'Scegli un preset dal menu dell’effetto, poi regola il Mix ascoltando.',
       ],
       note: 'Per una voce più presente aggiungi prima un Equalizzatore e un Compressore con il preset Voce: gli effetti agiscono dall’alto in basso.',
+    },
+    {
+      title: 'Rifinire il mix di tutte le tracce',
+      steps: [
+        'Premi FX nella striscia del master, a sinistra delle tracce.',
+        'Aggiungi un Compressore con il preset Leggero, poi un altro Compressore con il preset Limitatore.',
+        'Ascolta il pezzo e regola il fader del master finché il misuratore non va più sul rosso.',
+      ],
+      note: 'Gli effetti del master agiscono su tutto il mix e finiscono nell’export; quelli di una traccia solo su di lei.',
     },
     {
       title: 'Mettere un effetto solo su un pezzo di traccia',
@@ -1074,6 +1091,14 @@ const EN: HelpContent = {
           ],
         },
         {
+          title: 'Master channel',
+          text: [
+            'The narrow strip on the left of the tracks is the master: all the tracks, after their effects, volumes and pans, are summed there. The meter shows the level of the mix the export gets (red above 0 dB: it may distort), the fader sets its volume (double click: 0 dB).',
+            'The FX button of the strip opens the master effects on the right, with the same effects, presets and controls as the tracks; under the button the chain shows them in order. They act on the whole mix, before the master volume: for instance a gentle compressor and, at the end, the Limiter preset to keep the peaks under 0 dB.',
+            'The listening volume in the toolbar comes after the master and does not change the export; the master volume does.',
+          ],
+        },
+        {
           title: 'Knobs and faders',
           text: [
             'Drag them vertically (finer with Shift), use the wheel, or the arrow keys once selected; a double click goes back to the default value. A click on the value under a knob lets you type it (e.g. 1.5k for 1500 Hz).',
@@ -1259,6 +1284,15 @@ const EN: HelpContent = {
         'Choose a preset from the menu of the effect, then set the Mix while listening.',
       ],
       note: 'For a more present voice add an Equalizer and a Compressor with the Voice preset first: effects act top to bottom.',
+    },
+    {
+      title: 'Polish the mix of all the tracks',
+      steps: [
+        'Press FX in the master strip, on the left of the tracks.',
+        'Add a Compressor with the Gentle preset, then another Compressor with the Limiter preset.',
+        'Play the piece and set the master fader until the meter no longer goes red.',
+      ],
+      note: 'The master effects act on the whole mix and end up in the export; those of a track only on that track.',
     },
     {
       title: 'Put an effect on part of a track only',

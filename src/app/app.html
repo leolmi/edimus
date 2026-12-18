@@ -106,9 +106,6 @@
       [matTooltip]="volumeTooltip()"
       matTooltipShowDelay="600"
     />
-    @if (level < 3) {
-      <app-track-meter class="mix-meter" [class.narrow]="level > 0" horizontal />
-    }
   }
 
   <span class="spacer"></span>
@@ -216,6 +213,9 @@
 
 <main class="workspace">
   <div class="work-area">
+    @if (!montages.isEmpty()) {
+      <app-master-strip />
+    }
     <app-timeline />
     @if (timeline.beatMarking()) {
       <app-bar-marking-panel />

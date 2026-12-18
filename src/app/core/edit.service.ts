@@ -27,7 +27,7 @@ import { addMarker, removeMarker, renameMarker, sortedMarkers, withMarkers } fro
 import { formatDuration } from './format';
 import { EffectPreset, EffectType, EffectValue, addEffect, applyPreset, moveEffect, newEffect, removeEffect, setEffectBypass, setEffectParams } from './effects/effects';
 import { INSTRUMENT_KITS } from './instruments/kit';
-import { Clip, Marker, Montage, TrackClip, TrackInput, audioClips, baseName, beatUnit, clipRate, fileName, isAudioClip, isChartClip, isMidiClip, toSource, toTimeline } from './montage/montage.model';
+import { Clip, MASTER_ID, Marker, Montage, TrackClip, TrackInput, audioClips, baseName, withMasterVolume, beatUnit, clipRate, fileName, isAudioClip, isChartClip, isMidiClip, toSource, toTimeline } from './montage/montage.model';
 import { nextAnchorShift } from './timeline/edge-snap';
 import { flattenRoute, toMontageTime, toRouteTime } from './montage/route';
 import { RouteService } from './route.service';
@@ -126,7 +126,9 @@ export class EditService {
     effect(() => {
       const { trackId } = clipTrack();
       untracked(() => {
-        if (trackId && this.timeline.selectedTrackId()) this.timeline.selectedTrackId.set(trackId);
+        // the master panel stays: the clips are selected while the mix is tuned
+        const shown = this.timeline.selectedTrackId();
+        if (trackId && shown && shown !== MASTER_ID) this.timeline.selectedTrackId.set(trackId);
       });
     });
     // clips removed (undo, delete, crop...) leave the selection
@@ -889,6 +891,23 @@ export class EditService {
 
   /** State before the effect value being dragged, for one undo step per gesture. */
   private effectFrom?: Montage;
+
+  /** State before the master volume being dragged, for one undo step per gesture. */
+  private masterFrom?: Montage;
+
+  /** Changes the master volume (dB) while a control moves: heard at once, not yet an undo step. */
+  previewMasterVolume(db: number): void {
+    this.masterFrom ??= this.montages.montage();
+    this.montages.preview(withMasterVolume(this.masterFrom, db));
+  }
+
+  /** Ends the gesture on the master volume: one undo step from where it started. */
+  commitMasterVolume(db: number): void {
+    const from = this.masterFrom ?? this.montages.montage();
+    this.masterFrom = undefined;
+    this.montages.preview(withMasterVolume(from, db));
+    this.montages.commit(from);
+  }
 
   /** Opens the effects panel of a track, or closes it when it already shows them. */
   toggleEffectsPanel(trackId: string): void {

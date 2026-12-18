@@ -26,6 +26,17 @@ montaggio: sono parametri salvati nel file `.edimus`, i file audio non vengono t
   che diventa una traccia nuova con i suoi effetti.
 - Un assistente AI usa gli stessi effetti con gli strumenti MCP `list_effects` e `set_effects`.
 
+## Effetti del master
+
+La **striscia del master**, a sinistra delle tracce, agisce sul **mix di tutte le tracce**: il pulsante FX apre lo
+stesso pannello sugli effetti del master (stessi effetti, preset e controlli), il fader ne regola il volume e il
+misuratore mostra il livello del mix che arriva all'export. Gli effetti del master vengono dopo quelli, i volumi e i
+pan delle tracce, poi il volume del master; il volume d'ascolto della toolbar viene dopo e non cambia l'export. L'eco
+del master va a tempo con la traccia che comincia per prima; le sue code si aggiungono a quelle delle tracce.
+
+Catena tipica sul master: Equalizzatore leggero → Compressore *Leggero* → Compressore *Limitatore* in fondo, per
+tenere i picchi sotto 0 dB.
+
 ## Controlli
 
 | Controllo | Uso |
@@ -143,5 +154,6 @@ Preset: **Calda**, **Lo-fi**, **Distorta**.
 Gli effetti usano i nodi nativi di Web Audio, uguali su desktop e nel browser; la scheda di ogni
 effetto (parametri, intervalli, preset) è in `src/app/core/effects/effects.ts`. Dettagli
 dell'implementazione in [architecture.md](architecture.md), formato nel file in
-[data-model.md](data-model.md). Prossimi passi valutati: bus di effetti condivisi (mandate), vedi
+[data-model.md](data-model.md). Un assistente AI usa il master con `trackId: "master"` in `set_effects` e
+`set_track` (solo `volumeDb`). Prossimi passi valutati: bus di effetti condivisi (mandate), vedi
 [WISHLIST.md](../WISHLIST.md).

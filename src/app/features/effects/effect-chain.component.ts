@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, booleanAttribute, inject, input } from '@angular/core';
 import { MatTooltip } from '@angular/material/tooltip';
 import { EffectColor, effectColor } from '../../core/effects/effect-colors';
 import { TrackEffect, effectDescriptor, formatParam, paramValue } from '../../core/effects/effects';
@@ -11,6 +11,7 @@ import { ThemeColorsService } from '../../core/theme-colors.service';
  */
 @Component({
   selector: 'app-effect-chain',
+  host: { '[class.vertical]': 'vertical()' },
   imports: [MatTooltip],
   template: `
     @for (fx of effects(); track fx.id; let last = $last) {
@@ -53,11 +54,20 @@ import { ThemeColorsService } from '../../core/theme-colors.service';
       height: 2px;
       background: var(--mat-sys-outline);
     }
+    /* one under the other (the master strip) */
+    :host(.vertical) {
+      flex-direction: column;
+      .link {
+        width: 2px;
+        height: 4px;
+      }
+    }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class EffectChainComponent {
   readonly effects = input.required<readonly TrackEffect[]>();
+  readonly vertical = input(false, { transform: booleanAttribute });
 
   private readonly theme = inject(ThemeColorsService);
   private readonly i18n = inject(I18nService);

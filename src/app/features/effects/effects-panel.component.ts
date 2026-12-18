@@ -23,6 +23,7 @@ import { effectColor } from '../../core/effects/effect-colors';
 import { TranslatePipe } from '../../core/i18n/translate.pipe';
 import { ThemeColorsService } from '../../core/theme-colors.service';
 import { MontageService } from '../../core/montage/montage.service';
+import { MASTER_ID } from '../../core/montage/montage.model';
 import { TimelineService } from '../../core/timeline/timeline.service';
 import { FaderComponent } from '../../shared/controls/fader.component';
 import { KnobComponent } from '../../shared/controls/knob.component';
@@ -308,10 +309,12 @@ export class EffectsPanelComponent {
   protected readonly catalog = EFFECTS;
   protected readonly meterRange = METER_RANGE;
 
-  /** The selected track, null when the panel is closed (or the track was removed). */
-  protected readonly track = computed(() => {
+  /** The selected track (or the master channel), null when the panel is closed (or the track was removed). */
+  protected readonly track = computed<{ id: string; effects?: TrackEffect[] } | null>(() => {
     const id = this.timeline.selectedTrackId();
-    return this.montages.montage().tracks.find((t) => t.id === id) ?? null;
+    const montage = this.montages.montage();
+    if (id === MASTER_ID) return { id, effects: montage.master?.effects };
+    return montage.tracks.find((t) => t.id === id) ?? null;
   });
 
   /** Animation frame counter while a meter has something to show (redraws the meters). */

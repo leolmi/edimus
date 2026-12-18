@@ -45,6 +45,9 @@ import {
   isMidiTrack,
   isRouteTrack,
   trackKind,
+  MASTER_ID,
+  masterVolume,
+  withMasterVolume,
 } from '../montage/montage.model';
 import { InstrumentService } from '../instruments/instrument.service';
 import { MidiFilesService } from '../midi-files.service';
@@ -394,6 +397,12 @@ export class AiCommandsService {
       return this.state();
     },
     set_track: async (p) => {
+      if (p['trackId'] === MASTER_ID) {
+        const extra = Object.keys(p).filter((k) => k !== 'trackId' && k !== 'volumeDb' && p[k] !== undefined);
+        if (extra.length) throw new Error(`The master channel has only volumeDb here (and its effects with set_effects), not ${extra.join(', ')}`);
+        if (p['volumeDb'] !== undefined) this.montages.update((m) => withMasterVolume(m, Number(p['volumeDb'])));
+        return this.masterState();
+      }
       const track = this.track(String(p['trackId']));
       // mute and solo exclude each other, as in the window: switching one on switches the other off
       if (p['muted'] && p['solo']) throw new Error('A track cannot be muted and soloed together');
@@ -421,16 +430,17 @@ export class AiCommandsService {
       return this.trackState(this.track(track.id));
     },
     set_effects: async (p) => {
-      const track = this.track(String(p['trackId']));
-      if (!isSoundTrack(track)) throw new Error('The structure and the sequences have no sound of their own: no effects');
+      const master = p['trackId'] === MASTER_ID;
+      const track = master ? undefined : this.track(String(p['trackId']));
+      if (track && !isSoundTrack(track)) throw new Error('The structure and the sequences have no sound of their own: no effects');
       // ids kept for the effects of the same type in the same position (their values merge)
-      const current = track.effects ?? [];
+      const current = (track ? track.effects : this.montages.montage().master?.effects) ?? [];
       const given = ((p['effects'] as Partial<TrackEffect>[]) ?? []).map((e, i) => {
         const same = current[i]?.type === e.type ? current[i] : undefined;
         return { ...e, id: same?.id, params: { ...(same?.params ?? {}), ...(e.params ?? {}) } };
       });
-      this.montages.update((m) => setTrackEffects(m, track.id, sanitizeEffects(given) ?? []));
-      return this.trackState(this.track(track.id));
+      this.montages.update((m) => setTrackEffects(m, track?.id ?? MASTER_ID, sanitizeEffects(given) ?? []));
+      return track ? this.trackState(this.track(track.id)) : this.masterState();
     },
     list_inputs: async () => {
       await this.devices.refresh();
@@ -960,7 +970,18 @@ export class AiCommandsService {
       canRedo: this.montages.canRedo(),
       sources: montage.sources.map((s) => this.sourceState(s.id)),
       tracks: montage.tracks.map((t) => ({ ...this.trackState(t), audible: audible.has(t.id) })),
+      master: this.masterState(),
       markers: this.markersState(),
+    };
+  }
+
+  /** The master channel: the sum of the tracks through its effects, then its volume (trackId "master" in set_track and set_effects). */
+  private masterState() {
+    const montage = this.montages.montage();
+    return {
+      id: MASTER_ID,
+      volumeDb: toDb(masterVolume(montage)),
+      effects: (montage.master?.effects ?? []).map((e) => ({ type: e.type, ...(e.bypass ? { bypass: true } : {}), params: e.params })),
     };
   }
 
@@ -1479,7 +1500,7 @@ export class AiCommandsService {
     if (to - from > 1200) throw new Error('Range too long for an analysis of the mix (max 20 minutes)');
     const sampleRate = this.mixer.sampleRate();
     const ctx = new OfflineAudioContext({ numberOfChannels: 2, length: Math.ceil((to - from) * sampleRate), sampleRate });
-    this.mixer.schedule(ctx, ctx.destination, from, 0);
+    this.mixer.scheduleMastered(ctx, from);
     const rendered = await ctx.startRendering();
     return { samples: [rendered.getChannelData(0), rendered.getChannelData(1)], start: from, sampleRate };
   }

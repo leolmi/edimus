@@ -34,6 +34,10 @@ stereo mix, which is rendered by \`export\`.
   echoes and reverbs). Each has \`params\` in human units (dB, Hz, %, ms, ratio; the echo time is a
   note division following the tempo of the track's first clip) and may be \`bypass\`ed.
   \`list_effects\` gives ids, ranges, defaults and presets; \`set_effects\` replaces the chain.
+- **master** — the master channel (\`master\` in \`get_state\`): the sum of all the tracks goes through
+  its effect chain, then its \`volumeDb\`; what is heard and exported. Use trackId \`"master"\` with
+  \`set_effects\` (same effects as the tracks; its echoes follow the tempo of the first clip of the montage)
+  and \`set_track\` (only \`volumeDb\`). For the whole mix, not for one instrument.
 - **clip** — a portion of a source placed on a track:
   - \`start\` / \`end\`: position on the **timeline** (seconds);
   - \`offset\`: where the portion begins inside the source (source seconds);
@@ -239,6 +243,9 @@ without leading and trailing silences; null while some audio is not ready.
   the first silence (or \`delete_range\` to shift everything back).
 - Fade out the last 5 s of a clip: \`fade\` {clipId, type: "out", length: 5}.
 - Lower a track by 6 dB: \`set_track\` {trackId, volumeDb: -6}.
+- Glue the whole mix and keep its peaks under control: \`set_effects\` {trackId: "master", effects:
+  [{type: "compressor", params: {threshold: -12, ratio: 2, attack: 30}}, {type: "compressor",
+  params: {threshold: -3, ratio: 20, attack: 1}}]} (a gentle compressor, then a limiter).
 - Warm up a voice: \`set_effects\` {trackId, effects: [{type: "eq", params: {lowCut: 100, high: 3}},
   {type: "compressor"}, {type: "reverb", params: {size: 35, mix: 15}}]}. To process only part of a
   clip, move that part to a new track (\`split\`, then \`move_clip\` with newTrack) and set effects there.

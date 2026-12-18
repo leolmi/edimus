@@ -26,6 +26,8 @@ Monta, taglia, metti a tempo e mixa i tuoi brani senza mai toccare i file origin
 - **Effetti per traccia**: equalizzatore, compressore, eco a tempo, riverbero e saturazione, con
   preset e controlli in stile studio; si sentono mentre li regoli. Dettagli in
   [docs/effects.md](docs/effects.md).
+- **Canale master**: una striscia a sinistra delle tracce con il livello del mix, il suo volume e gli
+  effetti applicati al mix di tutte le tracce (anche nell'export).
 - **Portabile e sempre aggiornato**: è una cartella da copiare, senza installazione. All'avvio
   propone le nuove versioni e, con la tua conferma, si aggiorna da solo.
 - **Anche nel browser**: la versione web lavora tutta sul tuo computer, e i file audio non vengono

@@ -21,6 +21,7 @@ import {
   trackPan,
   trackVolume,
   beatUnit,
+  masterVolume,
 } from '../montage/montage.model';
 import { MontageService } from '../montage/montage.service';
 import { TimelineService } from '../timeline/timeline.service';
@@ -182,11 +183,12 @@ const sameChain = (a: readonly TrackEffect[] = [], b: readonly TrackEffect[] = [
   a.length === b.length && a.every((e, i) => e.id === b[i].id && e.type === b[i].type);
 
 /**
- * True when `b` differs from `a` only in what a scheduled mix changes live (track volumes,
+ * True when `b` differs from `a` only in what a scheduled mix changes live (track and master volumes,
  * values and bypass of the effects): no need to schedule it again.
  */
 export function differsOnlyLive(a: Montage, b: Montage): boolean {
   if (a.sources !== b.sources || a.channels !== b.channels || a.tracks.length !== b.tracks.length) return false;
+  if (!sameChain(a.master?.effects, b.master?.effects)) return false;
   return a.tracks.every((t, i) => {
     const u = b.tracks[i];
     return t.id === u.id && t.clips === u.clips && t.instrument === u.instrument && !!t.muted === !!u.muted && !!t.solo === !!u.solo && t.route === u.route && sameChain(t.effects, u.effects);
@@ -347,9 +349,36 @@ export class MixService {
     montage = this.montages.montage(),
   ): Promise<AudioBuffer> {
     const ctx = new OfflineAudioContext({ numberOfChannels: channels, length: Math.max(1, Math.ceil(duration * sampleRate)), sampleRate });
-    this.schedule(ctx, ctx.destination, from, 0, Infinity, undefined, montage);
+    this.scheduleMastered(ctx, from, montage);
     const timer = onProgress && setInterval(() => onProgress(Math.min(1, ctx.currentTime / duration)), 200);
     return ctx.startRendering().finally(() => clearInterval(timer));
+  }
+
+  /** Master channel of `montage` on a context: the tracks go into its `input`, its `output` is the mix. */
+  masterStrip(ctx: BaseAudioContext, montage = this.montages.montage()): MasterStrip {
+    return new MasterStrip(ctx, montage, this.masterBpm(montage));
+  }
+
+  /** The whole mix offline from montage time `from`, through the master channel, to the destination of `ctx`. */
+  scheduleMastered(ctx: OfflineAudioContext, from: number, montage = this.montages.montage()): void {
+    const master = this.masterStrip(ctx, montage);
+    master.output.connect(ctx.destination);
+    this.schedule(ctx, master.input, from, 0, Infinity, undefined, montage);
+  }
+
+  /** Tempo the echoes of the master follow: the one of the track that starts first. */
+  masterBpm(montage = this.montages.montage()): number {
+    let first: Track | undefined;
+    let start = Infinity;
+    for (const track of audibleTracks(montage)) {
+      for (const clip of track.clips) {
+        if (clip.start < start) {
+          start = clip.start;
+          first = track;
+        }
+      }
+    }
+    return first ? this.trackBpm(first) : DEFAULT_BPM;
   }
 
   /** Applies to a scheduled mix the live changes of `montage` (see `differsOnlyLive`). */
@@ -368,10 +397,12 @@ export class MixService {
    * hits of the instruments struck near the end. `montage`: the one played, with its `end` (see `schedule`).
    */
   tail(montage = this.montages.montage(), end = this.timeline.duration()): number {
-    return Math.max(
+    const tracks = Math.max(
       0,
       ...audibleTracks(montage).map((t) => effectsTail(t.effects, this.trackBpm(t)) + Math.max(0, this.midiEnd(t) - end)),
     );
+    // the echoes and reverbs of the master go on after the last sound of the tracks
+    return tracks + effectsTail(montage.master?.effects, this.masterBpm(montage));
   }
 
   /** End of the last hit of a MIDI track sounding (montage time); 0 when none or the kit is not loaded. */
@@ -474,6 +505,47 @@ export class MixService {
 
   private bufferOf(clip: Clip): AudioBuffer | undefined {
     return isProcessed(clip) ? this.processed.ready(clip)?.buffer : this.library.ready(clip.sourceId)?.buffer;
+  }
+}
+
+/**
+ * Master channel on a context: `input` (the sum of the tracks) through its effects, then its volume, to `output`.
+ * Kept by the playback across its mixes (the passes of a loop go through the same effects); values, bypass and
+ * volume change live, a different chain needs a new strip.
+ */
+export class MasterStrip {
+  readonly input: GainNode;
+  readonly output: GainNode;
+  private readonly effects: EffectChain;
+  /** Effects as built (ids and types), to tell when the chain must be built again. */
+  private readonly chain: readonly TrackEffect[];
+
+  constructor(ctx: BaseAudioContext, montage: Montage, private bpm: number) {
+    this.chain = montage.master?.effects ?? [];
+    this.effects = new EffectChain(ctx, this.chain, bpm);
+    this.input = this.effects.input;
+    this.output = new GainNode(ctx, { gain: masterVolume(montage) });
+    this.effects.output.connect(this.output);
+  }
+
+  /** True when the effects of `montage` are the ones of this strip (only their values may differ). */
+  fits(montage: Montage): boolean {
+    return sameChain(this.chain, montage.master?.effects);
+  }
+
+  update(montage: Montage, bpm: number): void {
+    this.bpm = bpm;
+    this.output.gain.setTargetAtTime(masterVolume(montage), this.output.context.currentTime, 0.015);
+    this.effects.update(montage.master?.effects ?? [], this.bpm);
+  }
+
+  reduction(effectId: string): number {
+    return this.effects.reduction(effectId);
+  }
+
+  disconnect(): void {
+    this.effects.disconnect();
+    this.output.disconnect();
   }
 }
 

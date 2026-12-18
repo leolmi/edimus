@@ -36,7 +36,7 @@ const SETTLE = 500;
         <div class="mark" [style.bottom.%]="mark * 100"></div>
       }
       @if (originPosition() !== null) {
-        <div class="mark origin" [style.bottom.%]="originPosition()! * 100"></div>
+        <div class="mark origin" [class.box]="originBox()" [style.bottom.%]="originPosition()! * 100"></div>
       }
       <div class="groove"></div>
       <div class="lit" [style.height.%]="position() * 100"></div>
@@ -98,6 +98,15 @@ const SETTLE = 500;
         margin-bottom: -1px;
         background: var(--mat-sys-on-surface);
       }
+      /* the origin as a slot a little larger than the thumb, a shade darker than the background */
+      &.origin.box {
+        left: 0;
+        right: 0;
+        height: 12px;
+        margin-bottom: -6px;
+        border-radius: 2px;
+        background: color-mix(in srgb, var(--mat-sys-surface-container-low), black 35%);
+      }
     }
     .lit {
       background: var(--mat-sys-primary);
@@ -147,6 +156,8 @@ export class FaderComponent {
   readonly marks = input<readonly number[]>([]);
   /** Neutral value marked across the rail (e.g. 0 dB). */
   readonly origin = input<number>();
+  /** The origin drawn as a slot the thumb fits in, instead of a line across the rail. */
+  readonly originBox = input(false, { transform: booleanAttribute });
   readonly format = input<(value: number) => string>((v) => String(v));
   readonly round = input<(value: number) => number>((v) => v);
 

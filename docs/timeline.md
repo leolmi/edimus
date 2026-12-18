@@ -223,12 +223,21 @@ fuori dalle clip (playhead e intervallo), file trascinati rifiutati con un messa
 modifica ignorati (restano Spazio, Home, End, B, Esc). I comandi MCP di modifica falliscono con un
 messaggio; `get_state` riporta `locked`. Un montaggio nuovo o aperto parte sbloccato.
 
+## Striscia del master
+
+`features/master/MasterStripComponent`, a sinistra delle tracce (56 px, alta quanto l'area di lavoro, solo con un
+montaggio non vuoto): in alto **FX** (come quello delle tracce: colorato con effetti attivi, apre il pannello laterale
+sul master, `EditService.toggleEffectsPanel(MASTER_ID)`), sotto la catena degli effetti in verticale
+(`EffectChainComponent` `vertical`), poi il misuratore del mix (`TrackMeterComponent` senza traccia,
+`PlaybackService.mixPeaks`: dopo il master, prima del volume d'ascolto) e il fader del volume del master (−30…+6 dB,
+passo 0,5, un passo di annulla per gesto, fermo a montaggio bloccato). Il pannello laterale sul master mostra solo la
+scheda Effetti e non segue la selezione delle clip. Il misuratore del mix non è più nella toolbar.
+
 ## Toolbar nelle finestre strette
 
 `App.compact` (larghezza della finestra) sposta gruppi di comandi nel menu Altri comandi (…):
 sotto 1440 px lo zoom, sotto 1300 i comandi di modifica (l'export resta con la sola icona),
-sotto 900 nuovo, salva con nome e il cursore del volume d'ascolto, sotto 720 annulla, ripeti e
-il logo. I pulsanti non si restringono; il titolo sì, con i puntini.
+sotto 900 nuovo e salva con nome, sotto 720 annulla, ripeti e il logo. I pulsanti non si restringono; il titolo sì, con i puntini.
 
 ## Selezione
 

@@ -8,7 +8,8 @@ import { AudioDevicesService } from './audio-devices.service';
 import { AudioLibraryService } from './audio-library.service';
 import { InstrumentService } from '../instruments/instrument.service';
 import { kitVoice, velocityLayer } from '../instruments/kit';
-import { MIDI_LOOKAHEAD, MixService, ScheduledMix, differsOnlyLive, releaseMix } from './mix.service';
+import { MASTER_ID } from '../montage/montage.model';
+import { MIDI_LOOKAHEAD, MasterStrip, MixService, ScheduledMix, differsOnlyLive, releaseMix } from './mix.service';
 import { ProcessedAudioService } from './processed-audio.service';
 
 /** Distance (s) from the start point within which the playhead counts as on it. */
@@ -61,9 +62,13 @@ export class PlaybackService {
   });
 
   private context?: AudioContext;
+  /** Listening volume. */
   private master?: GainNode;
-  /** Sum of the tracks, before the listening volume: what the master meter reads (and the export gets). */
+  /** Sum of the tracks, into the master channel. */
   private bus?: GainNode;
+  /** Master channel (effects and volume of the mix), rebuilt when its chain changes. */
+  private strip?: MasterStrip;
+  /** The mix out of the master channel, before the listening volume: what the master meter reads (and the export gets). */
   private busMeter?: Meter;
   /** Scheduled mixes: one, or the passes of the loop queued ahead. */
   private mixes: ScheduledMix[] = [];
@@ -102,6 +107,7 @@ export class PlaybackService {
         if (!this.playing()) return;
         if (montage !== before && differsOnlyLive(before, montage)) {
           for (const mix of this.mixes) this.mixer.update(mix, montage);
+          this.strip?.update(montage, this.mixer.masterBpm(montage));
         } else {
           this.resume();
         }
@@ -176,6 +182,7 @@ export class PlaybackService {
     } else if (from >= duration) from = 0;
     this.stopNodes();
     const ctx = this.audioContext();
+    this.prepareMaster(ctx);
     void ctx.resume();
     const when = ctx.currentTime + 0.03;
     const range = this.loopRange();
@@ -297,9 +304,26 @@ export class PlaybackService {
     }
   }
 
-  /** Gain reduction (dB, ≤ 0) of an effect of a track at this moment of the playback; 0 when stopped. */
+  /** Gain reduction (dB, ≤ 0) of an effect of a track (or of the master, `MASTER_ID`) at this moment of the playback; 0 when stopped. */
   reduction(trackId: string, effectId: string): number {
-    return this.playing() ? (this.mixes[0]?.tracks.get(trackId)?.effects.reduction(effectId) ?? 0) : 0;
+    if (!this.playing()) return 0;
+    if (trackId === MASTER_ID) return this.strip?.reduction(effectId) ?? 0;
+    return this.mixes[0]?.tracks.get(trackId)?.effects.reduction(effectId) ?? 0;
+  }
+
+  /** The master channel of the current montage between the bus and the listening volume: built again when its chain changed. */
+  private prepareMaster(ctx: AudioContext): void {
+    const montage = this.montages.montage();
+    if (this.strip?.fits(montage)) {
+      this.strip.update(montage, this.mixer.masterBpm(montage));
+      return;
+    }
+    this.strip?.disconnect();
+    this.bus!.disconnect();
+    this.strip = this.mixer.masterStrip(ctx, montage);
+    this.bus!.connect(this.strip.input);
+    this.strip.output.connect(this.master!);
+    this.strip.output.connect(this.busMeter!.input);
   }
 
   /**
@@ -398,10 +422,9 @@ export class PlaybackService {
       this.master = this.context.createGain();
       this.master.gain.value = this.settings.muted() ? 0 : this.settings.volume();
       this.master.connect(this.context.destination);
+      // the bus goes into the master channel (see prepareMaster), the master channel to the listening volume and the meter
       this.bus = this.context.createGain();
-      this.bus.connect(this.master);
       this.busMeter = createMeter(this.context);
-      this.bus.connect(this.busMeter.input);
       // the output failed (device lost): open a new context
       const ctx = this.context;
       ctx.addEventListener('error', () => {
@@ -421,7 +444,7 @@ export class PlaybackService {
     const now = this.currentTime();
     const plan = this.following;
     this.halt();
-    this.context = this.master = this.bus = this.busMeter = undefined;
+    this.context = this.master = this.bus = this.strip = this.busMeter = undefined;
     this.meters.clear();
     void old.close().catch(() => undefined);
     if (!playing) return;

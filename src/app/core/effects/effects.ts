@@ -1,5 +1,5 @@
 import type { TranslationKey } from '../i18n/it';
-import type { Montage, Track } from '../montage/montage.model';
+import { MASTER_ID, type Montage, type Track, withMaster } from '../montage/montage.model';
 
 /**
  * Audio effects of a track, applied in order to the sum of its clips before the track volume.
@@ -260,7 +260,9 @@ export function sanitizeEffects(raw: unknown): TrackEffect[] | undefined {
 
 // --- edits (pure: a new montage, the track's other fields untouched) -------------------------
 
+/** `trackId`: a track, or `MASTER_ID` for the master channel. */
 function withEffects(montage: Montage, trackId: string, edit: (effects: TrackEffect[]) => TrackEffect[]): Montage {
+  if (trackId === MASTER_ID) return withMaster(montage, { ...montage.master, effects: edit(montage.master?.effects ?? []) });
   return {
     ...montage,
     tracks: montage.tracks.map((t): Track => {

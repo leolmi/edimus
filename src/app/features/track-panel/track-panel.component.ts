@@ -5,7 +5,8 @@ import { MatTabsModule } from '@angular/material/tabs';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { EditService } from '../../core/edit.service';
 import { TranslatePipe } from '../../core/i18n/translate.pipe';
-import { isSoundTrack } from '../../core/montage/montage.model';
+import { I18nService } from '../../core/i18n/i18n.service';
+import { MASTER_ID, Track, isSoundTrack } from '../../core/montage/montage.model';
 import { MontageService } from '../../core/montage/montage.service';
 import { TimelineService } from '../../core/timeline/timeline.service';
 import { EffectsPanelComponent } from '../effects/effects-panel.component';
@@ -27,9 +28,11 @@ import { TrackInfoPanelComponent } from './track-info-panel.component';
         </button>
       </header>
       <nav mat-tab-nav-bar mat-stretch-tabs [tabPanel]="panel" class="tabs">
-        <a mat-tab-link [active]="tab() === 'info'" (click)="edits.showPanel(track.id, 'info')">
-          <mat-icon>info</mat-icon>{{ 'trackPanel.info' | t }}
-        </a>
+        @if (!isMaster()) {
+          <a mat-tab-link [active]="tab() === 'info'" (click)="edits.showPanel(track.id, 'info')">
+            <mat-icon>info</mat-icon>{{ 'trackPanel.info' | t }}
+          </a>
+        }
         @if (isSoundTrack(track)) {
           <a mat-tab-link [active]="tab() === 'fx'" [disabled]="edits.locked()" (click)="edits.showPanel(track.id, 'fx')">
             <mat-icon>tune</mat-icon>{{ 'fx.title' | t }}
@@ -103,14 +106,20 @@ export class TrackPanelComponent {
   protected readonly edits = inject(EditService);
   private readonly montages = inject(MontageService);
   private readonly timeline = inject(TimelineService);
+  private readonly i18n = inject(I18nService);
 
-  protected readonly track = computed(() => {
+  /** The selected track, or a stand-in for the master channel (only its effects). */
+  protected readonly track = computed<Track | null>(() => {
     const id = this.timeline.selectedTrackId();
-    return this.montages.montage().tracks.find((t) => t.id === id) ?? null;
+    const montage = this.montages.montage();
+    if (id === MASTER_ID) return { id, name: this.i18n.t('master.panel'), clips: [], effects: montage.master?.effects };
+    return montage.tracks.find((t) => t.id === id) ?? null;
   });
-  // the structure and the sequences have no effects
+  protected readonly isMaster = computed(() => this.track()?.id === MASTER_ID);
+  // the structure and the sequences have no effects; the master has nothing else
   protected readonly tab = computed(() => {
     const track = this.track();
+    if (this.isMaster()) return 'fx';
     return track && !isSoundTrack(track) ? 'info' : this.timeline.panelTab();
   });
   protected readonly isSoundTrack = isSoundTrack;

@@ -88,8 +88,9 @@ file originale ──ffprobe──▶ AudioInfo
                                                ├─▶ peaks.ts (piramide min/max per il disegno)
                                                └─▶ TempoService (rilevamento BPM, caratteristiche ritmiche)
 clip con rate/pitch ≠ neutri ──ffmpeg rubberband / asetrate──▶ ProcessedAudioService (buffer renderizzato)
-clip ──▶ catena di effetti della traccia ──▶ volume della traccia ──▶ pan ──▶ uscita (e misuratore in ascolto)
-MixService.schedule(ctx) ──▶ AudioContext (PlaybackService)  |  OfflineAudioContext (ExportService)
+clip ──▶ catena di effetti della traccia ──▶ volume della traccia ──▶ pan ──▶ bus (e misuratore in ascolto)
+bus ──▶ MasterStrip: effetti del master ──▶ volume del master ──▶ volume d'ascolto ──▶ uscita (e misuratore del mix)
+MixService.schedule(ctx) ──▶ AudioContext (PlaybackService)  |  OfflineAudioContext (ExportService, scheduleMastered)
 ExportService: render offline ─▶ f32le ─▶ ffmpeg encoder (wav/mp3/flac/ogg/opus/m4a)
 ```
 
@@ -119,6 +120,11 @@ ExportService: render offline ─▶ f32le ─▶ ffmpeg encoder (wav/mp3/flac/o
   (`PlaybackService.tap`: divisore dei canali e un `AnalyserNode` per lato); una clip con inviluppo passa da
   un suo `GainNode` automatizzato (`automate` con i punti convertiti in tempo di timeline,
   `clipEnvelopeOnTimeline`). Lo stesso grafo serve riproduzione ed export, quindi suonano uguali.
+  Le tracce vanno nel **canale master** (`MasterStrip`: la catena `EffectChain` del master, poi un `GainNode` con
+  il suo volume). In ascolto la striscia è di `PlaybackService` e resta tra un mix e l'altro (i passaggi del loop
+  attraversano gli stessi effetti); valori, bypass e volume cambiano dal vivo, una catena diversa la ricostruisce
+  alla ripartenza (`prepareMaster`). Offline (export, base della registrazione, `analyze_levels`) la costruisce
+  `MixService.scheduleMastered`. Il misuratore del mix legge l'uscita del master, prima del volume d'ascolto.
 - **Strumenti virtuali** (`core/instruments/`, [instruments.md](instruments.md)): le tracce MIDI
   suonano i campioni di un kit (`InstrumentService`, caricato alla prima traccia che lo usa). Nel
   mix ogni colpo è un `AudioBufferSourceNode` con un `GainNode` per la velocity, nella catena della

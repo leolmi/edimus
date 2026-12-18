@@ -5,8 +5,9 @@ Tipi in `src/app/core/montage/montage.model.ts`, `envelope.ts`, `src/app/core/au
 ## Montage
 
 ```ts
-Montage { version: 11; title?: string; channels: 1 | 2; sources: AudioSource[]; tracks: Track[]; markers?: Marker[] }
+Montage { version: 12; title?: string; channels: 1 | 2; sources: AudioSource[]; tracks: Track[]; markers?: Marker[]; master?: MasterChannel }
 Marker { id: string; time: number; name: string }
+MasterChannel { volume?: number; effects?: TrackEffect[] }
 ```
 
 - `title`: titolo scelto dall'utente, presente solo nel file e solo se diverso dal nome del file
@@ -18,6 +19,10 @@ Marker { id: string; time: number; name: string }
 - `channels`: canali del mix esportato.
 - `markers`: punti con nome della timeline (`time` in secondi di timeline), in ordine di tempo;
   assente quando non ce ne sono. All'apertura si scartano quelli senza tempo o nome validi.
+- `master`: canale master, per cui passa la somma delle tracce: la sua catena di effetti (vedi *Effetti*), poi
+  il suo `volume` (gain lineare 0..`MAX_GAIN`, assente = 1, `masterVolume`), prima del volume d'ascolto; vale per
+  ascolto, export e analisi. Assente quando è neutro (`withMaster` toglie volume 1 ed effetti vuoti); dove serve
+  un id di traccia (modifica degli effetti, pannello laterale, MCP) il master si chiama `MASTER_ID` (`'master'`).
 - Un montaggio vuoto (nessuna traccia) è lo stato iniziale di ogni istanza.
 - Le sorgenti non più usate da nessuna clip vengono rimosse (`withoutUnusedSources`).
 
@@ -65,9 +70,11 @@ TrackEffect { id: string /* unico nella traccia */; type: 'eq' | 'compressor' | 
 - I valori sono nelle unità umane della scheda (dB, Hz…), come in UI e MCP; la conversione per i
   nodi audio è in `effect-nodes.ts`.
 - L'eco va a tempo: divisione di nota (`ECHO_DIVISIONS`, in battiti) al tempo della prima clip della
-  traccia (`MixService.trackBpm`, 120 se sconosciuto).
+  traccia (`MixService.trackBpm`, 120 se sconosciuto); sul master, al tempo della traccia che comincia per prima
+  (`MixService.masterBpm`).
 - Operazioni pure: `addEffect`, `removeEffect`, `moveEffect`, `setEffectParams`, `setEffectBypass`,
-  `applyPreset`, `setTrackEffects`; `effectsTail` dà quanto eco e riverbero suonano dopo la fine.
+  `applyPreset`, `setTrackEffects`, con l'id di una traccia o `MASTER_ID` per il master; `effectsTail` dà quanto eco
+  e riverbero suonano dopo la fine (quelli del master si sommano alla coda più lunga delle tracce).
 
 ## Clip MIDI
 
@@ -253,3 +260,5 @@ Migrazioni:
 - **8 → 9**: aggiunge solo la tromba (tipo di strumento `trumpet`), nulla da convertire (stesso motivo dell'incremento).
 - **9 → 10**: aggiunge solo le sequenze (tracce `route`), nulla da convertire (stesso motivo dell'incremento).
 - **10 → 11**: aggiunge solo le take (`Clip.take`), nulla da convertire: le versioni precedenti le suonerebbero tutte.
+- **11 → 12**: aggiunge solo il canale master (`Montage.master`), nulla da convertire: le versioni precedenti
+  suonerebbero il mix senza i suoi effetti e il suo volume.

@@ -104,17 +104,6 @@
 }
 
 // level of the mix beside the listening volume; widths of whole LEDs (n × 6px - 2px)
-.mix-meter {
-  width: 112px;
-  min-width: 112px;
-  margin-left: 4px;
-
-  &.narrow {
-    width: 70px;
-    min-width: 70px;
-  }
-}
-
 // the lock: grey while open, red while the montage is locked
 .lock {
   --mat-icon-button-icon-color: var(--mat-sys-outline);
