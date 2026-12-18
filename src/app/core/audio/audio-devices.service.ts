@@ -2,7 +2,7 @@ import { Injectable, signal } from '@angular/core';
 
 /** An audio device of the system (output of the playback or input of the recording). */
 export interface AudioDevice {
-  /** Device id for AudioContext.setSinkId or getUserMedia (stable for the origin of the app). */
+  /** Device id for the sinkId of an AudioContext or getUserMedia (stable for the origin of the app). */
   id: string;
   label: string;
 }
@@ -18,11 +18,38 @@ export class AudioDevicesService {
 
   /** True once the device names have been unlocked (see refresh). */
   private unlocked = false;
+  /**
+   * Ids of the output devices there now; null while unknown (not read yet, or ids hidden by the web view without the
+   * microphone permission). An audio context sent to a missing device can stay mute even once moved elsewhere.
+   */
+  private present: Set<string> | null = null;
 
   constructor() {
+    void this.readPresent();
     navigator.mediaDevices?.addEventListener('devicechange', () => {
+      void this.readPresent();
       if (this.unlocked) void this.refresh();
     });
+  }
+
+  /**
+   * The output to open an audio context on: the chosen device when it is there (or when that cannot be known),
+   * else '' (system default).
+   */
+  usableOutput(id: string | undefined): string {
+    if (!id) return '';
+    return !this.present || this.present.has(id) ? id : '';
+  }
+
+  /** True when it is known which output devices are there (see usableOutput). */
+  knowsOutputs(): boolean {
+    return this.present !== null;
+  }
+
+  /** Reads again which output devices are there (see usableOutput). */
+  async readPresent(): Promise<void> {
+    const outputs = (await this.list().catch(() => [])).filter((d) => d.kind === 'audiooutput');
+    this.present = outputs.some((d) => d.deviceId) ? new Set(outputs.map((d) => d.deviceId)) : null;
   }
 
   /**
@@ -41,6 +68,9 @@ export class AudioDevicesService {
       }
     }
     this.unlocked = true;
+    this.present = devices.some((d) => d.kind === 'audiooutput' && d.deviceId)
+      ? new Set(devices.filter((d) => d.kind === 'audiooutput').map((d) => d.deviceId))
+      : null;
     const of = (kind: MediaDeviceKind) =>
       devices
         .filter((d) => d.kind === kind && !ALIASES.includes(d.deviceId))

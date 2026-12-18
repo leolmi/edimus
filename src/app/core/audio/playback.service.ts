@@ -4,6 +4,7 @@ import { RoutePlan, toMontageTime, toRouteTime } from '../montage/route';
 import { RouteService } from '../route.service';
 import { SettingsService } from '../settings.service';
 import { TimelineService } from '../timeline/timeline.service';
+import { AudioDevicesService } from './audio-devices.service';
 import { AudioLibraryService } from './audio-library.service';
 import { InstrumentService } from '../instruments/instrument.service';
 import { kitVoice, velocityLayer } from '../instruments/kit';
@@ -40,6 +41,7 @@ export class PlaybackService {
   private readonly settings = inject(SettingsService);
   private readonly instruments = inject(InstrumentService);
   private readonly routes = inject(RouteService);
+  private readonly devices = inject(AudioDevicesService);
 
   readonly playing = signal(false);
   /** Playhead position (seconds of the montage, also while a sequence is followed: see `routeTime`). */
@@ -78,8 +80,6 @@ export class PlaybackService {
   private frame = 0;
   private pumpTimer?: ReturnType<typeof setInterval>;
   private checkTimer?: ReturnType<typeof setInterval>;
-  /** Choice of the output device under way on the context. */
-  private outputApplied: Promise<void> = Promise.resolve();
   private checking = false;
   /** Time (Date.now) of the last repair asked by the checks of the output. */
   private lastRepair = 0;
@@ -113,18 +113,18 @@ export class PlaybackService {
         if (this.playing()) this.resume();
       });
     });
-    // output device chosen in the settings
+    // output device chosen in the settings: a new context on it (a context moved with setSinkId after its device
+    // was missing can stay mute, and no check sees it)
+    const outputId = computed(() => this.settings.audioOutput()?.id ?? '');
     effect(() => {
-      const id = this.settings.audioOutput()?.id ?? '';
-      untracked(() => {
-        if (this.context) this.outputApplied = this.applyOutput(this.context, id);
-      });
+      outputId();
+      untracked(() => this.renewContext());
     });
     // a device plugged, unplugged or woken up can leave the context running on a dead output: open a new one
     let renewTimer: ReturnType<typeof setTimeout> | undefined;
     navigator.mediaDevices?.addEventListener('devicechange', () => {
       clearTimeout(renewTimer);
-      renewTimer = setTimeout(() => this.renewContext(), RENEW_DELAY);
+      renewTimer = setTimeout(() => void this.devices.readPresent().then(() => this.renewContext()), RENEW_DELAY);
     });
     // listening volume on the master gain (short ramp to avoid clicks)
     effect(() => {
@@ -381,7 +381,7 @@ export class PlaybackService {
 
   private audioContext(): AudioContext {
     if (!this.context) {
-      this.context = new AudioContext({ latencyHint: 'interactive' });
+      this.context = openOutputContext(this.devices.usableOutput(this.settings.audioOutput()?.id));
       this.master = this.context.createGain();
       this.master.gain.value = this.settings.muted() ? 0 : this.settings.volume();
       this.master.connect(this.context.destination);
@@ -389,8 +389,6 @@ export class PlaybackService {
       this.bus.connect(this.master);
       this.busMeter = createMeter(this.context);
       this.bus.connect(this.busMeter.input);
-      const id = this.settings.audioOutput()?.id;
-      if (id) this.outputApplied = this.applyOutput(this.context, id);
       // the output failed (device lost): open a new context
       const ctx = this.context;
       ctx.addEventListener('error', () => {
@@ -428,21 +426,20 @@ export class PlaybackService {
       const problem = await this.outputProblem(ctx);
       if (!problem || this.context !== ctx || Date.now() - this.lastRepair < REPAIR_COOLDOWN) return;
       this.lastRepair = Date.now();
-      console.warn(`Audio output: ${problem.reason}, ${problem.repair === 'renew' ? 'reopening the audio context' : 'choosing it again'}`);
-      if (problem.repair === 'renew') this.renewContext();
-      else this.outputApplied = this.applyOutput(ctx, this.settings.audioOutput()?.id ?? '');
+      console.warn(`Audio output: ${problem.reason}, reopening the audio context`);
+      this.renewContext();
     } finally {
       this.checking = false;
     }
   }
 
-  private async outputProblem(ctx: AudioContext): Promise<{ reason: string; repair: 'renew' | 'sink' } | null> {
+  private async outputProblem(ctx: AudioContext): Promise<{ reason: string } | null> {
     // the context does not start
     if (ctx.state !== 'running') {
       await Promise.race([ctx.resume().catch(() => undefined), new Promise((done) => setTimeout(done, RESUME_TIMEOUT))]);
       if (this.context !== ctx) return null;
       const state = ctx.state as AudioContextState; // changed meanwhile: not narrowed
-      if (state !== 'running') return { reason: `context ${ctx.state}`, repair: 'renew' };
+      if (state !== 'running') return { reason: `context ${ctx.state}` };
     }
     // the audio does not reach the device (playout statistics, where the web view has them)
     const stats = playoutStats(ctx);
@@ -451,29 +448,32 @@ export class PlaybackService {
       this.lastStats = { ctx, ...stats };
       const total = last ? stats.total - last.total : 0;
       if (last && total > 0 && (stats.fallback - last.fallback) / total > MAX_FALLBACK) {
-        return { reason: 'audio not delivered to the device', repair: 'renew' };
+        return { reason: 'audio not delivered to the device' };
       }
     }
-    // the chosen device is there, but the context fell back on another one
-    await this.outputApplied;
-    const id = this.settings.audioOutput()?.id;
+    // the context is not on the output it should be on (the chosen device came back, or it went away)
     const sinkId = (ctx as AudioContext & { sinkId?: unknown }).sinkId;
-    if (!id || typeof sinkId !== 'string' || sinkId === id || this.context !== ctx) return null;
-    const devices = (await navigator.mediaDevices?.enumerateDevices().catch(() => [])) ?? [];
-    return devices.some((d) => d.kind === 'audiooutput' && d.deviceId === id) ? { reason: 'chosen device not in use', repair: 'sink' } : null;
+    if (typeof sinkId !== 'string') return null;
+    await this.devices.readPresent();
+    if (!this.devices.knowsOutputs()) return null;
+    const id = this.devices.usableOutput(this.settings.audioOutput()?.id);
+    return this.context === ctx && sinkId !== id ? { reason: 'chosen device not in use' } : null;
   }
+}
 
-  /** Sends the playback to an output device ('' = system default); a missing device falls back to the default. */
-  private async applyOutput(ctx: AudioContext, id: string): Promise<void> {
-    const sink = ctx as AudioContext & { setSinkId?: (id: string) => Promise<void> };
-    if (!sink.setSinkId) return;
+/**
+ * A playback context opened on an output device ('' = system default). The device is given at creation, never moved
+ * with setSinkId: a context sent to a missing device can stay mute also after a move to a working one.
+ */
+export function openOutputContext(sinkId: string): AudioContext {
+  if (sinkId) {
     try {
-      await sink.setSinkId(id);
+      return new AudioContext({ latencyHint: 'interactive', sinkId } as AudioContextOptions);
     } catch (err) {
       console.warn('Audio output not available, using the default one', err);
-      await sink.setSinkId('').catch(() => undefined);
     }
   }
+  return new AudioContext({ latencyHint: 'interactive' });
 }
 
 /**

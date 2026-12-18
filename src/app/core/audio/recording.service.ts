@@ -15,7 +15,8 @@ import { countInBeats } from '../timeline/beat-snap';
 import { CLICK_COUNT, CLICK_INTERVAL, clickBuffer, measureLatency } from './latency';
 import { MixService } from './mix.service';
 import { ResolvedInput, TrackInputService } from './track-input';
-import { PlaybackService } from './playback.service';
+import { AudioDevicesService } from './audio-devices.service';
+import { PlaybackService, openOutputContext } from './playback.service';
 import { RouteService } from '../route.service';
 
 export type RecordingState = 'idle' | 'preparing' | 'recording' | 'saving' | 'calibrating';
@@ -63,6 +64,7 @@ export class RecordingService {
   private readonly engine = inject(AudioEnginePort);
   private readonly i18n = inject(I18nService);
   private readonly inputs = inject(TrackInputService);
+  private readonly devices = inject(AudioDevicesService);
   private readonly routes = inject(RouteService);
   private readonly tempos = inject(TempoService);
   /** Recording is a feature of the desktop app only. */
@@ -272,10 +274,8 @@ export class RecordingService {
 
   /** A context on the chosen output (as the playback), at the rate of the device. */
   private async openContext(): Promise<AudioContext> {
-    const ctx = new AudioContext({ latencyHint: 'interactive' }) as AudioContext & { setSinkId?: (id: string) => Promise<void> };
-    const id = this.settings.audioOutput()?.id;
-    if (id && ctx.setSinkId) await ctx.setSinkId(id).catch(() => undefined);
-    return ctx;
+    await this.devices.readPresent();
+    return openOutputContext(this.devices.usableOutput(this.settings.audioOutput()?.id));
   }
 
   /** The bar of beats leading into `from`, in the tempo of the montage there (null when it has none). */
