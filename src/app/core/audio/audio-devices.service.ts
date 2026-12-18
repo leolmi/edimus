@@ -33,12 +33,11 @@ export class AudioDevicesService {
   }
 
   /**
-   * The output to open an audio context on: the chosen device when it is there (or when that cannot be known),
-   * else '' (system default).
+   * The output to open an audio context on: the chosen device when it is among those there, else '' (system default).
+   * Also '' while the ids are hidden: a context given a device the web view cannot check stays suspended, with no error.
    */
   usableOutput(id: string | undefined): string {
-    if (!id) return '';
-    return !this.present || this.present.has(id) ? id : '';
+    return id && this.present?.has(id) ? id : '';
   }
 
   /** True when it is known which output devices are there (see usableOutput). */

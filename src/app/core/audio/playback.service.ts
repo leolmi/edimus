@@ -81,6 +81,8 @@ export class PlaybackService {
   private pumpTimer?: ReturnType<typeof setInterval>;
   private checkTimer?: ReturnType<typeof setInterval>;
   private checking = false;
+  /** Output device on which a context did not start or failed: left for the default until the devices or the choice change. */
+  private badOutput = '';
   /** Time (Date.now) of the last repair asked by the checks of the output. */
   private lastRepair = 0;
   /** Playout statistics read by the last check, for the context they belong to. */
@@ -118,13 +120,23 @@ export class PlaybackService {
     const outputId = computed(() => this.settings.audioOutput()?.id ?? '');
     effect(() => {
       outputId();
-      untracked(() => this.renewContext());
+      untracked(() => {
+        this.badOutput = '';
+        this.renewContext();
+      });
     });
     // a device plugged, unplugged or woken up can leave the context running on a dead output: open a new one
     let renewTimer: ReturnType<typeof setTimeout> | undefined;
     navigator.mediaDevices?.addEventListener('devicechange', () => {
       clearTimeout(renewTimer);
-      renewTimer = setTimeout(() => void this.devices.readPresent().then(() => this.renewContext()), RENEW_DELAY);
+      renewTimer = setTimeout(
+        () =>
+          void this.devices.readPresent().then(() => {
+            this.badOutput = '';
+            this.renewContext();
+          }),
+        RENEW_DELAY,
+      );
     });
     // listening volume on the master gain (short ramp to avoid clicks)
     effect(() => {
@@ -381,7 +393,7 @@ export class PlaybackService {
 
   private audioContext(): AudioContext {
     if (!this.context) {
-      this.context = openOutputContext(this.devices.usableOutput(this.settings.audioOutput()?.id));
+      this.context = openOutputContext(this.targetOutput());
       this.master = this.context.createGain();
       this.master.gain.value = this.settings.muted() ? 0 : this.settings.volume();
       this.master.connect(this.context.destination);
@@ -392,7 +404,9 @@ export class PlaybackService {
       // the output failed (device lost): open a new context
       const ctx = this.context;
       ctx.addEventListener('error', () => {
-        if (this.context === ctx) this.renewContext();
+        if (this.context !== ctx) return;
+        this.dropOutput(ctx);
+        this.renewContext();
       });
     }
     return this.context;
@@ -439,7 +453,10 @@ export class PlaybackService {
       await Promise.race([ctx.resume().catch(() => undefined), new Promise((done) => setTimeout(done, RESUME_TIMEOUT))]);
       if (this.context !== ctx) return null;
       const state = ctx.state as AudioContextState; // changed meanwhile: not narrowed
-      if (state !== 'running') return { reason: `context ${ctx.state}` };
+      if (state !== 'running') {
+        this.dropOutput(ctx);
+        return { reason: `context ${ctx.state}` };
+      }
     }
     // the audio does not reach the device (playout statistics, where the web view has them)
     const stats = playoutStats(ctx);
@@ -456,8 +473,19 @@ export class PlaybackService {
     if (typeof sinkId !== 'string') return null;
     await this.devices.readPresent();
     if (!this.devices.knowsOutputs()) return null;
+    return this.context === ctx && sinkId !== this.targetOutput() ? { reason: 'chosen device not in use' } : null;
+  }
+
+  /** The output the context should be on: the chosen device when it is there and did not fail, else the default (''). */
+  private targetOutput(): string {
     const id = this.devices.usableOutput(this.settings.audioOutput()?.id);
-    return this.context === ctx && sinkId !== id ? { reason: 'chosen device not in use' } : null;
+    return id === this.badOutput ? '' : id;
+  }
+
+  /** A context on a chosen device that does not start or fails: the next one goes to the default output. */
+  private dropOutput(ctx: AudioContext): void {
+    const sinkId = (ctx as AudioContext & { sinkId?: unknown }).sinkId;
+    if (typeof sinkId === 'string' && sinkId) this.badOutput = sinkId;
   }
 }
 
