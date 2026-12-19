@@ -194,7 +194,7 @@ await callTool('undo');
 // trumpet: a melody, one note at a time, through a .mid with its program
 const trumpet = await callTool('add_midi_track', { instrument: 'trumpet' });
 const trumpetTrackId = trumpet.trackId ?? trumpet.track?.id ?? trumpet.id;
-check('add_midi_track: a trumpet track', JSON.stringify(trumpet).includes('iowa'));
+check('add_midi_track: a trumpet track', JSON.stringify(trumpet).includes('vsco'));
 const trumpetClip = await callTool('set_midi_clip', { trackId: trumpetTrackId, start: 0, bpm: 100, bars: 2 });
 const trumpetId = trumpetClip.clipId ?? trumpetClip.clip?.id ?? trumpetClip.id;
 const empty = String(await callTool('get_pattern', { clipId: trumpetId }));

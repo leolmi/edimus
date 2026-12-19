@@ -521,7 +521,7 @@ appTool(
   {
     instrument: z.enum(['drums', 'bass', 'piano', 'trumpet']).optional().describe('Default drums'),
     name: z.string().optional().describe('Default: Drums / Bass / Piano / Trumpet, in the language of the app'),
-    kit: z.string().optional().describe('Kit id of the instrument; default the first of list_instruments (virtuosity, growly: electric bass; double basses: meatbass, sneakybass; steinway: grand piano; iowa: warm solo trumpet)'),
+    kit: z.string().optional().describe('Kit id of the instrument; default the first of list_instruments (virtuosity, growly: electric bass; double basses: meatbass, sneakybass; steinway: grand piano; vsco: open trumpet without vibrato; iowa: warm trumpet with vibrato)'),
   },
 );
 appTool(

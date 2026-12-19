@@ -24,7 +24,7 @@ export interface KitPiece {
 }
 
 /**
- * public/instruments/<type>/<id>/kit.json (built by scripts/build-drumkit.mjs, build-basskit.mjs, build-uprightkit.mjs, build-pianokit.mjs, build-trumpetkit.mjs).
+ * public/instruments/<type>/<id>/kit.json (built by scripts/build-drumkit.mjs, build-basskit.mjs, build-uprightkit.mjs, build-pianokit.mjs, build-trumpetkit.mjs, build-vscotrumpet.mjs).
  * A pitched kit (bass, piano, trumpet) has the sampled notes only: the others play the nearest one at another speed, and the notes last `len`.
  */
 export interface DrumKit {
@@ -52,13 +52,13 @@ export interface DrumKit {
 }
 
 /** Kits shipped with the app, with their kind (folders in public/instruments/<type>). */
-const KITS: Record<string, InstrumentType> = { virtuosity: 'drums', growly: 'bass', meatbass: 'bass', sneakybass: 'bass', steinway: 'piano', iowa: 'trumpet' };
+const KITS: Record<string, InstrumentType> = { virtuosity: 'drums', growly: 'bass', meatbass: 'bass', sneakybass: 'bass', steinway: 'piano', vsco: 'trumpet', iowa: 'trumpet' };
 export const DRUM_KITS = ['virtuosity'];
 export const DEFAULT_DRUM_KIT = 'virtuosity';
 export const BASS_KITS = ['growly', 'meatbass', 'sneakybass'];
 export const DEFAULT_BASS_KIT = 'growly';
 export const PIANO_KITS = ['steinway'];
-export const TRUMPET_KITS = ['iowa'];
+export const TRUMPET_KITS = ['vsco', 'iowa'];
 /** Kits of each kind of instrument (the first is the default). */
 export const INSTRUMENT_KITS: Record<InstrumentType, readonly string[]> = { drums: DRUM_KITS, bass: BASS_KITS, piano: PIANO_KITS, trumpet: TRUMPET_KITS };
 

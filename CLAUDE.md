@@ -86,8 +86,8 @@ src/platform/           implementazioni delle porte: neutralino/ (ffmpeg, dialog
                         web/ (File System Access API, Rubber Band e encoder wasm); platform.providers.ts sceglie la piattaforma della build,
                         sostituito da platform.providers.web.ts nella configurazione `web`
 mcp/                    server MCP (Node, stdio), guida per l'AI (guide.mjs), build dell'exe (build-exe.mjs)
-scripts/                licenses.mjs, package.mjs, build-drumkit.mjs (kit di batteria da Virtuosity Drums), build-basskit.mjs (basso da Growlybass), build-uprightkit.mjs (contrabbassi da Meatbass e Sneakybass), build-pianokit.mjs (pianoforte Steinway B da VCSL), build-trumpetkit.mjs (tromba dai campioni dell'Università dell'Iowa)
-public/instruments/     kit di campioni degli strumenti virtuali, per tipo (drums/, bass/, piano/; kit.json + Ogg Opus)
+scripts/                licenses.mjs, package.mjs, build-drumkit.mjs (kit di batteria da Virtuosity Drums), build-basskit.mjs (basso da Growlybass), build-uprightkit.mjs (contrabbassi da Meatbass e Sneakybass), build-pianokit.mjs (pianoforte Steinway B da VCSL), build-trumpetkit.mjs (tromba dai campioni dell'Università dell'Iowa), build-vscotrumpet.mjs (tromba senza vibrato da VSCO 2 CE)
+public/instruments/     kit di campioni degli strumenti virtuali, per tipo (drums/, bass/, piano/, trumpet/; kit.json + Ogg Opus)
 ```
 
 ## Regole del progetto

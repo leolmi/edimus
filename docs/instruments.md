@@ -33,7 +33,7 @@ Track {
   clips: TrackClip[];        // TrackClip = Clip | MidiClip; tracce midi: solo MidiClip
 }
 
-Instrument { type: 'drums' | 'bass' | 'piano' | 'trumpet'; kit: string /* id del kit, es. 'virtuosity', 'growly', 'steinway', 'iowa' */ }
+Instrument { type: 'drums' | 'bass' | 'piano' | 'trumpet'; kit: string /* id del kit, es. 'virtuosity', 'growly', 'steinway', 'vsco', 'iowa' */ }
 
 MidiClip {
   kind: 'midi';           // distingue le clip MIDI da quelle audio (isMidiClip)
@@ -129,7 +129,7 @@ public/instruments/<tipo>/<kit>/        (tipo: drums, bass, piano, trumpet)
 ```
 
 - La cartella del kit dipende dal suo tipo (`KITS` in `core/instruments/kit.ts`: `virtuosity` →
-  `drums`, `growly`, `meatbass` e `sneakybass` → `bass`, `steinway` → `piano`, `iowa` → `trumpet`); i kit di ogni tipo sono in `INSTRUMENT_KITS` (il primo è il predefinito).
+  `drums`, `growly`, `meatbass` e `sneakybass` → `bass`, `steinway` → `piano`, `vsco` e `iowa` → `trumpet`); i kit di ogni tipo sono in `INSTRUMENT_KITS` (il primo è il predefinito).
   Il nome mostrato nell'interfaccia è `kit.<id>` in i18n.
 - **Kit intonati** (`pitched: true`): `notes` contiene solo le note campionate; ogni nota di `range`
   suona la campionata più vicina (a pari distanza quella sopra) a velocità `2^(semitoni/12)`
@@ -249,8 +249,29 @@ node scripts/build-trumpetkit.mjs <cartella> [--bitrate 80]
 - Suona una nota alla volta, come il basso. Non c'è il legato (ogni nota riparte con il suo attacco) e un campione dura
   4–5 s, senza loop. Senza ambiente: il riverbero va messo sulla traccia.
 - Estensione suonata: quella campionata; `release` 0,07 s. Risultato: 105 file mono, ~7 MB.
-- Alternative ascoltate: la tromba di VSCO 2 CE (CC0, 11 note × 2 dinamiche, anche con sordina Harmon), candidata per un
-  secondo kit; la Iowa senza equalizzatore.
+- Alternative ascoltate: la Iowa senza equalizzatore. Ascoltata nei pezzi, il vibrato registrato nei campioni la rende poco
+  adatta alle melodie tenute: per queste c'è la tromba VSCO, il kit predefinito.
+
+### Tromba VSCO
+
+Ricavata dalla tromba di [VSCO 2 CE](https://github.com/sgossner/VSCO-2-CE) (CC0, Versilian Studios Chamber Orchestra,
+Community Edition): suono aperto e fermo, **senza vibrato**, ripreso in una sala, con lo script `scripts/build-vscotrumpet.mjs`:
+
+```
+node scripts/build-vscotrumpet.mjs <cartella> [--max 10] [--bitrate 96]
+```
+
+- `<cartella>` è una copia di VSCO 2 CE o una cartella con il suo `LICENSE` e `Brass/Trumpet/sus` (20 file wav, 39 MB). I nomi dei
+  file sono un'ottava sotto (C3 è il Do centrale): lo script prende la nota dall'altezza misurata.
+- 10 note campionate a terze minori da F3 (53) a C6 (84) × 2 strati: quello piano (`v1`, morbido e un po' soffiato) fino a velocity
+  110, quello forte (`v3`) sopra. Lo strato piano è registrato molto più basso (fino a −20 dB): lo script dà a ogni strato il
+  volume della sua velocity, come per la Iowa, e compensa il 70% delle differenze tra le note.
+- Lo script corregge l'intonazione (al massimo 8 cent), taglia da poco prima del soffio dell'attacco (−40 dB dal picco) e a
+  −50 dB, al massimo 10 s con 1,5 s di dissolvenza. Stereo, con l'ambiente della sala.
+- Estensione suonata: quella della Iowa, E3 (52)–D6 (86), così cambiando kit nessuna nota si perde; le note tra quelle campionate
+  suonano la più vicina spostata (fino a un semitono e mezzo), con un timbro appena diverso. `release` 0,1 s. Risultato: 20 file, ~2,8 MB.
+- Scelta ascoltando la stessa frase con: Iowa senza vibrato (mf e pp), VSCO aperta piano e forte, con sordina straight e Harmon.
+  Per una melodia più naturale: note un poco dopo il tempo, attacchi morbidi, un riverbero e un equalizzatore leggero sulla traccia.
 
 ## Riproduzione ed export
 
@@ -492,7 +513,7 @@ richieste musicali (sincopi, ghost note, fill, swing) in modifiche.
 3. Strumenti MCP e guida: da qui si compone a parole. ✔
 4. Traccia di batteria dal "+", clip con doppio clic ed editor delle note. ✔
 5. Import/export `.mid` (✔ batteria, basso, pianoforte e tromba), basso (✔: kit Growly e contrabbassi Meatbass e Sneakybass, note con `len`, editor e griglia
-   MCP), pianoforte (✔: Steinway B, polifonico, con il pedale), tromba (✔: Iowa, solista), altri strumenti (da fare).
+   MCP), pianoforte (✔: Steinway B, polifonico, con il pedale), tromba (✔: VSCO senza vibrato e Iowa, solista), altri strumenti (da fare).
 
 ## Tempo e allineamento
 

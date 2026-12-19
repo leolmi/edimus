@@ -202,7 +202,7 @@ stereo mix, which is rendered by \`export\`.
   humanize 0.1-0.3.
 
 ## Trumpet: composing in words
-1. \`add_midi_track\` {instrument: "trumpet"} (kit \`iowa\`, a solo trumpet with a light vibrato, E3-D6), then a clip with the
+1. \`add_midi_track\` {instrument: "trumpet"} (kit \`vsco\`, an open trumpet without vibrato, soft and breathy, recorded in a room; kit \`iowa\`, warm with a light vibrato, dry; both E3-D6), then a clip with the
    same start, bpm and meter as the ones it plays with. Read the chords with \`get_chart\` when the piece has a structure.
 2. \`set_pattern\` as for the bass: rows are notes (sounding pitch, C4 = 60), \`=\` holds, **one note at a time**; in \`replace\`
    mode a grid replaces the whole line of the bars it covers. Events give exact velocities and lengths. Dm7:
@@ -211,11 +211,14 @@ stereo mix, which is rendered by \`export\`.
    F4:  .... ..x= .... .... | x=.. .... .... ....
    D4:  x=== =... .... .... | .... .... .... ....
    \`\`\`
-- Sound: dark and full from A3 to D5, its best register; brighter and thinner above A5. The tone changes with the velocity:
-  hushed up to 50, full up to 80, brilliant above. A warm ballad sits at 55-80, the peaks of a phrase at 90-110.
-- Every note is tongued (no slurs) and a sample lasts 4-5 s: write longer notes as two, or let them end. To sound connected,
-  hold each note up to the next one; fast runs sound detached.
-- Recorded without a room: add a reverb with \`set_effects\`, and keep it in front of the other instruments.
+- Sound of \`vsco\` (default): straight tone, no vibrato, a little air in the attack, a room around it; soft and round up to
+  velocity 110, fuller and brighter above. Sampled a minor third apart: the notes between are the nearest one moved, so their
+  colour changes slightly. Notes last up to 10 s.
+- Sound of \`iowa\`: dark and full from A3 to D5, its best register; brighter and thinner above A5, with a light vibrato. The
+  tone changes with the velocity: hushed up to 50, full up to 80, brilliant above. A warm ballad sits at 55-80, the peaks of a
+  phrase at 90-110. A sample lasts 4-5 s and is recorded without a room: add a reverb with \`set_effects\`.
+- Every note is tongued (no slurs): to sound connected, hold each note up to the next one; fast runs sound detached. Keep the
+  trumpet in front of the other instruments. A laid-back phrasing: start the notes a little after the beat (+0.05-0.1 beat).
 - Musical choices: think in breaths, phrases of 2-4 bars with a rest of at least half a bar after each; few notes, long ones on
   3rds, 7ths and 9ths, approached by step or from a half step below; start phrases off the beat; repeat a short idea and vary it.
   Cool / modal (Miles Davis): middle register, space, held notes; bebop: eighths with swing written on resolution 12.

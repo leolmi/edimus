@@ -1,0 +1,229 @@
+{
+ "id": "vsco",
+ "instrument": "trumpet",
+ "name": "Trumpet (VSCO 2 CE)",
+ "description": "Open trumpet without vibrato, recorded in a room: soft and breathy, fuller when played loud",
+ "source": "VS Chamber Orchestra: Community Edition (Versilian Studios), Trumpet sustain without vibrato",
+ "url": "https://github.com/sgossner/VSCO-2-CE",
+ "license": "CC0-1.0",
+ "mix": "notes tuned, cut before the breath of the attack, at most 10 s, volume set by the velocity and evened out between the notes; Ogg Opus stereo 96 kbps",
+ "sampleRate": 48000,
+ "pitched": true,
+ "range": {
+  "lo": 52,
+  "hi": 86
+ },
+ "release": 0.1,
+ "notes": {
+  "53": {
+   "name": "F3",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 110,
+     "db": -20.8,
+     "samples": [
+      "F3-1.ogg"
+     ]
+    },
+    {
+     "lo": 111,
+     "hi": 127,
+     "db": -18.8,
+     "samples": [
+      "F3-2.ogg"
+     ]
+    }
+   ]
+  },
+  "57": {
+   "name": "A3",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 110,
+     "db": -20.3,
+     "samples": [
+      "A3-1.ogg"
+     ]
+    },
+    {
+     "lo": 111,
+     "hi": 127,
+     "db": -18.3,
+     "samples": [
+      "A3-2.ogg"
+     ]
+    }
+   ]
+  },
+  "60": {
+   "name": "C4",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 110,
+     "db": -20.1,
+     "samples": [
+      "C4-1.ogg"
+     ]
+    },
+    {
+     "lo": 111,
+     "hi": 127,
+     "db": -18.1,
+     "samples": [
+      "C4-2.ogg"
+     ]
+    }
+   ]
+  },
+  "63": {
+   "name": "D#4",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 110,
+     "db": -19,
+     "samples": [
+      "Ds4-1.ogg"
+     ]
+    },
+    {
+     "lo": 111,
+     "hi": 127,
+     "db": -17,
+     "samples": [
+      "Ds4-2.ogg"
+     ]
+    }
+   ]
+  },
+  "67": {
+   "name": "G4",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 110,
+     "db": -18.6,
+     "samples": [
+      "G4-1.ogg"
+     ]
+    },
+    {
+     "lo": 111,
+     "hi": 127,
+     "db": -16.6,
+     "samples": [
+      "G4-2.ogg"
+     ]
+    }
+   ]
+  },
+  "70": {
+   "name": "A#4",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 110,
+     "db": -18.9,
+     "samples": [
+      "As4-1.ogg"
+     ]
+    },
+    {
+     "lo": 111,
+     "hi": 127,
+     "db": -16.9,
+     "samples": [
+      "As4-2.ogg"
+     ]
+    }
+   ]
+  },
+  "74": {
+   "name": "D5",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 110,
+     "db": -16.9,
+     "samples": [
+      "D5-1.ogg"
+     ]
+    },
+    {
+     "lo": 111,
+     "hi": 127,
+     "db": -14.9,
+     "samples": [
+      "D5-2.ogg"
+     ]
+    }
+   ]
+  },
+  "77": {
+   "name": "F5",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 110,
+     "db": -17.1,
+     "samples": [
+      "F5-1.ogg"
+     ]
+    },
+    {
+     "lo": 111,
+     "hi": 127,
+     "db": -15.1,
+     "samples": [
+      "F5-2.ogg"
+     ]
+    }
+   ]
+  },
+  "81": {
+   "name": "A5",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 110,
+     "db": -16.5,
+     "samples": [
+      "A5-1.ogg"
+     ]
+    },
+    {
+     "lo": 111,
+     "hi": 127,
+     "db": -14.5,
+     "samples": [
+      "A5-2.ogg"
+     ]
+    }
+   ]
+  },
+  "84": {
+   "name": "C6",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 110,
+     "db": -16.3,
+     "samples": [
+      "C6-1.ogg"
+     ]
+    },
+    {
+     "lo": 111,
+     "hi": 127,
+     "db": -14.3,
+     "samples": [
+      "C6-2.ogg"
+     ]
+    }
+   ]
+  }
+ }
+}
