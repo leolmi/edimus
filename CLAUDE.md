@@ -120,8 +120,11 @@ kits/                   kit solo scaricabili (stessa struttura) e catalog.json d
 - **Funzioni esposte all'AI**: una nuova capacità di editing va aggiunta anche a
   `core/ai/ai-commands.service.ts`, `mcp/server.mjs` (strumento) e, se cambia il modello o
   l'uso, `mcp/guide.mjs`.
-- **Licenze**: progetto non distribuito, librerie GPL ammesse; ogni componente di terze
-  parti deve comparire in `THIRD_PARTY_LICENSES.md` / scheda Info e licenze (`npm run licenses`).
+- **Licenze**: edimus è MIT (`LICENSE`). Nell'app desktop niente componenti GPL inclusi (ffmpeg
+  e yt-dlp si scaricano a parte); la build web include `rubberband-wasm` (GPLv2) e si distribuisce
+  sotto GPL (vedi README). Un componente GPL nuovo va solo nella build web o scaricato a parte, e
+  chiedendo prima. Ogni componente di terze parti deve comparire in `THIRD_PARTY_LICENSES.md` /
+  scheda Info e licenze (`npm run licenses`).
 - **Aiuto in linea**: ogni funzione nuova o cambiata va descritta anche in
   `features/help/help-content.ts` (Guida e, se è un'operazione comune, Come fare), it ed en.
 - **Documentazione**: quando cambia un comportamento descritto in `docs/` o qui, aggiornare

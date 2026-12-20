@@ -129,6 +129,11 @@ comandi della sezione [Sviluppo](#sviluppo) e ottenere lo stesso programma.
 
 ## Licenze
 
+edimus è distribuito con licenza [MIT](LICENSE). La build web (`npm run build:web`) include
+Rubber Band in WebAssembly (`rubberband-wasm`, licenza GPLv2): chi la distribuisce lo fa nei termini
+della GPL, che sono rispettati perché i sorgenti di edimus sono pubblici. L'app desktop non include
+componenti GPL.
+
 Le licenze di tutti i componenti di terze parti sono in
 [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md) e nella scheda *Info e licenze* dell'Aiuto
 dell'app (rigenerate da `npm run licenses`). ffmpeg non è incluso nelle release: l'app lo scarica,
