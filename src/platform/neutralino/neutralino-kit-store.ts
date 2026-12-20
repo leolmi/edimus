@@ -8,7 +8,7 @@ import {
   listBuiltinKits,
   readBuiltinFile,
 } from '../../app/core/instruments/kit-files';
-import { KitEntry, KitFile, KitStore } from '../../app/core/platform/kit-store.port';
+import { KitEntry, KitFile, KitFolder, KitStore } from '../../app/core/platform/kit-store.port';
 import { appPath, nativePath } from './app-paths';
 
 const slashes = (path: string) => path.replaceAll('\\', '/');
@@ -65,6 +65,19 @@ export class NeutralinoKitStore extends KitStore {
   async remove(entry: KitEntry): Promise<void> {
     if (entry.origin !== 'user') throw new Error(`${entry.id}: a kit of the app cannot be removed`);
     await filesystem.remove(`${await this.folder()}/${entry.instrument}/${entry.id}`);
+  }
+
+  async chooseFolder(title: string): Promise<KitFolder | null> {
+    const chosen = await os.showFolderDialog(title);
+    if (!chosen) return null;
+    const dir = slashes(chosen).replace(/\/+$/, '');
+    const entries = await filesystem.readDirectory(dir);
+    return {
+      name: dir.slice(dir.lastIndexOf('/') + 1),
+      files: entries
+        .filter((e) => e.type === 'FILE')
+        .map((e) => ({ name: e.entry, read: () => filesystem.readBinaryFile(`${dir}/${e.entry}`) })),
+    };
   }
 
   override async reveal(): Promise<void> {

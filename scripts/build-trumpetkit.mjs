@@ -1,4 +1,4 @@
-// Builds the trumpet of the app (public/instruments/trumpet/iowa/) from the Bb trumpet of the University of Iowa
+// Builds the Iowa trumpet kit (kits/trumpet/iowa/, downloadable from the catalog) from the Bb trumpet of the University of Iowa
 // Musical Instrument Samples: a Bach Stradivarius played with vibrato in an anechoic chamber, every semitone from
 // E3 to D6 at three dynamics, each file a chromatic scale. The notes are cut out of the scales, tuned, warmed with an
 // equalizer (recorded dry and close to the bell, the low and middle notes have a weak fundamental), brought to the
@@ -52,7 +52,7 @@ if (!folder || missing.length) {
 }
 const ffmpeg = option('ffmpeg', existsSync(join(root, 'tools/ffmpeg/bin/ffmpeg.exe')) ? join(root, 'tools/ffmpeg/bin/ffmpeg.exe') : 'ffmpeg');
 const bitrate = Number(option('bitrate', '80'));
-const out = join(root, 'public/instruments/trumpet', ID);
+const out = join(root, 'kits/trumpet', ID);
 
 // --- audio (mono) ------------------------------------------------------------------------------
 

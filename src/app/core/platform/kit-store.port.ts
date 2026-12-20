@@ -21,6 +21,12 @@ export interface KitFile {
   data: ArrayBuffer;
 }
 
+/** A folder chosen by the user to add as a kit: its name and its files (not the sub-folders), read when needed. */
+export interface KitFolder {
+  name: string;
+  files: { name: string; read(): Promise<ArrayBuffer> }[];
+}
+
 /**
  * Kits of the virtual instruments: the ones shipped with the app (assets listed in instruments/index.json) and
  * the ones of the user (folder `kits/` beside the app, `tools/kits/` from the sources; the Origin Private File
@@ -39,6 +45,8 @@ export abstract class KitStore {
   ): Promise<void>;
   /** Removes a user kit (a shipped one cannot be removed). */
   abstract remove(entry: KitEntry): Promise<void>;
+  /** A folder chosen by the user, to add as a kit (null when cancelled); checked and installed by KitRegistryService. */
+  abstract chooseFolder(title: string): Promise<KitFolder | null>;
   /** Opens the folder of the user kits in the file manager, where the platform has one. */
   reveal?(): Promise<void>;
 }

@@ -4,6 +4,7 @@ import { Injectable, Injector, computed, effect, inject, signal, untracked } fro
 import { MatDialog } from '@angular/material/dialog';
 import { firstValueFrom } from 'rxjs';
 import { ExportDialogComponent, FORMATS } from '../features/export/export-dialog.component';
+import { openKitsDialog } from '../features/kits/kits-dialog.component';
 import { RecentFilesChoice, RecentFilesDialogComponent } from '../features/recent/recent-files-dialog.component';
 import { RenameDialogComponent, RenameDialogData } from '../features/rename/rename-dialog.component';
 import { SourceFilesDialogComponent } from '../features/sources/source-files-dialog.component';
@@ -166,6 +167,7 @@ export class DocumentService {
         this.message.set({ key: 'open.montage', params: { path: montagePath } });
         void this.recent.touch(montagePath);
         await this.confirmUpgrade();
+        await this.offerMissingKits();
         // files moved, deleted or (in the browser) to allow again: asked at once
         const files = await this.sourceFiles.check();
         if (files.some((f) => f.access !== 'ready')) this.showSourceFiles();
@@ -250,6 +252,26 @@ export class DocumentService {
     const choice = await this.asks.ask(this.i18n.t('upgrade.title'), message, { yes: this.i18n.t('ask.save'), no: this.i18n.t('upgrade.later') });
     if (choice === 'yes') await this.save();
     else this.message.set({ key: 'upgrade.pending' });
+  }
+
+  /** Kits not installed used by tracks with clips (played by the default kit of their kind). */
+  private missingKits(): string[] {
+    return [...new Set(this.montages.montage().tracks.flatMap((t) => (t.instrument && t.clips.length && this.kitRegistry.missing(t.instrument) ? [t.instrument.kit] : [])))];
+  }
+
+  /**
+   * A montage opened with kits not installed (made on another PC, or with a kit no longer shipped): offers to
+   * download them from the catalog. The montage does not change: it keeps their ids and plays them once installed.
+   */
+  private async offerMissingKits(): Promise<void> {
+    await this.kitRegistry.whenLoaded();
+    const missing = this.missingKits();
+    if (!missing.length) return;
+    const choice = await this.asks.ask(this.i18n.t('kits.missingTitle'), this.i18n.t('kits.missingOpen', { kits: missing.join(', ') }), {
+      yes: this.i18n.t('kits.download'),
+      no: this.i18n.t('upgrade.later'),
+    });
+    if (choice === 'yes') openKitsDialog(this.dialogs, { download: missing });
   }
 
   /** Reopens a file of the recent list; one that is gone leaves the list, unless pinned. */
@@ -349,7 +371,7 @@ export class DocumentService {
     if (this.montages.isEmpty() || this.exporter.progress()) return;
     if (!this.mixer.isComplete()) return this.message.set({ key: 'export.notReady' });
     // a kit not installed is played by the default one: the file would not sound as meant
-    const missing = [...new Set(this.montages.montage().tracks.flatMap((t) => (t.instrument && t.clips.length && this.kitRegistry.missing(t.instrument) ? [t.instrument.kit] : [])))];
+    const missing = this.missingKits();
     if (missing.length) {
       const choice = await this.asks.ask(this.i18n.t('export.title'), this.i18n.t('export.kitMissing', { kits: missing.join(', ') }), { yes: this.i18n.t('export.anyway'), no: this.i18n.t('common.cancel') });
       if (choice !== 'yes') return;

@@ -68,6 +68,9 @@ stereo mix, which is rendered by \`export\`.
   \`set_track\` {trackId, kit} changes the kit, the notes stay).
   A kit not installed (a montage from another PC) stays written in the montage: \`get_state\` marks the track
   \`kitMissing\` and it plays \`playedKit\`, the default kit of its instrument.
+  Only the default kit of each instrument ships with the app; the others (e.g. \`growly\`, \`sneakybass\`, \`iowa\`) are
+  downloaded from the catalog of edimus: \`list_instruments\` {catalog: true} lists them, \`install_kit\` {kit} downloads one.
+  Both go to the network: use them only when the user asks (or agrees when you propose it, e.g. for a \`kitMissing\` track).
   Volume, pan, effects, mute and solo work as for audio tracks; the export includes it.
 - **MIDI clip** (\`kind: "midi"\`, only on MIDI tracks) — \`start\` (timeline seconds, always a
   downbeat), its own steady \`bpm\` and meter (\`beatsPerBar\`, \`beatUnit\` 4 or 8), a whole number
@@ -154,7 +157,8 @@ stereo mix, which is rendered by \`export\`.
 
 ## Bass: composing in words
 0. Kits: \`meatbass\` double bass, warm with a clear attack (default; walking lines, swing), \`growly\` electric
-   bass (rock, funk, pop), \`sneakybass\` double bass played very softly, dark and mellow (ballads, quiet jazz).
+   bass (rock, funk, pop), \`sneakybass\` double bass played very softly, dark and mellow (ballads, quiet jazz);
+   \`growly\` and \`sneakybass\` are downloaded from the catalog (\`install_kit\`) when not installed.
    For jazz prefer a double bass.
 1. \`add_midi_track\` {instrument: "bass", kit}, then a clip with \`set_midi_clip\`: same start, bpm and meter
    as the drum clip it plays with (its bar lines must match).
@@ -206,7 +210,7 @@ stereo mix, which is rendered by \`export\`.
   humanize 0.1-0.3.
 
 ## Trumpet: composing in words
-1. \`add_midi_track\` {instrument: "trumpet"} (kit \`vsco\`, an open trumpet without vibrato, soft and breathy, recorded in a room; kit \`iowa\`, warm with a light vibrato, dry; both E3-D6), then a clip with the
+1. \`add_midi_track\` {instrument: "trumpet"} (kit \`vsco\`, an open trumpet without vibrato, soft and breathy, recorded in a room; kit \`iowa\`, warm with a light vibrato, dry, downloaded from the catalog with \`install_kit\`; both E3-D6), then a clip with the
    same start, bpm and meter as the ones it plays with. Read the chords with \`get_chart\` when the piece has a structure.
 2. \`set_pattern\` as for the bass: rows are notes (sounding pitch, C4 = 60), \`=\` holds, **one note at a time**; in \`replace\`
    mode a grid replaces the whole line of the bars it covers. Events give exact velocities and lengths. Dm7:

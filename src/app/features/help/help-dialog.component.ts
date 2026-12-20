@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
-import { MAT_DIALOG_DATA, MatDialogModule } from '@angular/material/dialog';
+import { MAT_DIALOG_DATA, MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { MatExpansionModule } from '@angular/material/expansion';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTabsModule } from '@angular/material/tabs';
@@ -8,6 +8,7 @@ import { TranslatePipe } from '../../core/i18n/translate.pipe';
 import { PlatformInfo } from '../../core/platform/platform-info';
 import { ShellPort } from '../../core/platform/shell.port';
 import { SettingsService } from '../../core/settings.service';
+import { openKitsDialog } from '../kits/kits-dialog.component';
 import { AiSetupComponent } from './ai-setup.component';
 import { AiWebSetupComponent } from './ai-web-setup.component';
 import { APP_INFO, HELP_CONTENT } from './help-content';
@@ -104,6 +105,10 @@ const TABS: HelpTab[] = ['guide', 'howto', 'ai', 'info'];
                 <dd>{{ platform.runtime }}</dd>
               }
             </dl>
+            <button mat-stroked-button (click)="openKits()">
+              <mat-icon>piano</mat-icon>
+              {{ 'kits.open' | t }}
+            </button>
             <h3>
               <mat-icon>license</mat-icon>
               {{ 'licenses.title' | t }}
@@ -210,6 +215,12 @@ export class HelpDialogComponent {
   protected readonly content = computed(() => HELP_CONTENT[this.settings.language()]);
   protected readonly info = APP_INFO;
   protected readonly version = this.platform.version;
+
+  private readonly dialogs = inject(MatDialog);
+
+  protected openKits(): void {
+    openKitsDialog(this.dialogs);
+  }
 
   /** The repository opens in the system browser (not inside the app window). */
   protected openRepository(): void {

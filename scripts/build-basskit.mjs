@@ -1,4 +1,4 @@
-// Builds the bass of the app (public/instruments/bass/<id>/) from the SFZ release of Growlybass
+// Builds the electric bass kit (kits/bass/growly/, downloadable from the catalog) from the SFZ release of Growlybass
 // (CC0, Karoryfer Samples): the sustained notes of the "clean" mapping (a Squier Jazz Bass recorded
 // direct, sampled every three semitones) with fewer velocity layers and round robins, the tails trimmed,
 // encoded in Ogg Opus with a kit.json of a pitched instrument (the notes between the sampled ones are
@@ -29,7 +29,7 @@ const layerCount = Number(option('layers', '4'));
 const rrCount = Number(option('rr', '2'));
 const maxLength = Number(option('max', '5'));
 const bitrate = Number(option('bitrate', '64'));
-const out = join(root, 'public/instruments/bass/growly');
+const out = join(root, 'kits/bass/growly');
 const RATE = 48000;
 /** The SFZ maps the bass an octave up (as written for bass): the samples sound 12 semitones lower. */
 const OCTAVE_UP = 12;

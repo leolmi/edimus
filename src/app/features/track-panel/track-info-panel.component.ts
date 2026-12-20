@@ -1,7 +1,8 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, signal, untracked } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
-import { MatSelectModule } from '@angular/material/select';
+import { MatDialog } from '@angular/material/dialog';
+import { MatSelect, MatSelectModule } from '@angular/material/select';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { AudioDevicesService } from '../../core/audio/audio-devices.service';
 import { InputMonitor } from '../../core/audio/input-monitor';
@@ -17,6 +18,7 @@ import { MontageService } from '../../core/montage/montage.service';
 import { RouteService } from '../../core/route.service';
 import { SettingsService } from '../../core/settings.service';
 import { TimelineService } from '../../core/timeline/timeline.service';
+import { openKitsDialog } from '../kits/kits-dialog.component';
 import { RouteDialogService } from '../route/route-dialog.service';
 import { FieldComponent } from '../../shared/controls/field.component';
 
@@ -25,6 +27,9 @@ const FLOOR_DB = -60;
 
 /** Value of the channel menu for the default channels (the first two). */
 const DEFAULT_CHANNELS = '';
+
+/** Value of the entry of the Instrument menu that opens the Instruments window (not a kit id: those are [a-z0-9-]). */
+const MORE_KITS = ':more';
 
 /**
  * Settings of the track shown in the side panel: name, audio input (device, channels, live level, latency) and a
@@ -55,14 +60,19 @@ const DEFAULT_CHANNELS = '';
       @if (kits(); as kits) {
         <app-field class="wide">
           <span fieldLabel>{{ 'trackInfo.instrument' | t }}</span>
-          <mat-select [value]="track.instrument?.kit" [disabled]="locked" (selectionChange)="edits.setTrackKit(track.id, $event.value)">
+          <mat-select #kitSelect [value]="track.instrument?.kit" [disabled]="locked" (selectionChange)="chooseKit(track, $event.value, kitSelect)">
             @for (kit of kits; track kit.id) {
               <mat-option [value]="kit.id" [disabled]="kit.missing" [matTooltip]="kit.summary" matTooltipPosition="left">{{ kit.label }}</mat-option>
             }
+            <mat-option [value]="moreKits">{{ 'kits.more' | t }}</mat-option>
           </mat-select>
         </app-field>
         @if (track.instrument && kitRegistry.missing(track.instrument)) {
           <p class="hint error">{{ 'kit.missingHint' | t: { id: track.instrument.kit } }}</p>
+          <button mat-stroked-button class="files" (click)="downloadKit(track.instrument.kit)">
+            <mat-icon>cloud_download</mat-icon>
+            {{ 'kit.download' | t }}
+          </button>
         }
       }
       <!-- a MIDI track plays an instrument, the structure and the sequences are written: nothing to record -->
@@ -421,6 +431,24 @@ export class TrackInfoPanelComponent {
       });
     });
     inject(DestroyRef).onDestroy(stop);
+  }
+
+  /** Value of the menu entry that opens the Instruments window. */
+  protected readonly moreKits = MORE_KITS;
+  private readonly dialogs = inject(MatDialog);
+
+  protected chooseKit(track: Track, value: string, select: MatSelect): void {
+    if (value !== MORE_KITS) {
+      this.edits.setTrackKit(track.id, value);
+      return;
+    }
+    // the menu shows the kit of the track again: the window is not a choice
+    select.writeValue(track.instrument?.kit);
+    openKitsDialog(this.dialogs);
+  }
+
+  protected downloadKit(id: string): void {
+    openKitsDialog(this.dialogs, { download: [id] });
   }
 
   protected rename(track: Track, input: HTMLInputElement): void {

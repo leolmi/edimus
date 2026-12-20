@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, computed, resource, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, resource, signal } from '@angular/core';
+import { KitRegistryService } from '../../core/instruments/kit-registry.service';
 import { MatExpansionModule } from '@angular/material/expansion';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { TranslatePipe } from '../../core/i18n/translate.pipe';
@@ -48,6 +49,27 @@ interface LicenseEntry {
           </mat-expansion-panel>
         }
       </mat-accordion>
+      @if (kits.hasValue() && kits.value().length) {
+        <h4>{{ 'licenses.kits' | t }}</h4>
+        <p class="intro">{{ 'licenses.kitsIntro' | t }}</p>
+        <mat-accordion displayMode="flat">
+          @for (entry of kits.value(); track entry.name) {
+            <mat-expansion-panel [disabled]="!entry.text">
+              <mat-expansion-panel-header class="entry">
+                <mat-panel-title>
+                  <span class="entry-name">{{ entry.name }}</span>
+                  <span class="version">{{ entry.version }}</span>
+                </mat-panel-title>
+                <mat-panel-description>{{ entry.license }}</mat-panel-description>
+              </mat-expansion-panel-header>
+              <ng-template matExpansionPanelContent>
+                <p class="usage">{{ entry.usage }}@if (entry.url) { — {{ entry.url }}}</p>
+                <pre>{{ entry.text }}</pre>
+              </ng-template>
+            </mat-expansion-panel>
+          }
+        </mat-accordion>
+      }
   `,
   styles: `
     :host {
@@ -101,6 +123,10 @@ interface LicenseEntry {
     .error {
       color: var(--mat-sys-error);
     }
+    h4 {
+      margin: 16px 0 4px;
+      font: var(--mat-sys-title-small);
+    }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -113,6 +139,23 @@ export class LicensesComponent {
       if (!response.ok) throw new Error(`licenses.json: ${response.status}`);
       return (await response.json()) as LicenseEntry[];
     },
+  });
+
+  private readonly registry = inject(KitRegistryService);
+
+  /** The user kits (downloaded or added): what their kit.json says, with the text of their LICENSE when there is one. */
+  protected readonly kits = resource({
+    params: () => this.registry.available().filter((e) => e.origin === 'user'),
+    loader: ({ params }) =>
+      Promise.all(
+        params.map(async (entry): Promise<LicenseEntry> => {
+          const text = await this.registry.read(entry, 'LICENSE').then(
+            (data) => new TextDecoder().decode(data),
+            () => null,
+          );
+          return { name: this.registry.label(entry.kit), version: entry.kit.version, license: entry.kit.license ?? '—', url: entry.kit.url ?? null, usage: entry.kit.source ?? '', text };
+        }),
+      ),
   });
 
   protected readonly visible = computed(() => {

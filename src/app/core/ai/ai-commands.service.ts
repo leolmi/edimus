@@ -52,7 +52,9 @@ import {
 import { InstrumentService } from '../instruments/instrument.service';
 import { MidiFilesService } from '../midi-files.service';
 import { DEFAULT_KITS, DrumKit, defaultInstrument, kitNotes, noteName } from '../instruments/kit';
-import { KitRegistryService } from '../instruments/kit-registry.service';
+import { KitCatalogService } from '../instruments/kit-catalog.service';
+import { SettingsService } from '../settings.service';
+import { AvailableKit, KitRegistryService } from '../instruments/kit-registry.service';
 import {
   GRID_LEGEND,
   GRID_RESOLUTIONS,
@@ -162,6 +164,8 @@ export class AiCommandsService {
   private readonly mixer = inject(MixService);
   private readonly instruments = inject(InstrumentService);
   private readonly kitRegistry = inject(KitRegistryService);
+  private readonly kitCatalog = inject(KitCatalogService);
+  private readonly settings = inject(SettingsService);
   private readonly midiFiles = inject(MidiFilesService);
   private readonly charts = inject(ChartService);
   private readonly routes = inject(RouteService);
@@ -471,11 +475,42 @@ export class AiCommandsService {
     },
 
     // --- MIDI tracks and virtual instruments
-    list_instruments: async () => {
+    list_instruments: async (p) => {
       await this.kitRegistry.whenLoaded();
-      const infos = async (type: InstrumentType) => this.kitRegistry.kits(type).map((e) => this.kitInfo(e.kit));
+      const infos = async (type: InstrumentType) => this.kitRegistry.kits(type).map((e) => this.kitInfo(e));
       const [drums, bass, piano, trumpet] = await Promise.all(INSTRUMENT_TYPES.map(infos));
-      return { drums, bass, piano, trumpet, grid: { drums: GRID_LEGEND, bass: PITCHED_LEGEND, piano: PIANO_LEGEND, trumpet: PITCHED_LEGEND, resolutions: GRID_RESOLUTIONS } };
+      const listed = { drums, bass, piano, trumpet, grid: { drums: GRID_LEGEND, bass: PITCHED_LEGEND, piano: PIANO_LEGEND, trumpet: PITCHED_LEGEND, resolutions: GRID_RESOLUTIONS } };
+      if (!p['catalog']) return listed;
+      // the catalog is read from the network only when asked
+      const catalog = await this.kitCatalog.load();
+      if (!catalog) return { ...listed, catalog: { error: this.kitCatalog.error() } };
+      const language = this.settings.language();
+      return {
+        ...listed,
+        catalog: catalog
+          .map((k) => ({ k, status: this.kitCatalog.status(k) }))
+          .filter(({ status }) => status !== 'installed')
+          .map(({ k, status }) => ({
+            kit: k.id,
+            instrument: k.instrument,
+            version: k.version,
+            name: k.label?.[language] ?? k.id,
+            summary: k.summary?.[language],
+            license: k.license,
+            sizeMB: Math.round(this.kitCatalog.size(k) / 1e5) / 10,
+            status: status === 'update' ? 'update available' : status === 'newer' ? 'needs a newer edimus' : 'not installed',
+          })),
+      };
+    },
+    install_kit: async (p) => {
+      const id = String(p['kit'] ?? '');
+      await this.kitRegistry.whenLoaded();
+      const result = await this.kitCatalog.installIds([id]);
+      if (result.error) throw new Error(`Kit ${id} not installed: ${result.error}`);
+      if (result.cancelled) throw new Error(`Download of kit ${id} cancelled`);
+      if (result.unknown.length) throw new Error(`Kit ${id} is not in the catalog (or needs a newer edimus); see list_instruments with catalog: true`);
+      const entry = this.kitRegistry.entry(id);
+      return { installed: result.installed.includes(id), alreadyInstalled: !result.installed.includes(id), kit: entry ? this.kitInfo(entry) : id };
     },
     add_midi_track: async (p) => {
       const type = (p['instrument'] ?? 'drums') as InstrumentType;
@@ -1333,8 +1368,9 @@ export class AiCommandsService {
   }
 
   /** Description of a kit for list_instruments: its pieces, or for a pitched instrument its range. */
-  private kitInfo(kit: DrumKit): Record<string, unknown> {
-    const info = { kit: kit.id, name: kit.name, description: kit.description, license: kit.license };
+  private kitInfo(entry: AvailableKit): Record<string, unknown> {
+    const kit = entry.kit;
+    const info = { kit: kit.id, name: kit.name, description: kit.description, license: kit.license, version: kit.version, origin: entry.origin === 'builtin' ? 'shipped' : 'user' };
     if (kit.pitched) {
       const range = kit.range ?? { lo: 0, hi: 127 };
       return { ...info, range: { lowest: noteName(range.lo), highest: noteName(range.hi), lo: range.lo, hi: range.hi }, monophonic: !kit.polyphonic };

@@ -81,7 +81,8 @@ if (!library || !folder || !existsSync(join(folder, library.folder))) {
 const ffmpeg = option('ffmpeg', existsSync(join(root, 'tools/ffmpeg/bin/ffmpeg.exe')) ? join(root, 'tools/ffmpeg/bin/ffmpeg.exe') : 'ffmpeg');
 const maxLength = Number(option('max', '5'));
 const bitrate = Number(option('bitrate', '64'));
-const out = join(root, 'public/instruments/bass', id);
+// meatbass is shipped with the app, sneakybass is downloaded from the catalog
+const out = join(root, id === 'meatbass' ? 'public/instruments/bass' : 'kits/bass', id);
 
 // --- audio -------------------------------------------------------------------------------------
 

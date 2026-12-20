@@ -1,0 +1,4175 @@
+{
+ "format": 1,
+ "kits": [
+  {
+   "id": "virtuosity",
+   "version": "1.0.0",
+   "instrument": "drums",
+   "format": 1,
+   "label": {
+    "it": "Batteria jazz · Virtuosity Drums",
+    "en": "Jazz drums · Virtuosity Drums"
+   },
+   "summary": {
+    "it": "Batteria jazz suonata con le bacchette, con percussioni",
+    "en": "Contemporary jazz kit played with sticks, with percussion"
+   },
+   "license": "CC0-1.0",
+   "source": "Virtuosity Drums 0.925 by Versilian Studios / Karoryfer Samples (Sam Gossner)",
+   "url": "https://versilian-studios.com/?p=694",
+   "path": "public/instruments/drums/virtuosity",
+   "files": [
+    {
+     "name": "bell-1-1.ogg",
+     "size": 74505,
+     "sha256": "452b51db7df779b75bf9034a883d8aa67fecfe2840335fb6807bf504d325e259"
+    },
+    {
+     "name": "bell-1-2.ogg",
+     "size": 62797,
+     "sha256": "6546a7f9a07f3c4d0ec54551ff46a1a9c770e26b77c24798408e64a560fd2fbe"
+    },
+    {
+     "name": "bell-2-1.ogg",
+     "size": 76471,
+     "sha256": "d5c988e8dbddcf0e4da7a184e2ee7e26f8a64219e180bf5aae1fa5f3cd796aea"
+    },
+    {
+     "name": "bell-2-2.ogg",
+     "size": 75286,
+     "sha256": "682f5c81f17d69cdfe6246c565e120058584da68fac3bda69a7786cc95ddb16f"
+    },
+    {
+     "name": "bell-3-1.ogg",
+     "size": 85476,
+     "sha256": "98b032221d6cdef006986f798f2d34c9a544110075b4db7f68e83ecf06cbf5fb"
+    },
+    {
+     "name": "bell-3-2.ogg",
+     "size": 85906,
+     "sha256": "c6260352755bb896b3ab94f40f143a37d0c42bf1f2566458a32ddd2e1d3c1b65"
+    },
+    {
+     "name": "bongohi-1-1.ogg",
+     "size": 10484,
+     "sha256": "a491fe65dbc515408c4cc8a4d984a28282b141ae44f67e30d6af0d358de0d3b8"
+    },
+    {
+     "name": "bongohi-1-2.ogg",
+     "size": 12345,
+     "sha256": "8791424ff9d1f9fa17f1667ef468845bcd9f66fc1da25237f3b07062f4e93406"
+    },
+    {
+     "name": "bongohi-2-1.ogg",
+     "size": 9419,
+     "sha256": "6a17c7de5251b2f0b9fcfb9cb9446592633e9f9b7115a0a31bbbc690a199d24c"
+    },
+    {
+     "name": "bongohi-2-2.ogg",
+     "size": 9836,
+     "sha256": "079d5bbd70a67bc0140ce7cb51c322eb4db35fff6d0800f773937d6b62d73a3b"
+    },
+    {
+     "name": "bongohi-3-1.ogg",
+     "size": 9013,
+     "sha256": "92b9c134678f7c22edb3f5a61a97e396fec0849e5556fac5af0a6f4e343a36d6"
+    },
+    {
+     "name": "bongohi-3-2.ogg",
+     "size": 8976,
+     "sha256": "4c1fd03cfca82216f68fbe1b63c14a5228258ec2a34a0b36d9b3707e49fde7f5"
+    },
+    {
+     "name": "bongolo-1-1.ogg",
+     "size": 11423,
+     "sha256": "b3c9251c0862809a349f7c37ab0c497c15abd451a0f5151e42f7adeb962d64de"
+    },
+    {
+     "name": "bongolo-1-2.ogg",
+     "size": 12510,
+     "sha256": "a1603e7f1d3c77b944b16fb7d32e633e0314d1fb86bae8ec8f139a2150104d13"
+    },
+    {
+     "name": "bongolo-2-1.ogg",
+     "size": 10654,
+     "sha256": "5524b5d1574f6db5ef4c96cdc0d07de84e29554d2933f6f3a7627383cf0bf353"
+    },
+    {
+     "name": "bongolo-2-2.ogg",
+     "size": 10036,
+     "sha256": "640064ca3d85d056180c48f619a4b741bf83bbe6ee10d2ed4591fc20cfcec9f0"
+    },
+    {
+     "name": "bongolo-3-1.ogg",
+     "size": 10564,
+     "sha256": "adf8b6cd2e834b55782bf38dbb2c350e07a92a597f8e6574fa9c431fa9b886ad"
+    },
+    {
+     "name": "bongolo-3-2.ogg",
+     "size": 9734,
+     "sha256": "f9aacc745270d57258f06c845d047fd5e6c90a773f465add68ed45f83947e066"
+    },
+    {
+     "name": "cabasa-1-1.ogg",
+     "size": 14014,
+     "sha256": "39cc25f6b5e141c7c0bd29a119a1773990845864b2bfd0ae3192a17d76745002"
+    },
+    {
+     "name": "cabasa-1-2.ogg",
+     "size": 6673,
+     "sha256": "62506b65bed109a7791af3f9c7eaf851d261246661b60fe26e5e252e70056bf8"
+    },
+    {
+     "name": "cabasa-2-1.ogg",
+     "size": 9150,
+     "sha256": "7f087f565e0a82a56c9a19b5fc3bf9c63bac2734d1f52fe81d5e3256856ae7e2"
+    },
+    {
+     "name": "cabasa-2-2.ogg",
+     "size": 6311,
+     "sha256": "91e0d1e1edc9ae6967dee8da136a2cc2f067ff238610527a6ec61d6c4b99de7e"
+    },
+    {
+     "name": "claves-1-1.ogg",
+     "size": 14157,
+     "sha256": "5975e5d11c2f2f8e179023cca6a6a9db1fb53a82b1583c173040570df7237703"
+    },
+    {
+     "name": "claves-2-1.ogg",
+     "size": 6363,
+     "sha256": "f20b5349db05c3d842f1ee71350920f81d899ab67955d49d078be2a65902ae5c"
+    },
+    {
+     "name": "claves-3-1.ogg",
+     "size": 5266,
+     "sha256": "7a51de48bd92725ef927347ff5aee9c1f6051493c8d7edf99a098be9872fb268"
+    },
+    {
+     "name": "conga-1-1.ogg",
+     "size": 12697,
+     "sha256": "80166014d712ebd34005eb418aaaeb98fb700a85d26f6ce69172327d8161e1d6"
+    },
+    {
+     "name": "conga-1-2.ogg",
+     "size": 9776,
+     "sha256": "511990e5ceb14383500de716167fea0307525f86b8087a5c534b786df148fa20"
+    },
+    {
+     "name": "conga-2-1.ogg",
+     "size": 11395,
+     "sha256": "eea310e5e50b6e2b2f59362b8bbd75cf6301c336ab28495f435a362db7a4535b"
+    },
+    {
+     "name": "conga-2-2.ogg",
+     "size": 11035,
+     "sha256": "b10dafb2ff25ba263933e9146e147916b5312f5e334b1306848833b614124700"
+    },
+    {
+     "name": "conga-3-1.ogg",
+     "size": 14714,
+     "sha256": "533877105ee4d9c8a1dff9539c7da22b3f109cc8f7505b31d08704c995fa35e6"
+    },
+    {
+     "name": "conga-3-2.ogg",
+     "size": 13121,
+     "sha256": "0085b1d89d0687f11fba976f48768fe412d98426981c11caac6e5132d673718b"
+    },
+    {
+     "name": "congamute-1-1.ogg",
+     "size": 8875,
+     "sha256": "76496b97a8516d2afc14e2dca262f9bc6da41e80f43c2987c9f16895b6f3a008"
+    },
+    {
+     "name": "congamute-1-2.ogg",
+     "size": 10455,
+     "sha256": "7838bf2aa4add7bc6e8b78a7c961e96d180715e239a23485186e357044217dbd"
+    },
+    {
+     "name": "congamute-2-1.ogg",
+     "size": 10181,
+     "sha256": "86bedd4c9bad744541b2aaaee7f85e941944e2f27beca359dfd0a87b10c4af9e"
+    },
+    {
+     "name": "congamute-2-2.ogg",
+     "size": 9597,
+     "sha256": "1ddae50432f7b4f96192b6ca86702ba7f356b237a8dfe07864a6c37d4201d5d9"
+    },
+    {
+     "name": "cowbell-1-1.ogg",
+     "size": 14896,
+     "sha256": "d7319329dd3aa8b430ec1b12043d0c526692f16156a1e761f86318d9e7fa54c1"
+    },
+    {
+     "name": "cowbell-2-1.ogg",
+     "size": 9751,
+     "sha256": "650e0b09e7fa7daa8a01de155c46739d53e379fc35503bdde6c7d0220aa4ed8d"
+    },
+    {
+     "name": "cowbell-3-1.ogg",
+     "size": 8610,
+     "sha256": "815bf95a388bc7f97c15094e6abe98d02f1cd8350923b16bfe782b1946a977e7"
+    },
+    {
+     "name": "crash-1-1.ogg",
+     "size": 84580,
+     "sha256": "6d6b3ae2d0aee00e1a5c16885481133eff816fc95aa9bf5a8f182fcab51b6f46"
+    },
+    {
+     "name": "crash-1-2.ogg",
+     "size": 84872,
+     "sha256": "31e6ea3d1fec27e7874034290560a9f1a963c7cc0a95c88a0708c22dcb9fea9a"
+    },
+    {
+     "name": "crash-2-1.ogg",
+     "size": 84593,
+     "sha256": "00f0dff0acda104aaa752bf3fae2ebff4dd9dfdbc84cb5839ba4edc76333b24d"
+    },
+    {
+     "name": "crash-2-2.ogg",
+     "size": 84664,
+     "sha256": "3ee45e8aff2fe20c804cfbd2e23a86cb77ce7ab4f2c7084499bd5e93d7a77a52"
+    },
+    {
+     "name": "crash-3-1.ogg",
+     "size": 83838,
+     "sha256": "891356d20a52762b9d6363efed1cbf608714a3aa38448a3b8ccd59ecb805b213"
+    },
+    {
+     "name": "crash-3-2.ogg",
+     "size": 83530,
+     "sha256": "a371cdcd40893017d09a52acd297a012dabb3f9a583bc729bc6c0af4fdc0f995"
+    },
+    {
+     "name": "flatride-1-1.ogg",
+     "size": 79843,
+     "sha256": "92ce38516861243da255133e70c5236b6a87fa25f49e8939f95c1c6f9cde4cb1"
+    },
+    {
+     "name": "flatride-1-2.ogg",
+     "size": 77893,
+     "sha256": "3441fe3c3c60f9547c76e5fcb5781675fb3b6ab72742ef538aaed63fe1bf4fe4"
+    },
+    {
+     "name": "flatride-2-1.ogg",
+     "size": 80121,
+     "sha256": "3f385472c97343c4eb956dc9d246918fbdba59b59392124b90464b236d912c22"
+    },
+    {
+     "name": "flatride-2-2.ogg",
+     "size": 79252,
+     "sha256": "8ebd1457990c6facbf351a890a2220ba6dad6ca25d53eff0ae31616562eccadd"
+    },
+    {
+     "name": "flatride-3-1.ogg",
+     "size": 80929,
+     "sha256": "fe3323b76fbc591fe4e31a5479530a2bc993e47769ccb2da26087d66fbec9c28"
+    },
+    {
+     "name": "flatride-3-2.ogg",
+     "size": 83141,
+     "sha256": "353829a16e2b949abcc023d017d273c680b188f74aa2800c3c523f5cc4d23137"
+    },
+    {
+     "name": "hh-1-1.ogg",
+     "size": 10163,
+     "sha256": "904bd977305a9658d92e57e7f6f6cb22f0a5b2e0a2802d3850c873cb3ae6b0b2"
+    },
+    {
+     "name": "hh-1-2.ogg",
+     "size": 7332,
+     "sha256": "54812d3c464eee681b5c4b514c1505c1aaecb5c746f5137d486ed16053d934d6"
+    },
+    {
+     "name": "hh-1-3.ogg",
+     "size": 9431,
+     "sha256": "cbd3b2a5552e19306be5831d24a44b09a23c1efa3c133088c84d94adffd06115"
+    },
+    {
+     "name": "hh-2-1.ogg",
+     "size": 8306,
+     "sha256": "0b6471aa60fc8539f946170452813634d331635232c664b047901e18e9d71b91"
+    },
+    {
+     "name": "hh-2-2.ogg",
+     "size": 7541,
+     "sha256": "97b6e8ba350d526b7e56067dc431f4f2e4e28495e3d79ef72a9afdcb61154168"
+    },
+    {
+     "name": "hh-2-3.ogg",
+     "size": 8505,
+     "sha256": "849bc4d391b1d402f9a2a8049a5b01fa75f0990c94a9103871f6f0fb29a5d7f2"
+    },
+    {
+     "name": "hh-3-1.ogg",
+     "size": 7580,
+     "sha256": "063fd9810401152f42af531b65c874716735ebd2fdaf5c4c385453c6082a4834"
+    },
+    {
+     "name": "hh-3-2.ogg",
+     "size": 9235,
+     "sha256": "e583b96b30833c1fbf8d726745f5eb49be613b6fe232f46d52fc2650318534e1"
+    },
+    {
+     "name": "hh-3-3.ogg",
+     "size": 8671,
+     "sha256": "1d2975c19f8f3e6ddfa8e54d8590df770a26678acf02426d697387e9154b2eb6"
+    },
+    {
+     "name": "hh-4-1.ogg",
+     "size": 8803,
+     "sha256": "66f0af21a65346b041df313d586b575703a36f4af9edb73733047786b7d6b3a5"
+    },
+    {
+     "name": "hh-4-2.ogg",
+     "size": 6515,
+     "sha256": "3c6b55d276a2317561cd8876a9f415f4da4867aec79e086e21decb8377788588"
+    },
+    {
+     "name": "hh-4-3.ogg",
+     "size": 7345,
+     "sha256": "f2ac1dd33442246a9c111adba5b538c8d7a053fc00ff82acaa0467ec612fff94"
+    },
+    {
+     "name": "hhopen-1-1.ogg",
+     "size": 81819,
+     "sha256": "54535423570794e57b0115fcb41a50c180491f1ae8d902c74706bca6b5b399fe"
+    },
+    {
+     "name": "hhopen-1-2.ogg",
+     "size": 82980,
+     "sha256": "ca2cad94c66b31776c97f6cc25d965bbc4ee4feb96c6a3d7fe31511645ea6e7d"
+    },
+    {
+     "name": "hhopen-2-1.ogg",
+     "size": 81271,
+     "sha256": "85c83e2e05e40dbecae5fad1dc6492c785530db675964b7398285f82cbef3a9e"
+    },
+    {
+     "name": "hhopen-2-2.ogg",
+     "size": 81419,
+     "sha256": "e0312146b8413160112c1d7d05e6f08fdff1099589e21226642b15240e918ebe"
+    },
+    {
+     "name": "hhopen-3-1.ogg",
+     "size": 79659,
+     "sha256": "df2a67ba1e7f57cb709a5c8a6ca019f0d65d221c76368f313c66a52aa55f18b6"
+    },
+    {
+     "name": "hhopen-3-2.ogg",
+     "size": 76807,
+     "sha256": "2acbb5c8039fd1febe28499a5c201e6723e1c7e761f0f4af4c7aa817e1cef2bb"
+    },
+    {
+     "name": "hhopen-4-1.ogg",
+     "size": 75247,
+     "sha256": "7cd06cdc629c5b11ecea2a5dc2a830e840beed71754699b651873dd935233ad8"
+    },
+    {
+     "name": "hhopen-4-2.ogg",
+     "size": 78105,
+     "sha256": "a58e05b2429a537e94d37836b08a284c87f6df5fe907ca9c89ad6650ee48834d"
+    },
+    {
+     "name": "hhpedal-1-1.ogg",
+     "size": 20142,
+     "sha256": "ff9a3c7d29f1b1ea66baba5dc9b8f2337c837d7a29910e1c7567dacba5dc2830"
+    },
+    {
+     "name": "hhpedal-1-2.ogg",
+     "size": 20026,
+     "sha256": "53fc1794749802dc8e3d1433fb46c12ffe0494010bb7352b202d5eb417063ccd"
+    },
+    {
+     "name": "hhpedal-2-1.ogg",
+     "size": 20344,
+     "sha256": "9a291de84e971ae899b505f4604d91047cb105da0a7d62bb64b064fe63e60d81"
+    },
+    {
+     "name": "hhpedal-2-2.ogg",
+     "size": 20388,
+     "sha256": "d7894a46dfb387edf6e4671fbd1ae422b093c7a9e9828ee4f3734c540c174278"
+    },
+    {
+     "name": "hhpedal-3-1.ogg",
+     "size": 20434,
+     "sha256": "1302a5a0695711bb78cc806fedf9ff159be47c48194a3aba335100332457cb39"
+    },
+    {
+     "name": "hhpedal-3-2.ogg",
+     "size": 20883,
+     "sha256": "1a24a5605da4d668b8bcddefb13c7f8240a32565205875ce67dc4fdaac17538d"
+    },
+    {
+     "name": "kick-1-1.ogg",
+     "size": 33687,
+     "sha256": "6368576e9249d434f53f2869af1feff01f259af92903434b17fd9aa389fd2adf"
+    },
+    {
+     "name": "kick-1-2.ogg",
+     "size": 26631,
+     "sha256": "41cfaf6532ac5e95665c04ffc0b0d2a4918f7f4d15ffdeaf67783a4aed3c3b3d"
+    },
+    {
+     "name": "kick-1-3.ogg",
+     "size": 28263,
+     "sha256": "b4c5791d4dae3b32f4a8c051be55885bace4f87f3b981f5a661461a39db3074c"
+    },
+    {
+     "name": "kick-2-1.ogg",
+     "size": 27839,
+     "sha256": "5e50b2584450afac4cf0445d92cc929a829cdd3be7abf978c8ca188ca8fd2dd9"
+    },
+    {
+     "name": "kick-2-2.ogg",
+     "size": 25694,
+     "sha256": "38eb360beea7ddc39172c519ecf2f771e28f4ebb4bb1c645fb837d0c190a60d9"
+    },
+    {
+     "name": "kick-2-3.ogg",
+     "size": 28290,
+     "sha256": "5fd29f54a0edfd1862e669838b8a3a3a06a62bcd38cb1749162d3a10a5b1fbeb"
+    },
+    {
+     "name": "kick-3-1.ogg",
+     "size": 29190,
+     "sha256": "4d39709effa75523de6ae678f5dbab66a94861205ac6cfe7393e99329e2a6dd1"
+    },
+    {
+     "name": "kick-3-2.ogg",
+     "size": 30763,
+     "sha256": "beefd539cd041c43a2cf7638c78f92bf149a3710cc0b9d5472cef4c0c381077f"
+    },
+    {
+     "name": "kick-3-3.ogg",
+     "size": 30990,
+     "sha256": "14d73512375405b34378694bc5ca18765b5cc7dc5cb121d38af353f901f9562c"
+    },
+    {
+     "name": "kick-4-1.ogg",
+     "size": 29428,
+     "sha256": "4525ea27a93e7fbccdb6a4114efecddfcdae5903925ca69c2646605309db3b4a"
+    },
+    {
+     "name": "kick-4-2.ogg",
+     "size": 29814,
+     "sha256": "f68bf285e80c79189039de7040e05f24e6a23a3d288a30360665784598098c87"
+    },
+    {
+     "name": "kick-4-3.ogg",
+     "size": 28315,
+     "sha256": "abd1a4cfa8b1807379a94dfeaa6b3940181bf94ff6fac28d71883711c28c944e"
+    },
+    {
+     "name": "LICENSE",
+     "size": 7048,
+     "sha256": "a2010f343487d3f7618affe54f789f5487602331c0a8d03f49e9a7c547cf0499"
+    },
+    {
+     "name": "ride-1-1.ogg",
+     "size": 81209,
+     "sha256": "f23c6588f775fe647db2ae84681a70a135bb169d7e0139acd4a7b701fc9a85ad"
+    },
+    {
+     "name": "ride-1-2.ogg",
+     "size": 82816,
+     "sha256": "f57bf0c0539608a764a9ae44439a6807eae4d846211832a9bd99476549683e80"
+    },
+    {
+     "name": "ride-1-3.ogg",
+     "size": 82525,
+     "sha256": "b3b42e7f9347f5148ad38f494cd6399ff6e702e1455367c4db4b8fe900491b6a"
+    },
+    {
+     "name": "ride-2-1.ogg",
+     "size": 80989,
+     "sha256": "185c10308f0d93c8f91fc636404195069c49526a935d4de3ccb28c074f60afd3"
+    },
+    {
+     "name": "ride-2-2.ogg",
+     "size": 85812,
+     "sha256": "01df92c45aea339168e4dd43bc666fa8955eda0053d5573afd2fde1780b9d4a1"
+    },
+    {
+     "name": "ride-2-3.ogg",
+     "size": 86138,
+     "sha256": "47cae7ba149b13d212f15b6aea9b1c6020050c639ec8a27f7adb5225860d0504"
+    },
+    {
+     "name": "ride-3-1.ogg",
+     "size": 81665,
+     "sha256": "073b0efe2ea2736bf27c59234fbec8454dfaa9926df93a9d40bbbe58d85d1a92"
+    },
+    {
+     "name": "ride-3-2.ogg",
+     "size": 71691,
+     "sha256": "ee913938b30c9447f355de2cedc8d689c8f2b8edc954f2c71a047ab8e7221397"
+    },
+    {
+     "name": "ride-3-3.ogg",
+     "size": 86525,
+     "sha256": "bb1fb303d1534600d4a25034dc7de45a0e852770379dd2441daf9a8e363bbc76"
+    },
+    {
+     "name": "rim-1-1.ogg",
+     "size": 19822,
+     "sha256": "cdd6360d0c6f0d7e2c63744e91b7de4fc0213fcd5da5fe017405b3d66a8d5307"
+    },
+    {
+     "name": "rim-2-1.ogg",
+     "size": 20419,
+     "sha256": "d186e1f805c4267d3c4cd2527ffc44111653daf76eeebf4393e4eca40f10b4de"
+    },
+    {
+     "name": "rim-2-2.ogg",
+     "size": 21005,
+     "sha256": "2cabaa1a4fc7eb6e7718b4019b9295d4974db4c1a9249f1310c89e559aa70277"
+    },
+    {
+     "name": "rim-3-1.ogg",
+     "size": 21153,
+     "sha256": "d770605e0a4c814aeb4368d439ae727464bf161b380135dd68222d02c43697fe"
+    },
+    {
+     "name": "rim-3-2.ogg",
+     "size": 20555,
+     "sha256": "3b73e4d37660f1ae63bc692bb5e018f6800f3d1f62ea41d8f6a205eebfe7ab4d"
+    },
+    {
+     "name": "rim-4-1.ogg",
+     "size": 11288,
+     "sha256": "4e48ef6a27152423d344b28f7d2d47b799870946969bac53cbf65afe644c7768"
+    },
+    {
+     "name": "rim-4-2.ogg",
+     "size": 12317,
+     "sha256": "574cf18f52cc63785c656562b2fe91cd6832f66349d59d3b466222fd5aa5696e"
+    },
+    {
+     "name": "rimshot-1-1.ogg",
+     "size": 37477,
+     "sha256": "4d76bc7fa0652242f2715d72c70484843154d01145bb885659e23cdde525bd07"
+    },
+    {
+     "name": "rimshot-2-1.ogg",
+     "size": 28726,
+     "sha256": "a7df116f70eff2f29805f51414eb0c5c91a02c06682c93963450dc18f3c9a814"
+    },
+    {
+     "name": "rimshot-2-2.ogg",
+     "size": 27217,
+     "sha256": "759b75e106cf78a53e15182fffd1b91c29ebfb4505736c8be6a490271042f009"
+    },
+    {
+     "name": "rimshot-3-1.ogg",
+     "size": 28496,
+     "sha256": "cbf7e59d9c832581b0afc9e6c3f2cae457a9dadb16628419dc23cd68b52dd7f2"
+    },
+    {
+     "name": "rimshot-3-2.ogg",
+     "size": 19446,
+     "sha256": "8257412129cd7570ddcc13323a06ed3d37e8a230d1b73c003c7a6adc542ce87c"
+    },
+    {
+     "name": "rimshot-4-1.ogg",
+     "size": 14906,
+     "sha256": "6704943fdc43350047f8cfc4068651cff6b352c1c869b89abc1e86df31b7cf66"
+    },
+    {
+     "name": "rimshot-4-2.ogg",
+     "size": 15966,
+     "sha256": "f05ee84581dfcd5e60dd6231f846ad35412960c1d216938d397d6005bdfa0e11"
+    },
+    {
+     "name": "shaker-1-1.ogg",
+     "size": 10744,
+     "sha256": "7e903302e3979a4fd43553c2467906b697926ccda5730a6f7c47a54aa5d12418"
+    },
+    {
+     "name": "shaker-1-2.ogg",
+     "size": 9756,
+     "sha256": "d559022f4335387c6d84034a7816c9beac2b6c928db14e55bbe67afacf14d488"
+    },
+    {
+     "name": "shakerup-1-1.ogg",
+     "size": 15646,
+     "sha256": "1237f22ba792aa947b737408bbc7f24244613c0a56a01e3f1d1c095ceca7804f"
+    },
+    {
+     "name": "shakerup-1-2.ogg",
+     "size": 13604,
+     "sha256": "a945525c9ca02ecd8bf97ee03f0eacfcc469a8d7385a375277ee3ccf60196df9"
+    },
+    {
+     "name": "sizzle-1-1.ogg",
+     "size": 83252,
+     "sha256": "c5ff2d225ad1c856548301b6de8215991e6e0405ff1c0a4cf04f84670c16be8d"
+    },
+    {
+     "name": "sizzle-1-2.ogg",
+     "size": 84595,
+     "sha256": "e39d5ff0c896f5b8cba143622fffd0724dab64fef93bfb46c1d84e0573d695ed"
+    },
+    {
+     "name": "sizzle-2-1.ogg",
+     "size": 83097,
+     "sha256": "d395b836695c2034779da225f30fba26dad378c223cda89545345ef4ec8b2ba7"
+    },
+    {
+     "name": "sizzle-2-2.ogg",
+     "size": 83588,
+     "sha256": "dfe030c5aa40e8ca70b5b8c9e02ff0ce89347811b795e8412bee1ca828be2195"
+    },
+    {
+     "name": "sizzle-3-1.ogg",
+     "size": 83851,
+     "sha256": "db4acc2dca8bc6f7b312e87c62ca0fb3430155187e264ca6e61f0c34f3d03dd3"
+    },
+    {
+     "name": "sizzle-3-2.ogg",
+     "size": 82352,
+     "sha256": "eebd4d00c86fabf3e4ffbbac070216f752f552ac4aec09945b616753a4ca1aee"
+    },
+    {
+     "name": "snare-1-1.ogg",
+     "size": 25821,
+     "sha256": "b8f228ed5aeff2f09dcbf699524b58c7a7e0d511619c5258cab4f6666bb33e9d"
+    },
+    {
+     "name": "snare-2-1.ogg",
+     "size": 21652,
+     "sha256": "1accac63abf608942bac82495b7e1bb50f3dc1bc17e3e867d34c6d75bb42550e"
+    },
+    {
+     "name": "snare-2-2.ogg",
+     "size": 19698,
+     "sha256": "a400321a79c9e946b3e059c1c74e172e26c0c82fb535c8071629abe064f08bac"
+    },
+    {
+     "name": "snare-3-1.ogg",
+     "size": 21119,
+     "sha256": "513bc78ddcf4d381a0f378920fc650f524f54acada7066b78b201975806591b8"
+    },
+    {
+     "name": "snare-3-2.ogg",
+     "size": 22021,
+     "sha256": "a512971cf243caf22c6a71a9ee692c8dc51a9be9425bcdabd991518e8d8cddb5"
+    },
+    {
+     "name": "snare-4-1.ogg",
+     "size": 20898,
+     "sha256": "f4824b09b140534b68e9d8ffec9a830c1eac3c013849a1bcc03e91689f91cc67"
+    },
+    {
+     "name": "snare-4-2.ogg",
+     "size": 24129,
+     "sha256": "c8eff6439fe1303a06ffe8e18028e49de82b7759785b06554d86418b15420586"
+    },
+    {
+     "name": "snare-5-1.ogg",
+     "size": 20998,
+     "sha256": "901819803552dc6e4f7f060c6588ef584c53c5ffb39bda06ba7a155981bb4ce4"
+    },
+    {
+     "name": "snare-5-2.ogg",
+     "size": 23904,
+     "sha256": "ff8e8854dc7deada60fef00233dcd055ea82d8a9e1be9024b989070bc19bca2c"
+    },
+    {
+     "name": "snare-6-1.ogg",
+     "size": 18026,
+     "sha256": "fed6d69e0256dabe7a9a3759ebe40b3346f8a5eb1de6eceae9825f552e5698b5"
+    },
+    {
+     "name": "snare-6-2.ogg",
+     "size": 20720,
+     "sha256": "d9a60aa7d599ced23817432978e2c4d179d4d014d9fb4ff7763059cc5d1abfd5"
+    },
+    {
+     "name": "snare-7-1.ogg",
+     "size": 17841,
+     "sha256": "0a7f45fa6054f11ffef26f92bacf6cbd834fbd035e9598521ffad1dd3630f2e8"
+    },
+    {
+     "name": "snare-7-2.ogg",
+     "size": 15197,
+     "sha256": "7d0a421b5e00d92a2aa1fd6ee6bf4ef7607545fb8c7d535d80d61881e7582d8d"
+    },
+    {
+     "name": "splash-1-1.ogg",
+     "size": 78770,
+     "sha256": "661c414657c9a3ced861520610a29fe8f1e763606d977b88678820096c6d2fb6"
+    },
+    {
+     "name": "splash-2-1.ogg",
+     "size": 79767,
+     "sha256": "60dced5dbaf37969b20d9e764d51d9d1dff1a7e68d173dee2d46bb826603c06d"
+    },
+    {
+     "name": "splash-3-1.ogg",
+     "size": 81082,
+     "sha256": "5895cbb2f0381959efb9c2e5d6122f2b6e0a73fafe39ca2d0d1ccb02bd93b13a"
+    },
+    {
+     "name": "tambourine-1-1.ogg",
+     "size": 9787,
+     "sha256": "41cbabdb5f45a12bfe8f994f1f8777bc6c5677baa6c2a0cf9c1b90d8d62331bd"
+    },
+    {
+     "name": "tambourine-1-2.ogg",
+     "size": 16909,
+     "sha256": "eb16fccf86f185d2ec51623873491e017325fa747279d15f3dff78b472c65ffb"
+    },
+    {
+     "name": "tomhi-1-1.ogg",
+     "size": 28204,
+     "sha256": "d1e528179f54fb6cf641e8d20002292bb6ab635ae358e123f03760cebd659b57"
+    },
+    {
+     "name": "tomhi-2-1.ogg",
+     "size": 28336,
+     "sha256": "09b0f821f09d20f42a6b9eed4490f54aa5712b5113d8541806afb09cc2e08783"
+    },
+    {
+     "name": "tomhi-2-2.ogg",
+     "size": 25368,
+     "sha256": "b2798872436c3873c1460502680db620cff505fcd1c4fbe0dcc6ff15d1912910"
+    },
+    {
+     "name": "tomhi-3-1.ogg",
+     "size": 21635,
+     "sha256": "5217480705bf3c473239193672b6d19d340a68b515a966281915c1fd96a94804"
+    },
+    {
+     "name": "tomhi-3-2.ogg",
+     "size": 27448,
+     "sha256": "efac6ea9ef7a64b5486411e02398c09df2f24cf6c5f1ae54606fe44d37f8d174"
+    },
+    {
+     "name": "tomhi-4-1.ogg",
+     "size": 24700,
+     "sha256": "6bdb8e349d83f1bbf634d929361cef734e9323e27b9db7169f096954dedb9a7c"
+    },
+    {
+     "name": "tomhi-4-2.ogg",
+     "size": 23507,
+     "sha256": "795371eed971120dd68f7d29b8ebe18de8b17037752307eb431313f41598aead"
+    },
+    {
+     "name": "tomhi-5-1.ogg",
+     "size": 26150,
+     "sha256": "cab336014b0ca3c44abbae3262c5125bb71c88152ef092dc20cc6244be9aedfb"
+    },
+    {
+     "name": "tomhi-5-2.ogg",
+     "size": 24969,
+     "sha256": "15b01510978dc1014a1f81178a06b40a81671db5a1e0f8bc13fea1596c4a3b43"
+    },
+    {
+     "name": "tomlo-1-1.ogg",
+     "size": 40264,
+     "sha256": "2fcb89b58ceb1951a2f3b9079d316338bbf3274bb2e4e363900701c0bde6083c"
+    },
+    {
+     "name": "tomlo-2-1.ogg",
+     "size": 43587,
+     "sha256": "54786c8c1f2189e2d8521df615a744fa68b12609b32bb7785ec588d565c40e48"
+    },
+    {
+     "name": "tomlo-2-2.ogg",
+     "size": 31200,
+     "sha256": "c17e599392a521a8c23f13384429b72778e002bb4ce5a1627273e5a9a6f65527"
+    },
+    {
+     "name": "tomlo-3-1.ogg",
+     "size": 40246,
+     "sha256": "1cbd59d0e0231fc93553c13f071d4a3be1c1c03de55180c05b5df2351c98a907"
+    },
+    {
+     "name": "tomlo-3-2.ogg",
+     "size": 45805,
+     "sha256": "5a0ea539b9d1a9b2c4c2383cef00eedbe1b7f709c40399e6b2e07ef3d17216f4"
+    },
+    {
+     "name": "tomlo-4-1.ogg",
+     "size": 46547,
+     "sha256": "edb505004e039eb6affb90a299b0dbee2501c4362787106b04ffc2c2de15478a"
+    },
+    {
+     "name": "tomlo-4-2.ogg",
+     "size": 42300,
+     "sha256": "0ffbba520b56be4f495ff40f1828fd9bccdeadc0d31be9651fe8f18279165e94"
+    },
+    {
+     "name": "tomlo-5-1.ogg",
+     "size": 31815,
+     "sha256": "f2a77452fa5f994b25a14411c1e5a800285674f1bf7611200cd39baaf77b6117"
+    },
+    {
+     "name": "tomlo-5-2.ogg",
+     "size": 43388,
+     "sha256": "8a68575ceb89b1175143920fdfec6b456e9974e6edd1406d8939d2e943b7a149"
+    },
+    {
+     "name": "triangle-1-1.ogg",
+     "size": 70032,
+     "sha256": "2ffca6526bf46853df4fc8b3fad09e04cf5995a37e39f532e4cf2fe34d8eccd2"
+    },
+    {
+     "name": "triangle-1-2.ogg",
+     "size": 68637,
+     "sha256": "ba86c85fd7fe0f1eb39c440a206a3695580fff11067204cf0781c17a50fbadc3"
+    },
+    {
+     "name": "triangle-2-1.ogg",
+     "size": 77500,
+     "sha256": "9da5b0147e2cdd6180a85ccac0cd0d0ae27406eea5b98d08d31bd174159e601f"
+    },
+    {
+     "name": "triangle-2-2.ogg",
+     "size": 72145,
+     "sha256": "4c9cedeeed142318c31ec354ad1635840c1bda1b517edbcde92238f5f35c2ffd"
+    },
+    {
+     "name": "trianglemute-1-1.ogg",
+     "size": 22383,
+     "sha256": "17e9ca0c76fd0bb3ab41600f60b06b2cb70058501a3139874f3396b07aa16340"
+    },
+    {
+     "name": "trianglemute-1-2.ogg",
+     "size": 16838,
+     "sha256": "8a922ce9d1f23ec6bcd60b85eee642872f2a834d2f765a78e29f0986f1e0a6b2"
+    },
+    {
+     "name": "tumba-1-1.ogg",
+     "size": 9402,
+     "sha256": "3c5a9e3247fccf8b4f2ac4cfa531ad620720d772078e175a450532eb398ae660"
+    },
+    {
+     "name": "tumba-1-2.ogg",
+     "size": 10573,
+     "sha256": "8fc5bea13d03f0d2d3bd30cc351e96003b3c3423bf3e235390f940b6caf807dc"
+    },
+    {
+     "name": "tumba-2-1.ogg",
+     "size": 10845,
+     "sha256": "63b59247311e976d641ccecc4d292277711e2a03c50e85e976131b2a53a25293"
+    },
+    {
+     "name": "tumba-2-2.ogg",
+     "size": 9933,
+     "sha256": "4d5c660e7779f057477f1f8331dfd4b2672c7b9a2319b4b43795b1220253cdf0"
+    },
+    {
+     "name": "tumba-3-1.ogg",
+     "size": 12203,
+     "sha256": "c247805bd565786d8a428b4c57fd43f238ce3833bd7319d26bb771c4ada9396d"
+    },
+    {
+     "name": "tumba-3-2.ogg",
+     "size": 13245,
+     "sha256": "b4664f8eeb912dae50a1cf08db00348104bb6d6f2c5090a19048128bc1ca68d7"
+    },
+    {
+     "name": "kit.json",
+     "size": 13788,
+     "sha256": "b8cc7edb5a8c41e4e2347b4bf622f90856317a3538cd8c81ec5b895456c78495"
+    }
+   ]
+  },
+  {
+   "id": "meatbass",
+   "version": "1.0.0",
+   "instrument": "bass",
+   "format": 1,
+   "label": {
+    "it": "Contrabbasso caldo · Meatbass",
+    "en": "Warm double bass · Meatbass"
+   },
+   "summary": {
+    "it": "Contrabbasso pizzicato: caldo, con un attacco chiaro",
+    "en": "Double bass, plucked: warm, with a clear attack"
+   },
+   "license": "CC0-1.0",
+   "source": "Meatbass 1.001 by Karoryfer Samples (Karoryfer Lecolds)",
+   "url": "https://github.com/sfzinstruments/karoryfer.meatbass",
+   "path": "public/instruments/bass/meatbass",
+   "files": [
+    {
+     "name": "A0-1-1.ogg",
+     "size": 29965,
+     "sha256": "edfdb46b613829187dcc9a157bb91421fd9bd62cb367ffaddc12ffdfe0d67c4a"
+    },
+    {
+     "name": "A0-1-2.ogg",
+     "size": 31137,
+     "sha256": "f5359889243251e22c64a0bf4c27b44351ae88eb9720f9d38e19b947474994d2"
+    },
+    {
+     "name": "A0-2-1.ogg",
+     "size": 32647,
+     "sha256": "2ba9b58caa09e4051fc638c2ecbbe96b9b889740b91f5ca697e79db091feab2e"
+    },
+    {
+     "name": "A0-2-2.ogg",
+     "size": 31620,
+     "sha256": "9850610c1c9664dcfab71c793395d97b8ee728d5c46ce29600b0b7f8a1f2d86e"
+    },
+    {
+     "name": "A0-3-1.ogg",
+     "size": 32194,
+     "sha256": "24924b79b1bd345c1f552865f0890aa5fea567f8bf7db1f17508ecf57eb9b9df"
+    },
+    {
+     "name": "A0-3-2.ogg",
+     "size": 31017,
+     "sha256": "9380a2c3636369599ec3a551a978c52f0c16b0af8ffd64b28c1744211402b030"
+    },
+    {
+     "name": "A0-4-1.ogg",
+     "size": 32904,
+     "sha256": "ee2b1d2102dff5d0943c98a7695872ae336c680656c5d934e5d6b7adc7f41620"
+    },
+    {
+     "name": "A0-4-2.ogg",
+     "size": 33196,
+     "sha256": "147a7dd76b80751a8f119f1ea0f4d7effd35464e40d08902203d5cbd8ed004c9"
+    },
+    {
+     "name": "A1-1-1.ogg",
+     "size": 25211,
+     "sha256": "899b0831615afbc3df2ea1714a6ff5f0def00a8780f6543335081d165cda61e0"
+    },
+    {
+     "name": "A1-1-2.ogg",
+     "size": 25184,
+     "sha256": "c7fc2745caa049ed8c6b362fe98bc96833bf2e444d7e9a7f8f3e1104309f23d4"
+    },
+    {
+     "name": "A1-2-1.ogg",
+     "size": 28697,
+     "sha256": "8759a10caacac1606c56289a8a13d5b1aa479517f15d6c58cbc692fa2348ad85"
+    },
+    {
+     "name": "A1-2-2.ogg",
+     "size": 27137,
+     "sha256": "80b7999e1bd4a350546ad34a9fa78bde69087ef8ffabb25d09f30ea8d8f47770"
+    },
+    {
+     "name": "A1-3-1.ogg",
+     "size": 27616,
+     "sha256": "96fc3960724f5dbadf144d3bbdde9c6b53808e1c4e5748e98809b16dd1a91cf0"
+    },
+    {
+     "name": "A1-3-2.ogg",
+     "size": 26333,
+     "sha256": "2d6a05a356d524c294d6db4943677a90753ec4193eef862db66bb561cc4a835a"
+    },
+    {
+     "name": "A1-4-1.ogg",
+     "size": 26966,
+     "sha256": "6cdb3fe2d15f6120ee4e4e5a3d0da86d3a59504fb91b1c7d00d7cd2093c871a6"
+    },
+    {
+     "name": "A1-4-2.ogg",
+     "size": 26746,
+     "sha256": "a410dc8832466c5d1d2d7c221c6248bf6a91a008db826743dba10cae74fd9291"
+    },
+    {
+     "name": "A2-1-1.ogg",
+     "size": 14669,
+     "sha256": "c74f5eae43c4268b715edfb250a7c6fb1382e9f974025404aed60bcbc9dfe32c"
+    },
+    {
+     "name": "A2-1-2.ogg",
+     "size": 14706,
+     "sha256": "11b1470cd38bc139605b39557c970d22fb57666a77255389dc34a6c5481b8dd4"
+    },
+    {
+     "name": "A2-2-1.ogg",
+     "size": 14801,
+     "sha256": "111214d8a2091b7cd4574c760f183ad80edbc85903b517aa6ecce854f5d810c0"
+    },
+    {
+     "name": "A2-2-2.ogg",
+     "size": 14304,
+     "sha256": "2e60ad9b67e8d5a3aa736609171eb009eda91b677756d7988f9b08bdd0b145a1"
+    },
+    {
+     "name": "A2-3-1.ogg",
+     "size": 13450,
+     "sha256": "5020bb5e27c25ec5f37cac105be4d9cd785e9bf8aa9e6cb094c09a003d1865aa"
+    },
+    {
+     "name": "A2-3-2.ogg",
+     "size": 24366,
+     "sha256": "35ca8ee00bc0590b5827ddbd60dd0f7ac10a4241cdaee0504d62bf3bb240fb0c"
+    },
+    {
+     "name": "A2-4-1.ogg",
+     "size": 17128,
+     "sha256": "887daac9ec1dc2c013104150fe2cefa943e1956bc6025743ec91466c6d9ee964"
+    },
+    {
+     "name": "A2-4-2.ogg",
+     "size": 19444,
+     "sha256": "f121e41f1feac9222b508d3941433c29712a6a7787710f6f5325fe2afeaf3b6e"
+    },
+    {
+     "name": "A3-1-1.ogg",
+     "size": 18614,
+     "sha256": "7d7e26f8cd050d639fe94099281ce29b38f1f4fc5efb5981b9aacf2984718d40"
+    },
+    {
+     "name": "A3-1-2.ogg",
+     "size": 15328,
+     "sha256": "6818fcaf869a6896d250316319bf20655614628b81c4f82cc678398a336fbd2b"
+    },
+    {
+     "name": "A3-2-1.ogg",
+     "size": 16574,
+     "sha256": "0c2f4ed5bf07bc0071e403d39f5f68f9c87236fcca9c684f1283c49e98cd46a0"
+    },
+    {
+     "name": "A3-2-2.ogg",
+     "size": 11792,
+     "sha256": "04d62443e6e8c86585351bc88d40c65e0e340098ab45b03dd41a9b2419c2fcb1"
+    },
+    {
+     "name": "A3-3-1.ogg",
+     "size": 14085,
+     "sha256": "ac5f51448a0f28d80edc43be8765877d32cc3783b0dcbac31533c41ef34ea5f2"
+    },
+    {
+     "name": "A3-3-2.ogg",
+     "size": 12861,
+     "sha256": "087b548996c7cd7584a0d64cfe83617cd09d1e4e32a98479b27609e9017c16ec"
+    },
+    {
+     "name": "A3-4-1.ogg",
+     "size": 13458,
+     "sha256": "d5bf2370b36375cffba92d43d9e0650bf6e3ea54a6c41e5b69db23e8bae42daf"
+    },
+    {
+     "name": "A3-4-2.ogg",
+     "size": 12669,
+     "sha256": "ed3a07722b89108c8de26940e8d057a5fb5edc54fff5a2d38536ddc89a17721f"
+    },
+    {
+     "name": "C1-1-1.ogg",
+     "size": 30770,
+     "sha256": "1a3fd49c8a893af068d99a5950b53a368552212a31cc4d77693ea63e6f79ab4d"
+    },
+    {
+     "name": "C1-1-2.ogg",
+     "size": 31026,
+     "sha256": "93996d644569dd02e0d3d79c1f26b6836dc693f3ce47769b6c7d6adae06af715"
+    },
+    {
+     "name": "C1-2-1.ogg",
+     "size": 30988,
+     "sha256": "beca6d3a6d4dc18cbacc600fe93582d78ebf0b3b074d1bff0da8f08d5d4a3296"
+    },
+    {
+     "name": "C1-2-2.ogg",
+     "size": 31411,
+     "sha256": "7b4f9788790d1dde8820f19769b6fb23b6877edaf9b2ecf6316a3f4cf5831319"
+    },
+    {
+     "name": "C1-3-1.ogg",
+     "size": 31771,
+     "sha256": "9b5889ebf19d5f6cc61d27c47112a60ab690eae6d40488ca4f05b5caca738de5"
+    },
+    {
+     "name": "C1-3-2.ogg",
+     "size": 33018,
+     "sha256": "88a19916f490eef797d3aeac18f96300dffc536fdc17e6bc6facebcc0041bf56"
+    },
+    {
+     "name": "C1-4-1.ogg",
+     "size": 31353,
+     "sha256": "44dfb97ad2e15e39093036745c68486de43c2ed38a4fe10f087e2e2ae7a74d78"
+    },
+    {
+     "name": "C1-4-2.ogg",
+     "size": 32196,
+     "sha256": "f13fc4783ffb921a3e9bb2d262c84a6d4e11c0364ef917aed0850901981eb946"
+    },
+    {
+     "name": "C2-1-1.ogg",
+     "size": 25819,
+     "sha256": "af5daf777638e05dfd7d98cfdd740a820796df9df521eed5b1b5e57c5ba0f8c2"
+    },
+    {
+     "name": "C2-1-2.ogg",
+     "size": 24075,
+     "sha256": "f8c7ff99a57b739412ac4567b4190d18297303f67b1a60d0aee261761549d6a5"
+    },
+    {
+     "name": "C2-2-1.ogg",
+     "size": 24024,
+     "sha256": "4df28d3097ce99a25f3baeb716a9ba35c6c353ca2bf5b0a95d28990c4224d79d"
+    },
+    {
+     "name": "C2-2-2.ogg",
+     "size": 24845,
+     "sha256": "2287689b313ed942ecba0c89ad29c8370029a50bbee2c4733ff4342b50560b06"
+    },
+    {
+     "name": "C2-3-1.ogg",
+     "size": 23692,
+     "sha256": "a8b90ce4d753c191b85e820d81f32749bdc0df42c3212eb1309aeecead56e1a4"
+    },
+    {
+     "name": "C2-3-2.ogg",
+     "size": 24311,
+     "sha256": "ae5d873318adeb94cc1805a6a1308f863dbd81e92604dc4848846e625b19b2df"
+    },
+    {
+     "name": "C2-4-1.ogg",
+     "size": 23368,
+     "sha256": "07e7291d4e156684730fbe2b36d2a3b3c492dce321bcd995c77e6aed9e5635fd"
+    },
+    {
+     "name": "C2-4-2.ogg",
+     "size": 24536,
+     "sha256": "a58e21030b7ca01d784a6856fcb83c509b4b18e888420eab9b6329b64619325b"
+    },
+    {
+     "name": "C3-1-1.ogg",
+     "size": 27453,
+     "sha256": "0ebb8176670f3a1881531221a8d86a0b1a087660462e087d0958051d11660e5d"
+    },
+    {
+     "name": "C3-1-2.ogg",
+     "size": 25025,
+     "sha256": "453bcd882f6b1ddd83621955be1d838193ef1a8af88cc0a054647f9943ebd9b3"
+    },
+    {
+     "name": "C3-2-1.ogg",
+     "size": 27844,
+     "sha256": "e204f3aacde4122aa68929b2abaad2e31dd961ecb2c6a3ce04699c33aed6609c"
+    },
+    {
+     "name": "C3-2-2.ogg",
+     "size": 28192,
+     "sha256": "cc66ea74cd24160d06e603cdf75ff464e579d8c14ed3cd4cde5072a69fb0e3f2"
+    },
+    {
+     "name": "C3-3-1.ogg",
+     "size": 24627,
+     "sha256": "b58058c8adf59d6275e7b33d820ff432d20ae2b985785ad7b751195f6095718b"
+    },
+    {
+     "name": "C3-3-2.ogg",
+     "size": 26228,
+     "sha256": "e084dbc943857b493566fe07dc746c592a27ab19e4ef2eaf2e2d88596b4c8ce6"
+    },
+    {
+     "name": "C3-4-1.ogg",
+     "size": 26157,
+     "sha256": "73d7f2f16d0855624b05ea20a9e052ed7f2dd5c50555db02c046fc68caedb095"
+    },
+    {
+     "name": "C3-4-2.ogg",
+     "size": 25705,
+     "sha256": "262b49967be2ae2929d686e24fe5337f50f07a03d90cdca899fb462464e557d4"
+    },
+    {
+     "name": "C4-1-1.ogg",
+     "size": 15013,
+     "sha256": "15045b847209c1ad6c277cb7c3f65a22912d5d87b943acdf030af0057bac2aac"
+    },
+    {
+     "name": "C4-1-2.ogg",
+     "size": 12074,
+     "sha256": "0cf29284b312f939afce0a6176442f5fad8dd0e251530c91162b9ced6708dc63"
+    },
+    {
+     "name": "C4-2-1.ogg",
+     "size": 14989,
+     "sha256": "fee4469e436ccd363be606ebfbb267d5f16f2d567e1eb51c4d71959d27a5fd72"
+    },
+    {
+     "name": "C4-2-2.ogg",
+     "size": 14003,
+     "sha256": "e213578a9e61da1e9dbf2535db4ee13f5e5453b2e76580c57d591d71d6b45afd"
+    },
+    {
+     "name": "C4-3-1.ogg",
+     "size": 14026,
+     "sha256": "1d99096fd77961503e276517b54b191d23fe0a7c5ea76ffc8da563a15a9a75f2"
+    },
+    {
+     "name": "C4-3-2.ogg",
+     "size": 9709,
+     "sha256": "42e3b1950635ab7f74e94a6945e9494fe87569ce1155c4ff2c269ce7932c6c50"
+    },
+    {
+     "name": "C4-4-1.ogg",
+     "size": 14648,
+     "sha256": "1c21be9810e7eb05791ac68f12f2c421619ddf4a558db9d159827bcf536b72c6"
+    },
+    {
+     "name": "C4-4-2.ogg",
+     "size": 13779,
+     "sha256": "cb10a32fa48f1b56ea6b6ef6ccfc1207fa350ac53078d99b0fe3d17405984da9"
+    },
+    {
+     "name": "Ds1-1-1.ogg",
+     "size": 27337,
+     "sha256": "e377879635c319007103d0641e3de9a8c8e6e75069c60cfc26db46bf4e1e6f05"
+    },
+    {
+     "name": "Ds1-1-2.ogg",
+     "size": 27547,
+     "sha256": "617dc18e48b094230acbc225864bb84ee058bcd139c76309d733a0aa1019f3f9"
+    },
+    {
+     "name": "Ds1-2-1.ogg",
+     "size": 26257,
+     "sha256": "622b070242a8e96297e3a1a5d27c3c116ec9a6feb3223e3732b84f1eaf9b5a8f"
+    },
+    {
+     "name": "Ds1-2-2.ogg",
+     "size": 24756,
+     "sha256": "bbfb897aa0df9e5784fce2944bc92fde24aed466ca0d173696d386c47ed80668"
+    },
+    {
+     "name": "Ds1-3-1.ogg",
+     "size": 25188,
+     "sha256": "a761b46515e9cc0c39176427ecd683215df0dd3d55622e4b7e10b9e4f9268071"
+    },
+    {
+     "name": "Ds1-3-2.ogg",
+     "size": 24313,
+     "sha256": "2699c5f8bdf4447988bf898be918e1abe7d64173c94f600cc4540b0d563ee33b"
+    },
+    {
+     "name": "Ds1-4-1.ogg",
+     "size": 23465,
+     "sha256": "ec9e167d9aae1407dbf653683109b8c3ca9ff9c45c63cf24709853a31d6bc656"
+    },
+    {
+     "name": "Ds1-4-2.ogg",
+     "size": 24104,
+     "sha256": "31e3d0323d0c34730a6c9486356dd486772d672efa28966b39d41d1c2c3ea6a9"
+    },
+    {
+     "name": "Ds2-1-1.ogg",
+     "size": 26763,
+     "sha256": "d6111ef9cc12ce5fabc4c941e8e446d52304e5f1b1279e9498eea1acefadd619"
+    },
+    {
+     "name": "Ds2-1-2.ogg",
+     "size": 28591,
+     "sha256": "279d9acabd723f0515690de784432efba5236d9480f8f3e31205ea9500b551bf"
+    },
+    {
+     "name": "Ds2-2-1.ogg",
+     "size": 30353,
+     "sha256": "605343ce08fd0796d6a0feb09f9280664372f0ba2513f922707f82e518cab758"
+    },
+    {
+     "name": "Ds2-2-2.ogg",
+     "size": 28461,
+     "sha256": "c74e714309004f3a769c6b9d3d243d519801e334635611b7cec37cd3e820f219"
+    },
+    {
+     "name": "Ds2-3-1.ogg",
+     "size": 30955,
+     "sha256": "9858d527d34596d2b541d258c8f283956dc4ead44f302373a3b09adf16c7205c"
+    },
+    {
+     "name": "Ds2-3-2.ogg",
+     "size": 31030,
+     "sha256": "fc8582a3c299ff9256c67f50cd76202b3d67802a2f44bba787f328aa00751c5e"
+    },
+    {
+     "name": "Ds2-4-1.ogg",
+     "size": 34221,
+     "sha256": "18a48856e4b98b9b792783a830ce2868c7b715562e4faef22a4483beaf6a85b1"
+    },
+    {
+     "name": "Ds2-4-2.ogg",
+     "size": 34901,
+     "sha256": "ea111d5aa0b205b85ea2a57e453c37019781efb85455932cb230f4fc7514924b"
+    },
+    {
+     "name": "Ds3-1-1.ogg",
+     "size": 20206,
+     "sha256": "7c895bf96984f090c2dca09b2521711eacfc5fac69e719e775b3210c76f13037"
+    },
+    {
+     "name": "Ds3-1-2.ogg",
+     "size": 20338,
+     "sha256": "782974d81df8835c1ca7b9b4e1c43b0be6903cdf7d9cd3e3c6d60c16d3452b04"
+    },
+    {
+     "name": "Ds3-2-1.ogg",
+     "size": 22064,
+     "sha256": "f0ddc602e047c92a2ee29f28064ff48c9acb7162e666e5d7e684fab0558b4e91"
+    },
+    {
+     "name": "Ds3-2-2.ogg",
+     "size": 21054,
+     "sha256": "54d74e242be0e0fdcc144aaa230d6b3865243cc2891c6c36d544175916e3b751"
+    },
+    {
+     "name": "Ds3-3-1.ogg",
+     "size": 23191,
+     "sha256": "d10abd149a9454b59c49821ed7a3b0484652e19da39a8aea95ab1ae7c273d3b3"
+    },
+    {
+     "name": "Ds3-3-2.ogg",
+     "size": 23636,
+     "sha256": "e41ec2b7973adc2180e298bd9d24a7cfd1217fffbcf4ece76c678788a6b5b67f"
+    },
+    {
+     "name": "Ds3-4-1.ogg",
+     "size": 22707,
+     "sha256": "ac58e584c819ebcf02da6a3271b25fa2cec28385783e87fbc457ced53ae0aa0c"
+    },
+    {
+     "name": "Ds3-4-2.ogg",
+     "size": 20550,
+     "sha256": "c738d7d38edb2be9709c315b070ea95a956a5d7996d608c753b32c9ff72aca3b"
+    },
+    {
+     "name": "Fs1-1-1.ogg",
+     "size": 27022,
+     "sha256": "fa85e21651ba78d40885b8dd8af03884c33db1caa0293039fe33fe446de5d5fe"
+    },
+    {
+     "name": "Fs1-1-2.ogg",
+     "size": 25972,
+     "sha256": "70c2f70670ba825242aec174fbadf15b9634c8f727a6fec8c80e615f0e01e088"
+    },
+    {
+     "name": "Fs1-2-1.ogg",
+     "size": 25288,
+     "sha256": "26c012dac5a7763d682b7eba145cd0cd44fd82c5fb850de210b2e950c0d40dc3"
+    },
+    {
+     "name": "Fs1-2-2.ogg",
+     "size": 25807,
+     "sha256": "3aa31da13d26e18b91b65be5d81cf13a1c67a125ad9462be8dc23e466cdcb7f0"
+    },
+    {
+     "name": "Fs1-3-1.ogg",
+     "size": 26200,
+     "sha256": "d88bf7ecfc5992107d6eea6c0b88876d41615b9d2a9a1995849b23ffbe730e76"
+    },
+    {
+     "name": "Fs1-3-2.ogg",
+     "size": 26426,
+     "sha256": "23ce36f0b192767e575587025ee991e9eda2d4dd7a00240faf6b92c3da253762"
+    },
+    {
+     "name": "Fs1-4-1.ogg",
+     "size": 25855,
+     "sha256": "e979eb5dcb5d13997d938405cca56b7e605265022bbdbaf48b996032a68ddbc0"
+    },
+    {
+     "name": "Fs1-4-2.ogg",
+     "size": 25654,
+     "sha256": "6c7136911bc447985dda9a1c38d6f6f1a2764554b544dafebc0ae13244c36661"
+    },
+    {
+     "name": "Fs2-1-1.ogg",
+     "size": 29755,
+     "sha256": "409b1339c9b8f71562aab98d47a4474a084f5d67aa3c7a70b5dad0d4e95658d1"
+    },
+    {
+     "name": "Fs2-1-2.ogg",
+     "size": 28546,
+     "sha256": "762ac26afc4a7fb07ae650c73268c4eec1f0854fd5f4f34ca722ad31c0533e5e"
+    },
+    {
+     "name": "Fs2-2-1.ogg",
+     "size": 28963,
+     "sha256": "9296b41c0b95f151a2170afbbab87ab139a736b6e4caadcbba6106e1cc6f0bad"
+    },
+    {
+     "name": "Fs2-2-2.ogg",
+     "size": 28464,
+     "sha256": "171853874a1f005f8202d60070a1a612eb21dc2c8b66c2b8cc16c9994bbc5621"
+    },
+    {
+     "name": "Fs2-3-1.ogg",
+     "size": 24683,
+     "sha256": "dd25854c22a9de7c1149675af453bf66673eb39826237a64ec729e3c5a895cb9"
+    },
+    {
+     "name": "Fs2-3-2.ogg",
+     "size": 27131,
+     "sha256": "c715e741fc8ee8bcd2710949bf27d5673be5ddab4ff18b3811b7b3f155d6996c"
+    },
+    {
+     "name": "Fs2-4-1.ogg",
+     "size": 27613,
+     "sha256": "baf97a8b4bd079d548e9309f455c5204802d7deca5368b0fa60a24183d4d3f05"
+    },
+    {
+     "name": "Fs2-4-2.ogg",
+     "size": 29127,
+     "sha256": "b09c33e98f9c626c641d02a57bbd93a824ea535681d596aadaa423b2c7caf43b"
+    },
+    {
+     "name": "Fs3-1-1.ogg",
+     "size": 19422,
+     "sha256": "8669133ea263e44081546150d829be32ad0c491046f8f33afe70ecc9fed4283f"
+    },
+    {
+     "name": "Fs3-1-2.ogg",
+     "size": 12584,
+     "sha256": "a13f796bdb1e4a9b7181d72c0e71b3bbd6304a9d6352764bce679b16941fdf9a"
+    },
+    {
+     "name": "Fs3-2-1.ogg",
+     "size": 12483,
+     "sha256": "f7728f8e69a170ba87aed27e28224fb50e4be78ed065f74d8184b15bb6dd5275"
+    },
+    {
+     "name": "Fs3-2-2.ogg",
+     "size": 10867,
+     "sha256": "a0b4f685e610ace355888390e2de46726f144cd49b339cb92b4c485278b76499"
+    },
+    {
+     "name": "Fs3-3-1.ogg",
+     "size": 18568,
+     "sha256": "efc57e92d253639cd6774b50b1f2b39e9b32c575176d28f26c07f89e89a0b9ef"
+    },
+    {
+     "name": "Fs3-3-2.ogg",
+     "size": 14482,
+     "sha256": "93bfbe999ad4b4abae7bd22d6f68478dde26802377d1e782170753615a96ed70"
+    },
+    {
+     "name": "Fs3-4-1.ogg",
+     "size": 19531,
+     "sha256": "cb303d0883142e15935f481bca6dee8c35cf4cc8f5cbb63a402b27135e872e11"
+    },
+    {
+     "name": "Fs3-4-2.ogg",
+     "size": 19792,
+     "sha256": "f33064a37c27cb4e50b6daf381b81d3a57f00fe00bfa42bcafa6a4da3c371ee5"
+    },
+    {
+     "name": "LICENSE",
+     "size": 7048,
+     "sha256": "a2010f343487d3f7618affe54f789f5487602331c0a8d03f49e9a7c547cf0499"
+    },
+    {
+     "name": "kit.json",
+     "size": 8511,
+     "sha256": "abc87b0f7e7a0470ffe02251aff666763f095b24ae99f0e760639e83190e917c"
+    }
+   ]
+  },
+  {
+   "id": "growly",
+   "version": "1.0.0",
+   "instrument": "bass",
+   "format": 1,
+   "label": {
+    "it": "Basso elettrico · Growlybass",
+    "en": "Electric bass · Growlybass"
+   },
+   "summary": {
+    "it": "Squier Jazz Bass suonato con le dita, in presa diretta",
+    "en": "Squier Jazz Bass, fingered, recorded direct"
+   },
+   "license": "CC0-1.0",
+   "source": "Growlybass 1.002 by Karoryfer Samples (Karoryfer Lecolds)",
+   "url": "https://github.com/sfzinstruments/karoryfer.growlybass",
+   "path": "kits/bass/growly",
+   "files": [
+    {
+     "name": "A1-1-1.ogg",
+     "size": 36940,
+     "sha256": "e4ca66bee58b03824da658026dee728fe86048185bd22e24e96c99ea69edc67b"
+    },
+    {
+     "name": "A1-1-2.ogg",
+     "size": 38020,
+     "sha256": "99a77ebb9d254579638eaf0119126047088d6fe50ca5ef596fa60da99a948daf"
+    },
+    {
+     "name": "A1-2-1.ogg",
+     "size": 38162,
+     "sha256": "3d981bcda85d896dd641dc1c0db5ae8eb5f9bbac69f947f2827d422803eeeb23"
+    },
+    {
+     "name": "A1-2-2.ogg",
+     "size": 38524,
+     "sha256": "1a5cab332fb827d634849496df09f0671f16c1e4abb653bbb02a768dd4cc5af0"
+    },
+    {
+     "name": "A1-3-1.ogg",
+     "size": 37574,
+     "sha256": "9abefd06d6bb5fe3ac86db3eff22e2e15fb851ad601fd245e53248d29f697c9a"
+    },
+    {
+     "name": "A1-3-2.ogg",
+     "size": 38582,
+     "sha256": "4b1fda56e74a5068c33b61b138c538911c4ca6bf96b6c7102a76138e372ce860"
+    },
+    {
+     "name": "A1-4-1.ogg",
+     "size": 35349,
+     "sha256": "27a01452de44e037977ebede777c0273d994fccf15c02936dcf81ac1eeb0b233"
+    },
+    {
+     "name": "A1-4-2.ogg",
+     "size": 37327,
+     "sha256": "2af3365b0686b013e61354e1f1a8a01054351180bf73890922549ecdcc8182b6"
+    },
+    {
+     "name": "A2-1-1.ogg",
+     "size": 38911,
+     "sha256": "934f815468e685791a0dd6a4255ea71bb8ac38632ab557a0e6248dab4f7108f7"
+    },
+    {
+     "name": "A2-1-2.ogg",
+     "size": 38956,
+     "sha256": "89e099a8d5cf0f856156499d4f9f5ed056245ea2f113a00521a5c7d9dff7dd15"
+    },
+    {
+     "name": "A2-2-1.ogg",
+     "size": 38946,
+     "sha256": "71c923b6ce38ddf70d3f81df8ae75ee2796ca44b7a7e28821dfa6526229b9ab9"
+    },
+    {
+     "name": "A2-2-2.ogg",
+     "size": 40017,
+     "sha256": "5e2dde920b577e5881fafac807293af2d1bd9fe301a51f0b2dc565b2e12eb2e9"
+    },
+    {
+     "name": "A2-3-1.ogg",
+     "size": 39895,
+     "sha256": "225041195adeec9b20e466a570f5a05566551b5b893bf70786a192b02aa943d4"
+    },
+    {
+     "name": "A2-3-2.ogg",
+     "size": 40299,
+     "sha256": "a22ba9cbc2c6733146b50cd4e7807939f83afb694c304597a10fdad71ba83e35"
+    },
+    {
+     "name": "A2-4-1.ogg",
+     "size": 38133,
+     "sha256": "046d37ddd173822453f9c8966409071a02da5e256a43847454ee43334b8d0ca1"
+    },
+    {
+     "name": "A2-4-2.ogg",
+     "size": 38013,
+     "sha256": "15b5585b6f89db9c26fe91f2cdac6b7911807d98b8dc52220a9a0681c472d8b8"
+    },
+    {
+     "name": "A3-1-1.ogg",
+     "size": 41637,
+     "sha256": "d623d5ea7761e64e87ad751e826e10348682e9fe73c2637cd4cee684a255ee9c"
+    },
+    {
+     "name": "A3-1-2.ogg",
+     "size": 41495,
+     "sha256": "ae93cbb83e1d2aec88ce708ccc5751fb4fc0da7f07d5dfa0065a9bbad7ab31ea"
+    },
+    {
+     "name": "A3-2-1.ogg",
+     "size": 43001,
+     "sha256": "e0c4132a8f65f9eb4e3e712db7db8baf512b6cb0a6960e5a442f61a7d29de263"
+    },
+    {
+     "name": "A3-2-2.ogg",
+     "size": 44994,
+     "sha256": "6bccf8d3550a4b18a83f02f0a9723bfffdeb49b6d7bcb82b6e94f860d3ce1179"
+    },
+    {
+     "name": "A3-3-1.ogg",
+     "size": 44012,
+     "sha256": "10308c9926ed2a687b262153bed95edfde18ffa0657fe82dfd4d78e0be0b40e2"
+    },
+    {
+     "name": "A3-3-2.ogg",
+     "size": 42617,
+     "sha256": "c1c754af9a0b2e2b9d87c3df94c1d1cc9256187c6131e6615d0087c5dcaf6f35"
+    },
+    {
+     "name": "A3-4-1.ogg",
+     "size": 46654,
+     "sha256": "de83f406329b0b544c877d31dcdf1ca8e52c30d26fc86ec0bc587a3855c12a3a"
+    },
+    {
+     "name": "A3-4-2.ogg",
+     "size": 48114,
+     "sha256": "47b33ae1d22c54bd9c7c9872acfa7e383bc87f1f287b759e00190780357c1da9"
+    },
+    {
+     "name": "C2-1-1.ogg",
+     "size": 38631,
+     "sha256": "b4a3a2631ad6983ceda5b18f322b3b27dbad1d9373d028b191af98d171ed00bd"
+    },
+    {
+     "name": "C2-1-2.ogg",
+     "size": 39939,
+     "sha256": "ad66411f4a071f38a13ffbd731dc2ce3180671ff8868974d51c81b73dd76f313"
+    },
+    {
+     "name": "C2-2-1.ogg",
+     "size": 39495,
+     "sha256": "bcf3a0a781fe32a7dafc48fa2a2ca51d453a9b7b944ed421f247c827449ea18d"
+    },
+    {
+     "name": "C2-2-2.ogg",
+     "size": 39158,
+     "sha256": "d0484b658f1deb20789e4f8f7d386e9badea8f67cfc29deef5e7ffe0cefff77e"
+    },
+    {
+     "name": "C2-3-1.ogg",
+     "size": 39287,
+     "sha256": "e90118c3b25f72b9daaa21745b59093b5a27bbf276345a2d2ce44ccb0b6de189"
+    },
+    {
+     "name": "C2-3-2.ogg",
+     "size": 38566,
+     "sha256": "a4b22dfc61ebcc58a864bd2a88446b3e27c315c9a9167a5597f00354e0acc182"
+    },
+    {
+     "name": "C2-4-1.ogg",
+     "size": 35924,
+     "sha256": "361d9b7de4ba662e5b8e0075f3a261f6df71d20f479cf5d4e14c28cf20fb6dab"
+    },
+    {
+     "name": "C2-4-2.ogg",
+     "size": 37549,
+     "sha256": "6e48ed701d8739d6b456f32d4e92a19313287f3074186acd116dd836ad3827a1"
+    },
+    {
+     "name": "C3-1-1.ogg",
+     "size": 39013,
+     "sha256": "453cd606fb89800e1e350078ea6deab4519af4bcaaa301008cd47e9bf0a1c527"
+    },
+    {
+     "name": "C3-1-2.ogg",
+     "size": 38868,
+     "sha256": "9394bd625f4f5c9c54926b8fc01296c95790bbc5bd6cbace104f847fdc6ea7e4"
+    },
+    {
+     "name": "C3-2-1.ogg",
+     "size": 39390,
+     "sha256": "e5a4d02590afeba9d90d140abadc44e7b7fbb05cee436b7ff71976c0844895c0"
+    },
+    {
+     "name": "C3-2-2.ogg",
+     "size": 39361,
+     "sha256": "bfeb0a08df2a3f2184b4ab3384c1cff0d125068ca4407e976dd54ecc98a3a822"
+    },
+    {
+     "name": "C3-3-1.ogg",
+     "size": 39136,
+     "sha256": "eed9fbaa4e428d1fe0886eefa2e34653cd126a757a520d3dc7599a7889298141"
+    },
+    {
+     "name": "C3-3-2.ogg",
+     "size": 39136,
+     "sha256": "5831bef63b6c0c99bf6509566370bb7a66d72f038360996a49584c83eafee1a3"
+    },
+    {
+     "name": "C3-4-1.ogg",
+     "size": 39565,
+     "sha256": "d808f1bbfc8f373d8e8468e7d130dda868efb24da79595f02b6598285d30df60"
+    },
+    {
+     "name": "C3-4-2.ogg",
+     "size": 39311,
+     "sha256": "67368d51b4ccc6daa84cec6fa6862a19eb2263c9197b23b8c32e4456db621c21"
+    },
+    {
+     "name": "C4-1-1.ogg",
+     "size": 43122,
+     "sha256": "21c5bd563af84361586812c5aa823f0d06f1ef2dee23bab2f63dd80b095cf7ef"
+    },
+    {
+     "name": "C4-1-2.ogg",
+     "size": 43276,
+     "sha256": "fff1c55fb5635f5277497efd40f67e0357d75fc9c4404844d6ec4e8a2b3e775d"
+    },
+    {
+     "name": "C4-2-1.ogg",
+     "size": 43000,
+     "sha256": "3ef98158043d25154763c9a9273a31ae94d465f0371ca523c23c5787aa3eb09e"
+    },
+    {
+     "name": "C4-2-2.ogg",
+     "size": 43828,
+     "sha256": "b974fc0e794a356036c038fc80ff787034d46d6b6af968baf6e40bb0251219c8"
+    },
+    {
+     "name": "C4-3-1.ogg",
+     "size": 43821,
+     "sha256": "ed67a7309d1fb543ec643b1f39e54e93666b94935faf79701c8cf75856986bf6"
+    },
+    {
+     "name": "C4-3-2.ogg",
+     "size": 43440,
+     "sha256": "607a90e80d103b1e39574082ac35f82efb3b4c4f18570ac75c71e638181f67a8"
+    },
+    {
+     "name": "C4-4-1.ogg",
+     "size": 43980,
+     "sha256": "3bfc657205adff15f3d3eb5b4b10f74c87d016caafccc91a2d4769d538c910ed"
+    },
+    {
+     "name": "C4-4-2.ogg",
+     "size": 43967,
+     "sha256": "854613f5bdbc2991ba2cff0b722127bb31f3cc5b9821430c9911b80ed187ce32"
+    },
+    {
+     "name": "Cs1-1-1.ogg",
+     "size": 36139,
+     "sha256": "c10eade10186be0f273f59f332f79518118793101ad8766056c041798a3ed6ae"
+    },
+    {
+     "name": "Cs1-1-2.ogg",
+     "size": 35892,
+     "sha256": "d96eeac50716bc4c48483744dae84e2a72262ba7b7a889c0590e892a20b78e6a"
+    },
+    {
+     "name": "Cs1-2-1.ogg",
+     "size": 35926,
+     "sha256": "f6827c24220387afaa717cc4afd08e90443e1b249eaf309eafacc7eef3f27a85"
+    },
+    {
+     "name": "Cs1-2-2.ogg",
+     "size": 35310,
+     "sha256": "4e1084010d1b0fdf4fc17efd2b9f95fa1718c70e2334b9d25371bead5e7eb351"
+    },
+    {
+     "name": "Cs1-3-1.ogg",
+     "size": 33408,
+     "sha256": "26212fcbe3867d68850fe97c13d881a1a8a2d12459dcd058efec126dedf10896"
+    },
+    {
+     "name": "Cs1-3-2.ogg",
+     "size": 34210,
+     "sha256": "147907b10ea26040d96c63ffb97f767cfeb616f226d72789ff65d635ab05a2a1"
+    },
+    {
+     "name": "Cs1-4-1.ogg",
+     "size": 33490,
+     "sha256": "7898b3fe2b011ba43339e47a39f8afb3a5f2556a2ab2fcd90aece1233880a032"
+    },
+    {
+     "name": "Cs1-4-2.ogg",
+     "size": 33761,
+     "sha256": "469aaa64ea0d8b1c6317855177d5258f5c77d5421454057e29834d0f1add42a4"
+    },
+    {
+     "name": "Ds2-1-1.ogg",
+     "size": 39363,
+     "sha256": "71833ff49946395eef1756465b4bc10b7f86b44d54f48931115de4a59013e2a0"
+    },
+    {
+     "name": "Ds2-1-2.ogg",
+     "size": 38894,
+     "sha256": "6ca577b45377be041baf739e047b5cd0f5cf036daf28071efb7b47790e8e979e"
+    },
+    {
+     "name": "Ds2-2-1.ogg",
+     "size": 38956,
+     "sha256": "626f881b11464b464e029ee81475687da8c6c2f976b2d6d54b4acd083d892b01"
+    },
+    {
+     "name": "Ds2-2-2.ogg",
+     "size": 38197,
+     "sha256": "1b8aef35dd31b2b7d5db366aa04e1b8c94c9ea51624ce8f91fcfff458fbc682c"
+    },
+    {
+     "name": "Ds2-3-1.ogg",
+     "size": 39041,
+     "sha256": "9b649072b1d003399a87143568bc02d2af642c9d93e0fe01d1039c2ecb66fa27"
+    },
+    {
+     "name": "Ds2-3-2.ogg",
+     "size": 39414,
+     "sha256": "34079edab86e3835302a979bc5d4dee6a83c18b0a60b8e0f25c0989fb62a549f"
+    },
+    {
+     "name": "Ds2-4-1.ogg",
+     "size": 37590,
+     "sha256": "e2e4ef1650741b14c4925de1ad284aba971ff477e7ecb8af75c7fe5266dbccea"
+    },
+    {
+     "name": "Ds2-4-2.ogg",
+     "size": 36767,
+     "sha256": "4a3efc10625a535b44e9b6b8d344b80dfcd2766ec988ceda7fb3d567274a3d7c"
+    },
+    {
+     "name": "Ds3-1-1.ogg",
+     "size": 39609,
+     "sha256": "fd1679f30a1f29b3c8ed50fb755da2e35964d4f08354b8ecbb76aba7c4782be5"
+    },
+    {
+     "name": "Ds3-1-2.ogg",
+     "size": 39859,
+     "sha256": "6d19e48ccffddc32075f81e517ed44f5faeb243efc5332b775d6216ede809d79"
+    },
+    {
+     "name": "Ds3-2-1.ogg",
+     "size": 40323,
+     "sha256": "390e1ac44e7656be60a6e48967ab5427671429f6ad0343847e7b49f23a0debe6"
+    },
+    {
+     "name": "Ds3-2-2.ogg",
+     "size": 40302,
+     "sha256": "7921879c029f34811f7de747ae9eb46a3b8525be15bf4160bff340eed8aa8be5"
+    },
+    {
+     "name": "Ds3-3-1.ogg",
+     "size": 40645,
+     "sha256": "b5f725df224c64bc170d0d552410f4c012371450c78d8a9c7f4d889330320307"
+    },
+    {
+     "name": "Ds3-3-2.ogg",
+     "size": 40765,
+     "sha256": "804d63ea212b6146e545a5c118239c82333ff922a6cc232bae46f82e1227dc17"
+    },
+    {
+     "name": "Ds3-4-1.ogg",
+     "size": 39833,
+     "sha256": "95df6a00428e1595b97ed49e4eebf808c10b52ab26cbdd69a721e6af5d981596"
+    },
+    {
+     "name": "Ds3-4-2.ogg",
+     "size": 40066,
+     "sha256": "7f9249996653535413dabe65e162db07a74cfa946f4a12dc328fd8b8c00b6b92"
+    },
+    {
+     "name": "Ds4-1-1.ogg",
+     "size": 41496,
+     "sha256": "871e5e57151677e80f1ba00b882e7a70c09e6093b89d344ba1ad61d789897076"
+    },
+    {
+     "name": "Ds4-1-2.ogg",
+     "size": 43064,
+     "sha256": "5b42f4278430fef5764698bf9582b1f8f2136d39d3eaaae3cbc479ea32f5adf7"
+    },
+    {
+     "name": "Ds4-2-1.ogg",
+     "size": 43099,
+     "sha256": "499be60327dd97899129f624af23f29f5b8685acbe954d7b3a8e16877faec36d"
+    },
+    {
+     "name": "Ds4-2-2.ogg",
+     "size": 43483,
+     "sha256": "e588fddc3570a142d5c131df579136dfa84e4ba5dcdac4b3464abb507b6e5ffc"
+    },
+    {
+     "name": "Ds4-3-1.ogg",
+     "size": 43567,
+     "sha256": "56139bd2e38ea1e04f14e5951a00aaac3e46b8b52f33b7b3dd767f238b12900a"
+    },
+    {
+     "name": "Ds4-3-2.ogg",
+     "size": 43557,
+     "sha256": "432a6a6bc905a3776623061080f000eebcfce0b365bb4ad815efaca8bd7fa75b"
+    },
+    {
+     "name": "Ds4-4-1.ogg",
+     "size": 43871,
+     "sha256": "1eec8dfb414c6914c5c4d824534442faee9be1ea13ede8c352677fcc27b6bcf1"
+    },
+    {
+     "name": "Ds4-4-2.ogg",
+     "size": 43217,
+     "sha256": "617066e002f94a213136d130d62d64f67073632cc82ffaa16764c06cc2a41143"
+    },
+    {
+     "name": "E1-1-1.ogg",
+     "size": 36686,
+     "sha256": "9dda10fa166376c8c3a3d474b5f11458347a6a40898730497b9cf0300059db99"
+    },
+    {
+     "name": "E1-1-2.ogg",
+     "size": 36496,
+     "sha256": "fc383fddf0f22d58314104020e94e258e8b4b379ebdec5f788921c0226eb2fdd"
+    },
+    {
+     "name": "E1-2-1.ogg",
+     "size": 35652,
+     "sha256": "991c90ea57b6ddf24a20d589bc71a0f9a7813565c54f1570c5cc9a5b8a1c804c"
+    },
+    {
+     "name": "E1-2-2.ogg",
+     "size": 36675,
+     "sha256": "aa071814eff2045801bb604f1d40cab9353bdc8f2cc9612d7c499513c8791335"
+    },
+    {
+     "name": "E1-3-1.ogg",
+     "size": 35552,
+     "sha256": "ea043793794bf80b3a3263e3a94b6860e418a769b71aef24fd3b508ee9286dae"
+    },
+    {
+     "name": "E1-3-2.ogg",
+     "size": 36596,
+     "sha256": "b1a174d9bd175c5f1f615c3d0e2e9f1831076cf01c0ecbfc615264fefce1e265"
+    },
+    {
+     "name": "E1-4-1.ogg",
+     "size": 35148,
+     "sha256": "593cab0e961dc75f61f1df47d8e5ff43e132c899151a379a13ea5d32a9ace861"
+    },
+    {
+     "name": "E1-4-2.ogg",
+     "size": 37179,
+     "sha256": "50328c2542849dee453e51fa467ee9c18a07d04df9eb180b8d51e58df193040e"
+    },
+    {
+     "name": "Fs1-1-1.ogg",
+     "size": 38401,
+     "sha256": "8d7d894a06ee97994d434c08e8498f723ba059d7cfd9aaae35a9e85d955132b1"
+    },
+    {
+     "name": "Fs1-1-2.ogg",
+     "size": 37212,
+     "sha256": "04151d86068caa7f781dfd61d694766162a3bd4403e254ccfd57d94f0565e4b9"
+    },
+    {
+     "name": "Fs1-2-1.ogg",
+     "size": 35653,
+     "sha256": "3ca51cd94138e1bb5fa806fe0c41735ce0c417a04111de8edea32b84db65bd75"
+    },
+    {
+     "name": "Fs1-2-2.ogg",
+     "size": 35001,
+     "sha256": "42ff36169c0d7619c8577099e7a1bee18e772872cf2dc51305e1effdddc2839b"
+    },
+    {
+     "name": "Fs1-3-1.ogg",
+     "size": 37525,
+     "sha256": "e3970d91773da2c5c84d32770e712182f469b5ef4354ceb4af1bedd4c6d97af2"
+    },
+    {
+     "name": "Fs1-3-2.ogg",
+     "size": 36939,
+     "sha256": "c15ceb71b652578ca4c68e585361ece4a07d041dfa08575ebceca969c134ba51"
+    },
+    {
+     "name": "Fs1-4-1.ogg",
+     "size": 36188,
+     "sha256": "42f8cdeee9f5d2b15843c58181bfe7938ad4acf081583f597882e35aa15d024c"
+    },
+    {
+     "name": "Fs1-4-2.ogg",
+     "size": 35723,
+     "sha256": "7d0c2ed2d033ae44d5ed5a7d246e2039474b437d4e638f9f786b3c29d49d3764"
+    },
+    {
+     "name": "Fs2-1-1.ogg",
+     "size": 38964,
+     "sha256": "ce4e4ea3348e281bbafc1efec060e1c444a3b72051cc3edadd2d978b345d87cf"
+    },
+    {
+     "name": "Fs2-1-2.ogg",
+     "size": 38418,
+     "sha256": "a64069cd63be2b32f017a0a4c12b5e10346204ac6e2a695ffa5ea7217ac9dbf2"
+    },
+    {
+     "name": "Fs2-2-1.ogg",
+     "size": 39224,
+     "sha256": "885e690730a96029a0bd414dc5c091c3b98e74137f2d2c6ea5fe56fb4e1bfbee"
+    },
+    {
+     "name": "Fs2-2-2.ogg",
+     "size": 38483,
+     "sha256": "133a49ad2e2f487c7d9e26faa2b12c656b04ca4c11ba34d6df69688dbce77a2d"
+    },
+    {
+     "name": "Fs2-3-1.ogg",
+     "size": 39112,
+     "sha256": "30cdb109afd311fb9e283fca098e7944aad5f6e8f12693eb2f40c1007065b03e"
+    },
+    {
+     "name": "Fs2-3-2.ogg",
+     "size": 40058,
+     "sha256": "b9eed4dba13fe2a61a4bc74884ad3f97bfbe36c7255f115cec81e59ad3f0e8d9"
+    },
+    {
+     "name": "Fs2-4-1.ogg",
+     "size": 39121,
+     "sha256": "103acbb9d9bd9db0d1c0a6e35c62e9366f02f58e72b17f7f225fbb3f29d01fd9"
+    },
+    {
+     "name": "Fs2-4-2.ogg",
+     "size": 38324,
+     "sha256": "e8e496b758cb7b6e55fabba52fc907e3a94ce3bff9c580549d33a0f1c384b3c7"
+    },
+    {
+     "name": "Fs3-1-1.ogg",
+     "size": 40527,
+     "sha256": "3c58ae23003293609ff8b3dafbaf1357d90144c652ee3ab8951310bcf5bc7603"
+    },
+    {
+     "name": "Fs3-1-2.ogg",
+     "size": 41014,
+     "sha256": "67d9e7136ea726c3fcff1bf65af01e613c5d0197c952a8fba5b328e640e6c346"
+    },
+    {
+     "name": "Fs3-2-1.ogg",
+     "size": 44578,
+     "sha256": "04f7b541875adcacedd01a5aa6e313fcbc5130bcc2411a6957fc130966a41a93"
+    },
+    {
+     "name": "Fs3-2-2.ogg",
+     "size": 43037,
+     "sha256": "5753a29703e95c934e6ef3aac707e5b77c137a677f2a0b2c6b5b9e64616ff2be"
+    },
+    {
+     "name": "Fs3-3-1.ogg",
+     "size": 47436,
+     "sha256": "ad05f5a41c9d01241b6b2c6dc1dadbd7d77ee366076ab09054c6c2a6d3094e53"
+    },
+    {
+     "name": "Fs3-3-2.ogg",
+     "size": 46935,
+     "sha256": "279c8ca2e6eb906ada9fffe7289b16726752738ebddda402eedd2dd781cdbff5"
+    },
+    {
+     "name": "Fs3-4-1.ogg",
+     "size": 42141,
+     "sha256": "49799da36e22bfbf8b1080b6db8dc5a64892da95dd574ebb273da39d4dcf4fee"
+    },
+    {
+     "name": "Fs3-4-2.ogg",
+     "size": 43603,
+     "sha256": "6ac593aa291c450bf7c98406dca844e256362a007b77417f802ca1dca59f3ea3"
+    },
+    {
+     "name": "LICENSE",
+     "size": 7047,
+     "sha256": "6d489af6292662d9e36d34ce49423784984a5f6e41d7b58f49b01264df59fa03"
+    },
+    {
+     "name": "kit.json",
+     "size": 8540,
+     "sha256": "d56beba5fb462d3f50724ac8e71361251facd5afe466c7860ce716afc3f9c658"
+    }
+   ]
+  },
+  {
+   "id": "sneakybass",
+   "version": "1.0.0",
+   "instrument": "bass",
+   "format": 1,
+   "label": {
+    "it": "Contrabbasso morbido · Sneakybass",
+    "en": "Mellow double bass · Sneakybass"
+   },
+   "summary": {
+    "it": "Contrabbasso pizzicato piano: scuro e morbido, attacco più lento",
+    "en": "Double bass, plucked very softly: dark and mellow, slower attack"
+   },
+   "license": "CC0-1.0",
+   "source": "Sneakybass 1.000 by Karoryfer Samples (Karoryfer Lecolds)",
+   "url": "https://github.com/sfzinstruments/karoryfer.sneakybass",
+   "path": "kits/bass/sneakybass",
+   "files": [
+    {
+     "name": "A1-1-1.ogg",
+     "size": 32566,
+     "sha256": "54ead2ec2437bbb1631c84ab007e28b5921b5297345918825da7aacd4ef7fd34"
+    },
+    {
+     "name": "A1-1-2.ogg",
+     "size": 31989,
+     "sha256": "a79952481f0e1b5368a281b6d395d99f42cbfa93ff4a0522cd8fccb1a882190c"
+    },
+    {
+     "name": "A1-1-3.ogg",
+     "size": 32418,
+     "sha256": "907b3acd646104040945da83643fc6de8711abf918ff27b14ff2338dcec15e6e"
+    },
+    {
+     "name": "A1-1-4.ogg",
+     "size": 32467,
+     "sha256": "9df11ce98745063ad90d6a0d29dcbd9608d6b3eaa69b856970daf35c9012ad88"
+    },
+    {
+     "name": "A2-1-1.ogg",
+     "size": 13633,
+     "sha256": "93681428387ff4352145bfe17c5b1f495412b782f21774185b116ea2a8d2d2a4"
+    },
+    {
+     "name": "A2-1-2.ogg",
+     "size": 14277,
+     "sha256": "a6dae364dccd4edb9c4e84ee63fd854a17d74276f4c1aa6e4e393e79b1a3557a"
+    },
+    {
+     "name": "A2-1-3.ogg",
+     "size": 13625,
+     "sha256": "01e1d74f8c290a66292c12fbe4c6c1d50f4b2d8698cb2ef09d4d6f342fa90c0b"
+    },
+    {
+     "name": "A2-1-4.ogg",
+     "size": 15148,
+     "sha256": "93627c54016319b9d7a99953bffad0b4b84ffb11f7091c5c83a9c08b0f440048"
+    },
+    {
+     "name": "A3-1-1.ogg",
+     "size": 7841,
+     "sha256": "f4e8e5f5b962740daa8e6794421423eeccdeb49e60245245799295d3bd56eae7"
+    },
+    {
+     "name": "A3-1-2.ogg",
+     "size": 11967,
+     "sha256": "2f08ac83b7aa14bbeae1a1f9e80b6d694aa6b76f69f59aa7277fa96f1daf229e"
+    },
+    {
+     "name": "A3-1-3.ogg",
+     "size": 10760,
+     "sha256": "8126562bd1553a825f6bb27aa1f8fdea89268daeba3645a44efe27ebd929815e"
+    },
+    {
+     "name": "A3-1-4.ogg",
+     "size": 10683,
+     "sha256": "c013eaea3ef8a7cbae0fb03dc8525750b805a04cc0d1a07ce22f10954d77d807"
+    },
+    {
+     "name": "As1-1-1.ogg",
+     "size": 31407,
+     "sha256": "c33a539a11812a2217999275cc908c9b967e8211b0005cf0ff062797ec2e65f8"
+    },
+    {
+     "name": "As1-1-2.ogg",
+     "size": 32030,
+     "sha256": "bfa2f38e32fc0f2712ee422527809326cc1ebb82ad0c9c55a73bc70cde88b139"
+    },
+    {
+     "name": "As1-1-3.ogg",
+     "size": 28134,
+     "sha256": "01037c0ee885deceecd0b2971a111fd7f101231680ada5eff297f83ad63b66da"
+    },
+    {
+     "name": "As1-1-4.ogg",
+     "size": 30608,
+     "sha256": "2220e750fea97dd2ae71b8456c82fae00b8ab3733fd3ba745b609717e5530564"
+    },
+    {
+     "name": "As2-1-1.ogg",
+     "size": 20865,
+     "sha256": "3428d6a0c2c98213bf4a538d8a72b709f75e901022ffa65372ba29776453d64f"
+    },
+    {
+     "name": "As2-1-2.ogg",
+     "size": 18863,
+     "sha256": "f6278f7364c348401306495e946209933656f63b50d496f596914d2e88f7d9ee"
+    },
+    {
+     "name": "As2-1-3.ogg",
+     "size": 19284,
+     "sha256": "52e2fbbadda944c0d0ccd7ad24cd2d2b8362fc0942908451005ea4fefcc59fb4"
+    },
+    {
+     "name": "As2-1-4.ogg",
+     "size": 19507,
+     "sha256": "013b769ba76ae9149c50ed22cb61359e1f13c136dc7f97a71ba37454d1a79e53"
+    },
+    {
+     "name": "As3-1-1.ogg",
+     "size": 9079,
+     "sha256": "9d3758147a52139e1f085f51b2f19271c33df31aae21ceb1b03f9240f49d49b7"
+    },
+    {
+     "name": "As3-1-2.ogg",
+     "size": 8857,
+     "sha256": "5216b9ccc58790555ee59c5eda9ef46b473f1d68008abfc63bfd0ed0957ec995"
+    },
+    {
+     "name": "As3-1-3.ogg",
+     "size": 8391,
+     "sha256": "a61db8e420ab51999560c22a43254adab3f06fc518d045d5f9d7f7201275e5ed"
+    },
+    {
+     "name": "As3-1-4.ogg",
+     "size": 9147,
+     "sha256": "c5f01334bbd097de2f973490a2d2450101a479b536d6cc020fd84a0e0ebd0ed8"
+    },
+    {
+     "name": "B1-1-1.ogg",
+     "size": 32103,
+     "sha256": "88cf39e5c84fce5412020c8e1c3dd6099ac6cb48bdd378bb062935f19abef8b7"
+    },
+    {
+     "name": "B1-1-2.ogg",
+     "size": 32433,
+     "sha256": "10ead724126047f94af61c8e9d21c4be6fd609eb4fc1c8169d56db361549746a"
+    },
+    {
+     "name": "B1-1-3.ogg",
+     "size": 30496,
+     "sha256": "98bbb5d22ea796727bff77bf59e160b56eb35da0508a6198f8080616f08155ac"
+    },
+    {
+     "name": "B1-1-4.ogg",
+     "size": 32077,
+     "sha256": "0f07d88af37c5615e5e7f2fa978c2f056aa65e52afb48056abf36287650f8fe1"
+    },
+    {
+     "name": "B2-1-1.ogg",
+     "size": 19511,
+     "sha256": "c26a35d0ed2ebd3ac9bf9b66dd355253cb4aa6a24e27c82c297b85b5791a0ddf"
+    },
+    {
+     "name": "B2-1-2.ogg",
+     "size": 18326,
+     "sha256": "b455db564e15a923b8733cd06b81dc6e6bad14f532c92fbb3c51cae56d8efa8d"
+    },
+    {
+     "name": "B2-1-3.ogg",
+     "size": 16673,
+     "sha256": "9a912354ab08f3578fe9eb00ca32bc4fcbefee7c500adf9d61cc6bcf0ece896e"
+    },
+    {
+     "name": "B2-1-4.ogg",
+     "size": 18395,
+     "sha256": "472bb54a4b719c7c4dc1a53dff43c0357f48273ec5252aed61cd5c80915c68bd"
+    },
+    {
+     "name": "B3-1-1.ogg",
+     "size": 10599,
+     "sha256": "18ba03f5b94b61843c8ded3619a241e0996e9558c3a36f0b49be9cf68bd05d4b"
+    },
+    {
+     "name": "B3-1-2.ogg",
+     "size": 10325,
+     "sha256": "4deb63ba8ae3bcdbd920230f57a292f80fcfc2289b93f5ffef6b60da9e5e5335"
+    },
+    {
+     "name": "B3-1-3.ogg",
+     "size": 10882,
+     "sha256": "bd0f447340dcb696931e705b73e1a94125df30073372bce3fcc1470e13123d45"
+    },
+    {
+     "name": "B3-1-4.ogg",
+     "size": 10620,
+     "sha256": "9cdb6335afeccf16db48885b5ce94a7f92ea9a249f8b588f575d6ba46dd43088"
+    },
+    {
+     "name": "C1-1-1.ogg",
+     "size": 33847,
+     "sha256": "7cfb2b08b296a7cfc32477bf9cdbb011515bbd545bb2a414d47592c35e63439b"
+    },
+    {
+     "name": "C1-1-2.ogg",
+     "size": 34053,
+     "sha256": "7346ee5d6f7f401cc80d1c5bb29104c26f2ea8b8f2e7573e862c8d22c07db903"
+    },
+    {
+     "name": "C1-1-3.ogg",
+     "size": 33756,
+     "sha256": "f3c2db257621c80ae452be17c2284458bae94bb57042559a4c46e82a833339c4"
+    },
+    {
+     "name": "C1-1-4.ogg",
+     "size": 34016,
+     "sha256": "b9d6cf09bd32161f6bddc53178727e924b9eccff95da4b8b0f67b537eb34ada6"
+    },
+    {
+     "name": "C2-1-1.ogg",
+     "size": 30973,
+     "sha256": "9dc95c1730f8dcb3eaaebd2dfab423c4d78c00ed0b8f79245d28a1801e2fd761"
+    },
+    {
+     "name": "C2-1-2.ogg",
+     "size": 30651,
+     "sha256": "7b607f93dc53a7dcf81baa228db380b46151780a840fd7383f389dfc5e449ae6"
+    },
+    {
+     "name": "C2-1-3.ogg",
+     "size": 30708,
+     "sha256": "eb459f0e56b7d47860df584da930706871047170ceb3bedd249dbff08600b2ea"
+    },
+    {
+     "name": "C2-1-4.ogg",
+     "size": 31764,
+     "sha256": "4bdda273ba4eb59265dee4098d7b5a434d895c50a3d688dd46aad36b6154b544"
+    },
+    {
+     "name": "C3-1-1.ogg",
+     "size": 12931,
+     "sha256": "d3f84b4dc556621b15a1d9d3803053838268a81922a2ec7284cb4692aa5e74c1"
+    },
+    {
+     "name": "C3-1-2.ogg",
+     "size": 13072,
+     "sha256": "1bdb7c4171692cf87ee56e9a051a3ed873a2ef2a067f9e9b5ffa96afdc28cf66"
+    },
+    {
+     "name": "C3-1-3.ogg",
+     "size": 13016,
+     "sha256": "bce4defffb828f2a232f7a1560725b951021888d5bb6bcb421e416829315823e"
+    },
+    {
+     "name": "C3-1-4.ogg",
+     "size": 13452,
+     "sha256": "a867b7d99e1b631c4714f23606e10927aec0fd1a97711f70e796ce03c65cce3a"
+    },
+    {
+     "name": "C4-1-1.ogg",
+     "size": 8579,
+     "sha256": "fd79c7884afc1d20df49aee97ef4582854c5f9f7f1bb99307f52285c3e4d56dc"
+    },
+    {
+     "name": "C4-1-2.ogg",
+     "size": 10814,
+     "sha256": "4e710f2ce3dba5ace02a69a861d958aa4ed0245f6e7f651b685b2b665cb9ffd5"
+    },
+    {
+     "name": "C4-1-3.ogg",
+     "size": 9576,
+     "sha256": "af1950955bf5619537127468bca5d089172826f3df760541518330e7e7824673"
+    },
+    {
+     "name": "C4-1-4.ogg",
+     "size": 10757,
+     "sha256": "a88a26749dde2b3d797421d42c8568a47cd2e48968e94c45e1a07c65fe5ef42f"
+    },
+    {
+     "name": "Cs1-1-1.ogg",
+     "size": 32845,
+     "sha256": "810dc1d742489f070908966e175a1b90cd448ae419e5856fcab9071409a95282"
+    },
+    {
+     "name": "Cs1-1-2.ogg",
+     "size": 32706,
+     "sha256": "4b840fd9b7a2eb9838866eb97a952f96d3207b8f5ec3e70b973f8aebf75d495e"
+    },
+    {
+     "name": "Cs1-1-3.ogg",
+     "size": 33173,
+     "sha256": "d554335e59e88eafd26a069b0615b8db22f113023a9690e9ba1e459364527bc8"
+    },
+    {
+     "name": "Cs1-1-4.ogg",
+     "size": 32701,
+     "sha256": "a3a9ffd9843e58cf328222bb320969931ba1e1f720c8578437943d4174e26ed9"
+    },
+    {
+     "name": "Cs2-1-1.ogg",
+     "size": 31957,
+     "sha256": "29c8fc83275b13cf7dd06725adbe337774da85014367559ae6ee843105e23e05"
+    },
+    {
+     "name": "Cs2-1-2.ogg",
+     "size": 32321,
+     "sha256": "89e8e436bc69986cc086d4dc707bcedebd42d82441a082c36c4cbfeaa97273f7"
+    },
+    {
+     "name": "Cs2-1-3.ogg",
+     "size": 31048,
+     "sha256": "7b0feeac8b645ed11fb5c0a8e79a8f37399c971507422ee33b48a3e819229416"
+    },
+    {
+     "name": "Cs2-1-4.ogg",
+     "size": 32748,
+     "sha256": "5100235f89b3a352e344824104b414ed92536e435624d71d6833c8581d46c9a3"
+    },
+    {
+     "name": "Cs3-1-1.ogg",
+     "size": 18479,
+     "sha256": "0beb1a0085791b115adba5133bd9aa20b47a18eb69d2b39a478338642cfa64cd"
+    },
+    {
+     "name": "Cs3-1-2.ogg",
+     "size": 19281,
+     "sha256": "7b173b5a4f2f12cd3abd4a1f400063ce280cbbddc8ad38a1778941917a9289f8"
+    },
+    {
+     "name": "Cs3-1-3.ogg",
+     "size": 16145,
+     "sha256": "e9933bf7af5b505e644eb2dc28166739439ec4ed192bfacedd28368705489598"
+    },
+    {
+     "name": "Cs3-1-4.ogg",
+     "size": 19731,
+     "sha256": "7faec6bdb3318fbeaad2bc169edbd0d728a5e9259f5eae81df5a23aa22e19fa2"
+    },
+    {
+     "name": "D1-1-1.ogg",
+     "size": 32518,
+     "sha256": "ee2150c37391e8d933cb96caed4bdd17741411abff912fc44ed95c0a6ec0553d"
+    },
+    {
+     "name": "D1-1-2.ogg",
+     "size": 31335,
+     "sha256": "d0afde39b7edd65dfd77cc7810ef284da6f101df7993121158ce1b17653cd0d3"
+    },
+    {
+     "name": "D1-1-3.ogg",
+     "size": 31251,
+     "sha256": "d5508578e8e5a71cf6bf1675b0d8a88340781dfc906e49509d172702045187c4"
+    },
+    {
+     "name": "D1-1-4.ogg",
+     "size": 30823,
+     "sha256": "66585aad8b51a1d1857d222ba91d126b38fc7e76967b5a5f0e732e9a069ff215"
+    },
+    {
+     "name": "D2-1-1.ogg",
+     "size": 18388,
+     "sha256": "0d907ebaa19038937753e49e2f3d66819a30439562945ea163f71742eff7f8c2"
+    },
+    {
+     "name": "D2-1-2.ogg",
+     "size": 20335,
+     "sha256": "b340d1b8342f991fb2f2cf3ed2820256c5fdc66f073d54fdee05f4f4424fc49b"
+    },
+    {
+     "name": "D2-1-3.ogg",
+     "size": 21113,
+     "sha256": "63b7596cf4775140ef5b0f784549bf0eca1d16ec8b5f006fd8620b63cfd8f8fd"
+    },
+    {
+     "name": "D2-1-4.ogg",
+     "size": 19788,
+     "sha256": "a0f2e399e14874aeac6223acaadb9340e049c7cc337220276df38f3a55964945"
+    },
+    {
+     "name": "D3-1-1.ogg",
+     "size": 16802,
+     "sha256": "4dcd76e94ca43853b4ae5151805482aced79c0eefd1c57466453a56756174d56"
+    },
+    {
+     "name": "D3-1-2.ogg",
+     "size": 16797,
+     "sha256": "955b35560089bf3a1b52204168ff525691234e6a8342130d4f8b1c9d04505feb"
+    },
+    {
+     "name": "D3-1-3.ogg",
+     "size": 14868,
+     "sha256": "9bf8058988278615905995471c496778eca6f00d920446aa13b8caba9fd7b212"
+    },
+    {
+     "name": "D3-1-4.ogg",
+     "size": 16395,
+     "sha256": "b44f0b3ea71178150cd66cf4955f56c6745b7ae99ef92b9b32af2d410d945ddb"
+    },
+    {
+     "name": "Ds1-1-1.ogg",
+     "size": 22031,
+     "sha256": "d563a702aeb214911a3dfd7d3bf36cccb62e29d224d8120d43472a28ac180bf7"
+    },
+    {
+     "name": "Ds1-1-2.ogg",
+     "size": 28589,
+     "sha256": "fb273668037dd8f5e4cbd02770132e5e6d27745b87303ba358b4afd1f9b496dd"
+    },
+    {
+     "name": "Ds1-1-3.ogg",
+     "size": 26672,
+     "sha256": "e767c1fb0bd1249184cf1ddb42867b9593a4b71af11ee557f92e4d0fe8c883cf"
+    },
+    {
+     "name": "Ds1-1-4.ogg",
+     "size": 24687,
+     "sha256": "6dbe159fc606cf5f0e86df5ea11eecdd2eb63a6dce59ce0323ce264704df228d"
+    },
+    {
+     "name": "Ds2-1-1.ogg",
+     "size": 29401,
+     "sha256": "45eeb2b1c85086c84ce6f41d11f4a5a19f95a0a52ee3fc66bd782dca6a688f9e"
+    },
+    {
+     "name": "Ds2-1-2.ogg",
+     "size": 29029,
+     "sha256": "58fcd7c9efbd22af4c8cc0753ff4b865607469979195e6fd3cc999d4ac8d0272"
+    },
+    {
+     "name": "Ds2-1-3.ogg",
+     "size": 27243,
+     "sha256": "56dd8731280b50556b5412fc26a086384eb57ffbe721d6177a7808b05d0efffc"
+    },
+    {
+     "name": "Ds2-1-4.ogg",
+     "size": 27900,
+     "sha256": "a3c3123f878c84344b4fea1e902f327652fb61e2086794ec9a3c47e87864c650"
+    },
+    {
+     "name": "Ds3-1-1.ogg",
+     "size": 14657,
+     "sha256": "3d46a2aeb5ab469c954618f2e747a385461deb14654f3553e572d11577716f8c"
+    },
+    {
+     "name": "Ds3-1-2.ogg",
+     "size": 16174,
+     "sha256": "deb2c542bcb63766e9d7fe1e30a151d8bcd49c3302736d04c6bd07421a86f39e"
+    },
+    {
+     "name": "Ds3-1-3.ogg",
+     "size": 18479,
+     "sha256": "55306eadf60daf8580bf91ccdd69afd71afb3bdffe4be4ebb27d45c918990509"
+    },
+    {
+     "name": "Ds3-1-4.ogg",
+     "size": 15486,
+     "sha256": "0eec492092411f7839379b9d65826e6377e514b16869d9b0a4f9f2c41e4da4e1"
+    },
+    {
+     "name": "E1-1-1.ogg",
+     "size": 31736,
+     "sha256": "9083e23fc287cb88b099dca8d51dea793e9b6abc21de1d2c4acee93cf59c01aa"
+    },
+    {
+     "name": "E1-1-2.ogg",
+     "size": 31618,
+     "sha256": "b1002a844f43aa92776899fb37efd3e35c1e0c7000ccbc5425af39c8f88a120c"
+    },
+    {
+     "name": "E1-1-3.ogg",
+     "size": 31552,
+     "sha256": "f169fd43eecefd2df41e548d7a681092d9630cd70f3ad0348e1deb01882f7be5"
+    },
+    {
+     "name": "E1-1-4.ogg",
+     "size": 31825,
+     "sha256": "79fe68499a46047f8a2ab21c4c8e0eb120fba0560b706b05aa20dd04aad4ba02"
+    },
+    {
+     "name": "E2-1-1.ogg",
+     "size": 30046,
+     "sha256": "599732b84b6c9a5e5f414d7128bd620162892857d6c0e23a3ee9e1555eeff228"
+    },
+    {
+     "name": "E2-1-2.ogg",
+     "size": 30922,
+     "sha256": "8a5d0e6fc15c2bf115af61ac440d1045057c5d213f74fc5b9b61fef4a88f102b"
+    },
+    {
+     "name": "E2-1-3.ogg",
+     "size": 29645,
+     "sha256": "8a228f5445afa3bb1c81a2fe78423a8f9468adfe73fbe095aacdddd340bb593e"
+    },
+    {
+     "name": "E2-1-4.ogg",
+     "size": 24402,
+     "sha256": "dde7244b059b6a92b1fe81bfa25d3421121de84fb821b7c6b9be2014f5e4b157"
+    },
+    {
+     "name": "E3-1-1.ogg",
+     "size": 18359,
+     "sha256": "fb0d834b87c73bb8aba015618c258e4b3d1c148180d29ac5ddb7b8d52082436b"
+    },
+    {
+     "name": "E3-1-2.ogg",
+     "size": 18022,
+     "sha256": "5807106bace046a76c8f858433ebc895430da46637db6c9ffc12f862e4ccc4e9"
+    },
+    {
+     "name": "E3-1-3.ogg",
+     "size": 16610,
+     "sha256": "9b9c3fcdab05017bbb6c0235ff405439a97af93843b01f4f02dd390dc17589ae"
+    },
+    {
+     "name": "E3-1-4.ogg",
+     "size": 18978,
+     "sha256": "21754787e2ad139c81cbd98e4de234f700a3b2c49ff4a97e84997d23763db0d3"
+    },
+    {
+     "name": "F1-1-1.ogg",
+     "size": 40074,
+     "sha256": "eebcf6152402c78cdbe16ad3e5903992abbc6ef0d0f44e46341fdb431c597b83"
+    },
+    {
+     "name": "F1-1-2.ogg",
+     "size": 27148,
+     "sha256": "2c7ee427a9533a0c5d8f6bf31f0f3c8254093815b7e4def8290de9eb10f3724d"
+    },
+    {
+     "name": "F1-1-3.ogg",
+     "size": 40626,
+     "sha256": "3e5f8824ac9c3281aed21238b859b6e8992063b287d9580322e05b2c7ce77960"
+    },
+    {
+     "name": "F1-1-4.ogg",
+     "size": 25709,
+     "sha256": "b7aaaaa816a27dde852ad03811169b57b6f26b34f0d0e7c3cc3fd51e3b952bdb"
+    },
+    {
+     "name": "F2-1-1.ogg",
+     "size": 19580,
+     "sha256": "c70ead3f15032f0278cc2ce90e539d682d2e79ae5b7d31c87c14e54c12dfc204"
+    },
+    {
+     "name": "F2-1-2.ogg",
+     "size": 19679,
+     "sha256": "ac3fd3c9d4ad92ece84d4b572eab8e506b354795cc30806d5a6fb4eb1a3c35e3"
+    },
+    {
+     "name": "F2-1-3.ogg",
+     "size": 18437,
+     "sha256": "3c7c96a58d5802cf8df8e69fce5f86d4bc5b51af4a1cf2835caf89bf26197b62"
+    },
+    {
+     "name": "F2-1-4.ogg",
+     "size": 18197,
+     "sha256": "62bd71048cef4c26023cc173da5737bb57b432dcc2f8c38dad73ccc1635962a2"
+    },
+    {
+     "name": "F3-1-1.ogg",
+     "size": 16704,
+     "sha256": "807a63962d47b2dcae03c3e719163f6ebe62f33b6bca85b7b6ead7695c630720"
+    },
+    {
+     "name": "F3-1-2.ogg",
+     "size": 14643,
+     "sha256": "02dab9b9b3efb900f33c02b4ae8247f238c439ad0a7d6a08b21344dd43beafe5"
+    },
+    {
+     "name": "F3-1-3.ogg",
+     "size": 13861,
+     "sha256": "ee2e7ee3d41fc851cd0a9a01c18b9b6c255964097407e8f6a5c9bc05e7056092"
+    },
+    {
+     "name": "F3-1-4.ogg",
+     "size": 15663,
+     "sha256": "35804a5c6b7163cc6d86e51971cbf2937f0488d4a9cd761e1360b1cff1fedc1f"
+    },
+    {
+     "name": "Fs1-1-1.ogg",
+     "size": 28986,
+     "sha256": "3b056211fe0f582b8481fca35aaeeddbadde2dfff0e5733cece271b7b1bb3123"
+    },
+    {
+     "name": "Fs1-1-2.ogg",
+     "size": 27780,
+     "sha256": "8c337473e7d4b5cda9d36e6ad2535a6ce9b0d8bb8b7ec0923a3f81df7f25f5ac"
+    },
+    {
+     "name": "Fs1-1-3.ogg",
+     "size": 25940,
+     "sha256": "d5f27e8a47362d3499d7b9b354b007b760d0101d7b3e53fbff6c373629a06168"
+    },
+    {
+     "name": "Fs1-1-4.ogg",
+     "size": 26204,
+     "sha256": "13f74e6864b4c7e7d352043ef07c428edf8f576f56dadfad24eac5e76f92f234"
+    },
+    {
+     "name": "Fs2-1-1.ogg",
+     "size": 20210,
+     "sha256": "0ab9c77eae3b17f6e0370cea164ab3610869358d2d9d20fa5b0c43c1fc539a15"
+    },
+    {
+     "name": "Fs2-1-2.ogg",
+     "size": 20018,
+     "sha256": "d326a1e2984648b02712296f90f0a9553d6ee8855f34727417c453ec2f65158d"
+    },
+    {
+     "name": "Fs2-1-3.ogg",
+     "size": 19736,
+     "sha256": "36cf0d1cdd8ccbce83248878b73f36f4a2935092f67f9c15247bc4d4a4ce7b9b"
+    },
+    {
+     "name": "Fs2-1-4.ogg",
+     "size": 21541,
+     "sha256": "eaf7ba8f3dcdd3342bc406e0f83121d7b03b3e53e2fc2070af6e1984bc0c3e7a"
+    },
+    {
+     "name": "Fs3-1-1.ogg",
+     "size": 13237,
+     "sha256": "93e25e25d217d51c3574e41a9393b767eb93d90b634a5a90c5102a5d3015b5d9"
+    },
+    {
+     "name": "Fs3-1-2.ogg",
+     "size": 10797,
+     "sha256": "d9dba12e0eb68a1dbcc3a07f0149a02fa696754a98fd2b2692415a5ba4f339a5"
+    },
+    {
+     "name": "Fs3-1-3.ogg",
+     "size": 11913,
+     "sha256": "ab728b25dd970e4600197c51287681e3b563416ef72ecb75f116e046c57cdca9"
+    },
+    {
+     "name": "Fs3-1-4.ogg",
+     "size": 12857,
+     "sha256": "37c5b0c36c0ce4baa2243302e285cfaa5f145f14b62ea0a61fec9615167b6d76"
+    },
+    {
+     "name": "G1-1-1.ogg",
+     "size": 29073,
+     "sha256": "77703cbc9a9b2ec2930991043eccc034a52b97b2be15741081b365876f263371"
+    },
+    {
+     "name": "G1-1-2.ogg",
+     "size": 24699,
+     "sha256": "1de903682367e8d150d96a9767089d61b0bb5fe34cc6bdd0b204f0cc836649c9"
+    },
+    {
+     "name": "G1-1-3.ogg",
+     "size": 30462,
+     "sha256": "888cf5e17be2af018a8a443f3a62a19ebf5e9a76436eb1d2336dfcbfb600bc72"
+    },
+    {
+     "name": "G1-1-4.ogg",
+     "size": 25182,
+     "sha256": "111c134b3e8349814329fa6bccfb6e6f1bb7acea243f88f896ec7ff9ab40dce3"
+    },
+    {
+     "name": "G2-1-1.ogg",
+     "size": 16069,
+     "sha256": "7c40f0eeb957932aeca6bee15e840b60a997a00ca759fa3f6d98c45bec81060a"
+    },
+    {
+     "name": "G2-1-2.ogg",
+     "size": 16347,
+     "sha256": "fa28f9d3e3bb6ac76db3f635d22e94413dec7679a4bec8deec210c492edec93a"
+    },
+    {
+     "name": "G2-1-3.ogg",
+     "size": 16822,
+     "sha256": "b66c0c857646b8170112c6a1fa824572276d70cdcaccd0bef4249de7430db9e5"
+    },
+    {
+     "name": "G2-1-4.ogg",
+     "size": 16620,
+     "sha256": "de2a4ec1ef4b4c3042e75ff0555fe6fbce2f0402ab31d1cf30de489a4049c17a"
+    },
+    {
+     "name": "G3-1-1.ogg",
+     "size": 10742,
+     "sha256": "39e3d0b9a2acf32eb9ac2b7393c5100729aef0c371470ace587ada7160088945"
+    },
+    {
+     "name": "G3-1-2.ogg",
+     "size": 10992,
+     "sha256": "07d55536b65b4e74ffc9a7b43b59e328b777f4674ebb2c070631dd28ce8fc7b7"
+    },
+    {
+     "name": "G3-1-3.ogg",
+     "size": 11376,
+     "sha256": "1b431e2507a2ac6ae9bbca8bb5fb0f508886142f190fdb88a6a549cd80e59626"
+    },
+    {
+     "name": "G3-1-4.ogg",
+     "size": 10473,
+     "sha256": "3f01c5957586f9069607acc470a6e247cbdba7b83f505689bfcbcfbe3f2a9669"
+    },
+    {
+     "name": "Gs1-1-1.ogg",
+     "size": 28177,
+     "sha256": "1b1bff97088c5ba3cffcb126360a2bb69291947a0d841cb23f7c8bd4a3f5c5ec"
+    },
+    {
+     "name": "Gs1-1-2.ogg",
+     "size": 30293,
+     "sha256": "c241aad6b4e23e23127411f7af79152c8ca0e1653587e1c8da3ceda697a9b024"
+    },
+    {
+     "name": "Gs1-1-3.ogg",
+     "size": 30055,
+     "sha256": "fa278c33d0e5e254a35771463cd23d21cb811158b787d94b3766d145dec9e887"
+    },
+    {
+     "name": "Gs1-1-4.ogg",
+     "size": 27286,
+     "sha256": "0fdce6f179a7c46194023498139a49f37c23903319b5f5d2fd38b72010151e73"
+    },
+    {
+     "name": "Gs2-1-1.ogg",
+     "size": 16862,
+     "sha256": "9e752aa55d5aa01158813527e49351c23f12ed41de84e1638ae78873cf7cd5ff"
+    },
+    {
+     "name": "Gs2-1-2.ogg",
+     "size": 16063,
+     "sha256": "7e660fcdaf921685a81602436f7f0b015117955c29b7bb0cec21c4245143a051"
+    },
+    {
+     "name": "Gs2-1-3.ogg",
+     "size": 16415,
+     "sha256": "9430f7753433afbf354f47ad36162f7d5841503e9f55b4bc92920973689aa0d1"
+    },
+    {
+     "name": "Gs2-1-4.ogg",
+     "size": 15381,
+     "sha256": "e919464a278791d38d4860763e443bc182fc5e58dd27ead97d94499328e652ad"
+    },
+    {
+     "name": "Gs3-1-1.ogg",
+     "size": 10134,
+     "sha256": "dbf5bb21e43b67d4bed6d067466c417aad461f5035bf7ea2616d9e7a08abd5f0"
+    },
+    {
+     "name": "Gs3-1-2.ogg",
+     "size": 11982,
+     "sha256": "b78ca840dccece5af27f4eb1d29722560949957e6961fe8fabfd4071f99ba505"
+    },
+    {
+     "name": "Gs3-1-3.ogg",
+     "size": 11171,
+     "sha256": "c6f72d1094d67a0a86a4a69e70ad8c6db037ed4dd3baa3525e2133bd95a87ae9"
+    },
+    {
+     "name": "Gs3-1-4.ogg",
+     "size": 13983,
+     "sha256": "5c60ac3e608603eca70922a025db7db7df381f5f9d7f44c8eeefc40e18c0153d"
+    },
+    {
+     "name": "LICENSE",
+     "size": 7048,
+     "sha256": "a2010f343487d3f7618affe54f789f5487602331c0a8d03f49e9a7c547cf0499"
+    },
+    {
+     "name": "kit.json",
+     "size": 8873,
+     "sha256": "25229781177564607a9b85c21f3c835e134f029d5e00f4223daa993511f4a7c0"
+    }
+   ]
+  },
+  {
+   "id": "steinway",
+   "version": "1.0.0",
+   "instrument": "piano",
+   "format": 1,
+   "label": {
+    "it": "Pianoforte a coda · Steinway B",
+    "en": "Grand piano · Steinway B"
+   },
+   "summary": {
+    "it": "Pianoforte a coda: chiaro ma caldo, ricco di armonici",
+    "en": "Grand piano: clear but warm, rich in harmonics"
+   },
+   "license": "CC0-1.0",
+   "source": "Versilian Community Sample Library (VCSL), Grand Piano, Steinway B",
+   "url": "https://github.com/sgossner/VCSL",
+   "path": "public/instruments/piano/steinway",
+   "files": [
+    {
+     "name": "As0-1.ogg",
+     "size": 101308,
+     "sha256": "f1a584cd67c892b71477aedf831bdf5b73673e4beced20b2e1c8f12e9d019809"
+    },
+    {
+     "name": "As0-2.ogg",
+     "size": 100186,
+     "sha256": "ead9eb5f0f46feff2b3379e3fc2776a7915ce77b943f6e494069c5a285a1b3fe"
+    },
+    {
+     "name": "As0-3.ogg",
+     "size": 98933,
+     "sha256": "1e67fb7b19aa38aedbb032eedb96016d72228c77f7244c297e8c2ea75858bf5f"
+    },
+    {
+     "name": "As1-1.ogg",
+     "size": 117249,
+     "sha256": "e7c25ca694d75162ff5c7587aaae7ee2944af7d3883e224f5372c34fa20345f7"
+    },
+    {
+     "name": "As1-2.ogg",
+     "size": 121322,
+     "sha256": "ba630ca13831934602bf35e7ff9d75e6c3ed2f1ab8beaa50daadeca097fd2c87"
+    },
+    {
+     "name": "As1-3.ogg",
+     "size": 125215,
+     "sha256": "88efcc809d7c31a7338defa6e2101f80201e05b33a409b0ba1e4da894334ce1b"
+    },
+    {
+     "name": "As2-1.ogg",
+     "size": 127310,
+     "sha256": "fd55448401c71d32a38eaadd1d79341dd3ed1cd583c7d1de4a139b65ad46680f"
+    },
+    {
+     "name": "As2-2.ogg",
+     "size": 146073,
+     "sha256": "b1026691e4746a6401d6e591384294323262dc955efd8966ad6d2dccf9f6cab0"
+    },
+    {
+     "name": "As2-3.ogg",
+     "size": 150811,
+     "sha256": "7fec499edbb2b8b928882ed57614d0db920ac1dad72139ba664f92f252a6867e"
+    },
+    {
+     "name": "As3-1.ogg",
+     "size": 130739,
+     "sha256": "4c13ff69c37620ec6b32939041f1e2ae0f4550772810e22d9bfffbd5f9bde73e"
+    },
+    {
+     "name": "As3-2.ogg",
+     "size": 150163,
+     "sha256": "dbd67449a5198bb1a415679fba4e74a8d600dadb9f7076bbe2d8760a234f91de"
+    },
+    {
+     "name": "As3-3.ogg",
+     "size": 152450,
+     "sha256": "d25a8acfeada835d59109465f9d04e9c17c4c13803e5c11e96bc2f3371830d33"
+    },
+    {
+     "name": "As4-1.ogg",
+     "size": 130661,
+     "sha256": "c6bb0fcf6789e0c0128ad34cbe475e2ecdecc7edeb2cb89890924ead53411739"
+    },
+    {
+     "name": "As4-2.ogg",
+     "size": 139655,
+     "sha256": "eb9f9d7ddd51a1b51f5442c1bbf246859e442557802cc868234a890fc2858c3e"
+    },
+    {
+     "name": "As4-3.ogg",
+     "size": 150528,
+     "sha256": "892196272faa7ef107ac850a0179e3d5da87965cc4e57ab6e7ffe394e6e4210b"
+    },
+    {
+     "name": "As5-1.ogg",
+     "size": 106589,
+     "sha256": "b386cb1a8dcfb973a633c1e86390c007c69b9271efa97999e75ddcdc1ce63773"
+    },
+    {
+     "name": "As5-2.ogg",
+     "size": 107075,
+     "sha256": "0000a21cc8fd4235a911b7f07ed53b524d65b49de50086c7d7ad87bb32bfdfb1"
+    },
+    {
+     "name": "As5-3.ogg",
+     "size": 89997,
+     "sha256": "a76dbcb9f6dd93cc9fa3930f04ca510278ce43cb26b792a161ebf6107ad8fc08"
+    },
+    {
+     "name": "As6-1.ogg",
+     "size": 29091,
+     "sha256": "4a3755754edf0b32a67728a311d1b5ad1b696164e22fdd91d3bf6c70c715d117"
+    },
+    {
+     "name": "As6-2.ogg",
+     "size": 27213,
+     "sha256": "418f8b0c3c274ec739f6cb8299ed70159cd97c43661ac06d8e9661dead2e473a"
+    },
+    {
+     "name": "As6-3.ogg",
+     "size": 29065,
+     "sha256": "14c18424ece8224af6815ac210538f32bddaa0cc5904ee926b664f2452ee0a5e"
+    },
+    {
+     "name": "C1-1.ogg",
+     "size": 99704,
+     "sha256": "c2f7699ca009dbff036b4165098f5ef92b20114cb549b8fc30507188e323ea0e"
+    },
+    {
+     "name": "C1-2.ogg",
+     "size": 104282,
+     "sha256": "08354899e2291aebc6309cc658b0eb7f80aeb77ab2b6712a90a9d924c65fb3de"
+    },
+    {
+     "name": "C1-3.ogg",
+     "size": 105224,
+     "sha256": "e166e3e94dc810f8e7d14ba652c0b8c90bafcf700bb77fe5355af05fee93f571"
+    },
+    {
+     "name": "C2-1.ogg",
+     "size": 123831,
+     "sha256": "af8d6ad8082c4de8e816eb5ae4d810323aa1cf71a5f2bd46c1328d929f583060"
+    },
+    {
+     "name": "C2-2.ogg",
+     "size": 136080,
+     "sha256": "ae3be62d3c72fb737175b8655ca5f89ceed52a301b31f609ba1f8b0443a7b96f"
+    },
+    {
+     "name": "C2-3.ogg",
+     "size": 136453,
+     "sha256": "0b915040a3eba934a8d4ac8ab384e793c75f07a9a91c2c9cafe26ac95aaec318"
+    },
+    {
+     "name": "C3-1.ogg",
+     "size": 126068,
+     "sha256": "69f2eef050ca7538841a4fcf7bd7191e4d4883d56f856b248b5f775fbac8ea25"
+    },
+    {
+     "name": "C3-2.ogg",
+     "size": 142576,
+     "sha256": "18101642c8f1e312ad6b4f3c6f90675c3f5ec838d2bee37264160b91f6df9543"
+    },
+    {
+     "name": "C3-3.ogg",
+     "size": 148007,
+     "sha256": "6c09a78b0d4cfbd411ecb728ee0158cd51e618ab334552c04865636c04251cf6"
+    },
+    {
+     "name": "C4-1.ogg",
+     "size": 109890,
+     "sha256": "fd0698dc5aa2494a63690377bc3aa0640e84834a4935d71c0789f383e09f9c96"
+    },
+    {
+     "name": "C4-2.ogg",
+     "size": 142975,
+     "sha256": "5a623f97ecaac1621d310e2372ede0b6258dfd1b7bb2ce9115d138efbe0d28ed"
+    },
+    {
+     "name": "C4-3.ogg",
+     "size": 148780,
+     "sha256": "f423ed743759b570cd09d2cf7287507f7ba555c71aaeac05dbcd878da392e579"
+    },
+    {
+     "name": "C5-1.ogg",
+     "size": 132769,
+     "sha256": "53cb753e05bf260466d020fe95fe664ea3b8eaf8ccdc746ca7276c0d0b2097bf"
+    },
+    {
+     "name": "C5-2.ogg",
+     "size": 139068,
+     "sha256": "d9d6b5bceac738eb59ba7e8f00386415ee9e3543cff09fd6695e1af2d5abb03c"
+    },
+    {
+     "name": "C5-3.ogg",
+     "size": 151444,
+     "sha256": "99cb158cde40f4914ed6d905808f39a09079fbcdda88d993d84def09b55c8566"
+    },
+    {
+     "name": "C6-1.ogg",
+     "size": 87929,
+     "sha256": "8495a19ba8b3e40f7176901c5f32cafdf497d0cdd6d6016f08c3f6808a00ae04"
+    },
+    {
+     "name": "C6-2.ogg",
+     "size": 98240,
+     "sha256": "715728b7138788b58e41e642dc4e0e02aa2fc2a6eccb86c19f3fc22913ffb665"
+    },
+    {
+     "name": "C6-3.ogg",
+     "size": 73899,
+     "sha256": "53929ee1d1cbce1bd72aab706566cecfca4ce41fa0f984db5edb540f6b7272d1"
+    },
+    {
+     "name": "C7-1.ogg",
+     "size": 37840,
+     "sha256": "a8e7777c9a08d2fd726eb38282068ee18289a959a0a50fe74c6ed0fb08ebc9cd"
+    },
+    {
+     "name": "C7-2.ogg",
+     "size": 29566,
+     "sha256": "aef707482c3bfb735c41bb11af345bd4d636b24989b3cf58dd6132d6bb356e09"
+    },
+    {
+     "name": "C7-3.ogg",
+     "size": 33819,
+     "sha256": "613c0f329916226e7620c2528fd520b8f28d2e4dfc355fe453f99f9617cd7723"
+    },
+    {
+     "name": "D1-1.ogg",
+     "size": 98213,
+     "sha256": "308a718c06b9e7f67e5d4e958c8ad4339b0b62c0b8c51de9d4c66fe2bf045f2f"
+    },
+    {
+     "name": "D1-2.ogg",
+     "size": 94783,
+     "sha256": "5d6142ba949d94471f3f72f0395adf910e8ed8f667282674c1c915ce3d875a52"
+    },
+    {
+     "name": "D1-3.ogg",
+     "size": 95277,
+     "sha256": "2b164618163282cba9a3ecae23d009348d0c55e33f1ae74bfd28594ac670375a"
+    },
+    {
+     "name": "D2-1.ogg",
+     "size": 119633,
+     "sha256": "a11e8c5956c5693d2eca3e5708f1eb8c6148030eeb2f8bbcb94e45b802d26f9c"
+    },
+    {
+     "name": "D2-2.ogg",
+     "size": 140405,
+     "sha256": "ad3de97b1ce87c67e323c84db335ce22ec5e93a8a406561aafff7d704830f4cd"
+    },
+    {
+     "name": "D2-3.ogg",
+     "size": 140879,
+     "sha256": "98ba4ab81bfb1b7111dc5f14f5d1ec61adbf735bd3a9914de02052183cddbc9f"
+    },
+    {
+     "name": "D3-1.ogg",
+     "size": 137942,
+     "sha256": "230dec4117650fd6b0985969483ae46e5ceeadd2a8d91b14b2066e51a27721be"
+    },
+    {
+     "name": "D3-2.ogg",
+     "size": 142777,
+     "sha256": "f5044101c19ffe35838d3e4230fc6db816367e3c22fcb578f386dbe396520a9f"
+    },
+    {
+     "name": "D3-3.ogg",
+     "size": 149686,
+     "sha256": "8f9e1da33ea3a0df0688d2b83ce556ef3d9c177a492cfb4518a6a579a3c882d8"
+    },
+    {
+     "name": "D4-1.ogg",
+     "size": 127761,
+     "sha256": "f200be06c63f72e1f59a8821fde8916aac15bcd30e697411feb7c44458891fe8"
+    },
+    {
+     "name": "D4-2.ogg",
+     "size": 143173,
+     "sha256": "bff2d7e329c13dcbbdbddeccb58b6fb7027a4c073fe7c11b3218ae71170461f1"
+    },
+    {
+     "name": "D4-3.ogg",
+     "size": 150251,
+     "sha256": "6292bd83351fc4517208cdd02c1af6c68259c43fcbca71c20fc923bb05d6dda2"
+    },
+    {
+     "name": "D5-1.ogg",
+     "size": 123874,
+     "sha256": "0ad4b8fd97d3395c6c5de3e890b0e09a2ccae7338c0293abba462f4f78cc11fd"
+    },
+    {
+     "name": "D5-2.ogg",
+     "size": 137709,
+     "sha256": "5d2a6580538ad6e06b6d045e7635adc4f1b90bfa064866977d7ccfa533e5c86e"
+    },
+    {
+     "name": "D5-3.ogg",
+     "size": 145537,
+     "sha256": "253c289aff5fc03e557a76ad4117cb7b9671fbfd04dc66e5cf5f28324d3e7d3b"
+    },
+    {
+     "name": "D6-1.ogg",
+     "size": 85101,
+     "sha256": "c6186c01cd2f46c08d84aa9ec35212cbead85076debbb16b9d10611116f3cb5f"
+    },
+    {
+     "name": "D6-2.ogg",
+     "size": 95073,
+     "sha256": "7bc78a916f114ec77676eb0be90e6b4c30379a956cf44f7839ed6b3333b8fefe"
+    },
+    {
+     "name": "D6-3.ogg",
+     "size": 93262,
+     "sha256": "9d886e14e1fdc3fb75b62af08b8e26c6fd5a989cd013d82065dce263cca975f3"
+    },
+    {
+     "name": "D7-1.ogg",
+     "size": 18917,
+     "sha256": "78d5a152aef2b8492d3d65b45a89373d4084d7529e068992223e9060bcda732b"
+    },
+    {
+     "name": "D7-2.ogg",
+     "size": 19576,
+     "sha256": "27de02456f839ddaf6ad2724e081da25256587f7d8fc3104f91e59cbc7bd0443"
+    },
+    {
+     "name": "D7-3.ogg",
+     "size": 28339,
+     "sha256": "c7be8dd9e94bfc78646abeddcfdd37c6f3e940fa04aa044cbd808d7d4111ac82"
+    },
+    {
+     "name": "E1-1.ogg",
+     "size": 110897,
+     "sha256": "2b93fa66a43a9b7bdd2bb45f703131c460c5d332df4f0e842ca1aee37cb2e110"
+    },
+    {
+     "name": "E1-2.ogg",
+     "size": 120790,
+     "sha256": "138807295497ad1f1550edcbc6177b78eb92dff27198eb2185b2f98edfc32626"
+    },
+    {
+     "name": "E1-3.ogg",
+     "size": 115737,
+     "sha256": "6e2f9284e9bd15b479eed79cac59b0179f7d7e743249219a25b254221a561e48"
+    },
+    {
+     "name": "E2-1.ogg",
+     "size": 134122,
+     "sha256": "f0fd2aab4097b24815b5b463fc98337b1fcd2b4e81acf8913fd132ab49c62a23"
+    },
+    {
+     "name": "E2-2.ogg",
+     "size": 147058,
+     "sha256": "ad8b514f72f9e6525c488d103aba612743610f3ec7e4d7e5d92991a97af55d26"
+    },
+    {
+     "name": "E2-3.ogg",
+     "size": 149273,
+     "sha256": "e9859785e160b6ffbd47ad8f3b5723a72c191bdb4e5416da758a78203d00ff1a"
+    },
+    {
+     "name": "E3-1.ogg",
+     "size": 135530,
+     "sha256": "5b5c47ab618be4b9bfd856748cebe236331b8f9e8281a9498cb4c6ea46eab267"
+    },
+    {
+     "name": "E3-2.ogg",
+     "size": 145608,
+     "sha256": "3f019b46c7f4c6fd65ce48db73227d21c3acd16b25d86c1c0d2d16912c0b14ed"
+    },
+    {
+     "name": "E3-3.ogg",
+     "size": 148652,
+     "sha256": "b5aee240eb3a8b8a47349c92950ce2e80d1e8eeb86281b62f3c2d794f955aee3"
+    },
+    {
+     "name": "E4-1.ogg",
+     "size": 131311,
+     "sha256": "d219db64c412b594e6850a74046692f33f11b8fc8f6fcd03f5d7feea58f0cac9"
+    },
+    {
+     "name": "E4-2.ogg",
+     "size": 148460,
+     "sha256": "24cd50b1d71bfedd2521a4ca4cc442b7ccd9d5427880ed374d0628ed96601520"
+    },
+    {
+     "name": "E4-3.ogg",
+     "size": 153561,
+     "sha256": "5ba216e7265e7edafefd440660a94fa1f374481a47cd2eb7e2e575fe4696add9"
+    },
+    {
+     "name": "E5-1.ogg",
+     "size": 119697,
+     "sha256": "74371bc50a369edb7fe55be85e8860abebca964f335d4c610f481d45ca6ac8cc"
+    },
+    {
+     "name": "E5-2.ogg",
+     "size": 135464,
+     "sha256": "d73b128bd82325eef77efb1fd275a0266d91c19d83093abba3d3d841fcfa60c7"
+    },
+    {
+     "name": "E5-3.ogg",
+     "size": 138089,
+     "sha256": "68814562830a9d1d7c49f8485fd1130a6f66d428b5b4e92c2baa949e9a361483"
+    },
+    {
+     "name": "E6-1.ogg",
+     "size": 70456,
+     "sha256": "9b6cc0aaf807bbd5741bd44547a142a400ea159faec0b5859fb926b369b428d9"
+    },
+    {
+     "name": "E6-2.ogg",
+     "size": 64915,
+     "sha256": "dcc4abaa0d9121d78b0491f8a633e176bd4d5e20d1b8374b5c3cff48d40b8dd0"
+    },
+    {
+     "name": "E6-3.ogg",
+     "size": 51694,
+     "sha256": "cbf3eeeb514483bc5b8d5ed435952d5db3ce4cdb1ad05b404196f91b358f13f9"
+    },
+    {
+     "name": "E7-1.ogg",
+     "size": 27812,
+     "sha256": "70f93ecbf6d8329bc6d5bbeb97f9407b87448899a2412682e1724d5f4657b1c8"
+    },
+    {
+     "name": "E7-2.ogg",
+     "size": 39898,
+     "sha256": "e6d4c4d30991c6da9e2ff2eb8935f57c6f72b6cb65bda7bed8800c75407526de"
+    },
+    {
+     "name": "E7-3.ogg",
+     "size": 40201,
+     "sha256": "995aebbaf0ae5d5871603d03da07ff4abb3321d3cc924ff4b863f20bd9f7f652"
+    },
+    {
+     "name": "Fs1-1.ogg",
+     "size": 106156,
+     "sha256": "47cd98c3fda44008726464e810b8191313cf7d8cc0cf685f143792fad12caec2"
+    },
+    {
+     "name": "Fs1-2.ogg",
+     "size": 104083,
+     "sha256": "c013457dd06cc1f74e8bb2734c97c105e9b92bd727a0696e1802946588d6ce45"
+    },
+    {
+     "name": "Fs1-3.ogg",
+     "size": 104612,
+     "sha256": "72694ee96ff1881008ccbefd9b18a0ab40d0186df137e6ad242979cc15d86736"
+    },
+    {
+     "name": "Fs2-1.ogg",
+     "size": 128619,
+     "sha256": "d458666606b4274432ded67939e2e9daf7aa9cbba505f604ae1be237f2b2652b"
+    },
+    {
+     "name": "Fs2-2.ogg",
+     "size": 142537,
+     "sha256": "a94d217d91e25eeeba977c2a42aead3543a4a711c2ecf61882b54a584cd7d932"
+    },
+    {
+     "name": "Fs2-3.ogg",
+     "size": 149133,
+     "sha256": "b80117d2a3a6ce54a72990ce1d6a5f8edc417a78d9ef65528844e370c3cc3539"
+    },
+    {
+     "name": "Fs3-1.ogg",
+     "size": 131326,
+     "sha256": "bb83ea6db437e5f39088f07a1eab86248e54bd3edf21047ca7aac596e8d884bf"
+    },
+    {
+     "name": "Fs3-2.ogg",
+     "size": 143483,
+     "sha256": "7005cc0ea3ba2fd305b2abdd8fbd913463b5461e3b69071add91ac2d9bfde3a2"
+    },
+    {
+     "name": "Fs3-3.ogg",
+     "size": 149860,
+     "sha256": "5ca41dc554a227cc6bda885348450814d521f6789aeb839d0bd81b8915891f44"
+    },
+    {
+     "name": "Fs4-1.ogg",
+     "size": 138142,
+     "sha256": "be41059c12020395a31ff0c8a65c095b405cd19b4b50b2fe2139dfcd8c03ca31"
+    },
+    {
+     "name": "Fs4-2.ogg",
+     "size": 145127,
+     "sha256": "d5db14e6fea5a2f92113cdb1a177e96e5a56e80f5e98b24f3eb7097852554034"
+    },
+    {
+     "name": "Fs4-3.ogg",
+     "size": 147030,
+     "sha256": "eeb83a5ed8291f2fa3c0df72b9c9bde4114402dee9f0d578b27577d6f707c5e4"
+    },
+    {
+     "name": "Fs5-1.ogg",
+     "size": 118202,
+     "sha256": "8e06fa3a26205d7152b43e1c21625d4299b2bd1aba9e0b17250d8a5e6e4477b3"
+    },
+    {
+     "name": "Fs5-2.ogg",
+     "size": 122937,
+     "sha256": "a200a690438c55d84202da2be9c7a8c704e16d45b1ca21bf583776a60cd19cdd"
+    },
+    {
+     "name": "Fs5-3.ogg",
+     "size": 127677,
+     "sha256": "baff76e1ca3fcf10ac5ebf5a03808ab7f67dfd95fd555d2b1f50dd5a857159e5"
+    },
+    {
+     "name": "Fs6-1.ogg",
+     "size": 46719,
+     "sha256": "c443db4dd50d2bebe01abfafe82c07778b0fa7781766a64a269fc03c65076899"
+    },
+    {
+     "name": "Fs6-2.ogg",
+     "size": 40676,
+     "sha256": "ccc0cf83c84fd3471e0b176a93dea0302b490856ea7135d37e0663601054552c"
+    },
+    {
+     "name": "Fs6-3.ogg",
+     "size": 69314,
+     "sha256": "b1b6e1cda9bb43e13fe53f0c2e848f1a8d27f5271b311766cab5e8533553fad0"
+    },
+    {
+     "name": "Fs7-1.ogg",
+     "size": 19728,
+     "sha256": "1e89b2e2276db229b35d54b49f2b776345cad0ccc56cd51a81ef009359ab643a"
+    },
+    {
+     "name": "Fs7-2.ogg",
+     "size": 23563,
+     "sha256": "46ca4f8228168587659af995c8c5475c05f640c44e1f4c0c40a924345cd7d1a1"
+    },
+    {
+     "name": "Fs7-3.ogg",
+     "size": 21032,
+     "sha256": "0b2ecb7a57c8e0c534d9753ded1a2a345bea9a6f28b808641e6d09d5d60e3ec4"
+    },
+    {
+     "name": "Gs1-1.ogg",
+     "size": 110380,
+     "sha256": "c1d366353ce005bcf47c48b3d6d1a9eacd6c8c1838f9942530286fccca247278"
+    },
+    {
+     "name": "Gs1-2.ogg",
+     "size": 116861,
+     "sha256": "3b0b04cc937d43a64541ef5aa1da1881f2824b33f71691a76d3b5a3c0a29ec72"
+    },
+    {
+     "name": "Gs1-3.ogg",
+     "size": 115738,
+     "sha256": "47e58683fa3862e0e0b8dd94b00b54d57af815604233481243b57958affeb734"
+    },
+    {
+     "name": "Gs2-1.ogg",
+     "size": 113836,
+     "sha256": "43e5304315ef4f201e5aeca7d00317d6933c9062586f41404a306fa60449ae03"
+    },
+    {
+     "name": "Gs2-2.ogg",
+     "size": 147202,
+     "sha256": "cfa7c7ab8ee27d7279bac48a6f4efa1dbf3344179e552d31be29f2dd3736ec0f"
+    },
+    {
+     "name": "Gs2-3.ogg",
+     "size": 151572,
+     "sha256": "00959d6d4e2824de96b5cc3f47fc8115d231f2736bc83a346e0b77fc7bedccf0"
+    },
+    {
+     "name": "Gs3-1.ogg",
+     "size": 147910,
+     "sha256": "f7d99a75befb245a2bc640c2fdb4fea25a76e23fa4947314cd11092c30e38efb"
+    },
+    {
+     "name": "Gs3-2.ogg",
+     "size": 148119,
+     "sha256": "65d26757d0262560f23f005ac7b913feae002635d755d294e8481ca7a9a97b0c"
+    },
+    {
+     "name": "Gs3-3.ogg",
+     "size": 151898,
+     "sha256": "5b3ebf4d6302dbec704aee359f4e6b53cc71f871a44bfe7ca40124b93b8f5397"
+    },
+    {
+     "name": "Gs4-1.ogg",
+     "size": 132422,
+     "sha256": "e6f0cb1eb21be1de4fcf28914c012903ddcefffecf9c61e593dda8ecfec40459"
+    },
+    {
+     "name": "Gs4-2.ogg",
+     "size": 131353,
+     "sha256": "aa0a4865229c306beeef3648eaf955178c61231e174c434757f9e9bd426024fe"
+    },
+    {
+     "name": "Gs4-3.ogg",
+     "size": 145808,
+     "sha256": "3091131a430df6db486745661a1974be931f104d52403e1f5e50cc928c36f11c"
+    },
+    {
+     "name": "Gs5-1.ogg",
+     "size": 100911,
+     "sha256": "3c6578e58c89c22f1ccea43871206c92afed334efe2e69ff7e0c67b44bd3c90e"
+    },
+    {
+     "name": "Gs5-2.ogg",
+     "size": 119889,
+     "sha256": "590d237db68e00cf1e1f9f907b6dfc6862e2c4c810d78a729cdfe578a8a83196"
+    },
+    {
+     "name": "Gs5-3.ogg",
+     "size": 119485,
+     "sha256": "d3d876d92fca8fd97a063ce887f22bd181b2615564a2d07f9d2acec67f0aa9b5"
+    },
+    {
+     "name": "Gs6-1.ogg",
+     "size": 40624,
+     "sha256": "b59cc4b2b8efd66e112c63a171d18640658fa7f07d48911986739ce0297695ed"
+    },
+    {
+     "name": "Gs6-2.ogg",
+     "size": 42227,
+     "sha256": "dcaa47ff29c8c4d00de5393b7186f302c6b188b2d18e65317f9890dcebd69037"
+    },
+    {
+     "name": "Gs6-3.ogg",
+     "size": 36934,
+     "sha256": "3dcb448cd4d70f2e3204a3ed2b02aa4ab5821995151d6dac3f29c63e5f8bc2bc"
+    },
+    {
+     "name": "Gs7-1.ogg",
+     "size": 16056,
+     "sha256": "fb96208b4c186229a48c085acac2fc2e0b407ba1c15676a326c665ae9b4e10a3"
+    },
+    {
+     "name": "Gs7-2.ogg",
+     "size": 22226,
+     "sha256": "6a6026c46517f352819870c3dfa5b26efcfa95d9d99978438b2f344cd84b3275"
+    },
+    {
+     "name": "Gs7-3.ogg",
+     "size": 25806,
+     "sha256": "407fa088fba2c1688eb90cfbaae0cf66d75e77abf0ce73f743bea747629993fe"
+    },
+    {
+     "name": "LICENSE",
+     "size": 7048,
+     "sha256": "a2010f343487d3f7618affe54f789f5487602331c0a8d03f49e9a7c547cf0499"
+    },
+    {
+     "name": "kit.json",
+     "size": 15999,
+     "sha256": "d484f67d853b27b497f3011167c743a7be33aa1e053592c0e275e182e922037d"
+    }
+   ]
+  },
+  {
+   "id": "vsco",
+   "version": "1.0.0",
+   "instrument": "trumpet",
+   "format": 1,
+   "label": {
+    "it": "Tromba aperta senza vibrato · VSCO",
+    "en": "Open trumpet without vibrato · VSCO"
+   },
+   "summary": {
+    "it": "Tromba aperta senza vibrato, ripresa in sala: morbida, più piena nel forte",
+    "en": "Open trumpet without vibrato, recorded in a room: soft and breathy, fuller when played loud"
+   },
+   "license": "CC0-1.0",
+   "source": "VS Chamber Orchestra: Community Edition (Versilian Studios), Trumpet sustain without vibrato",
+   "url": "https://github.com/sgossner/VSCO-2-CE",
+   "path": "public/instruments/trumpet/vsco",
+   "files": [
+    {
+     "name": "A3-1.ogg",
+     "size": 134052,
+     "sha256": "9dab34a73103e741d526310e59096a9ebb24c18c1bb3b3f7868c11481a147c14"
+    },
+    {
+     "name": "A3-2.ogg",
+     "size": 100351,
+     "sha256": "cb7603eff40207234bbf8bada9ff5b9fc489db5ecd855487ff209071632eea50"
+    },
+    {
+     "name": "A5-1.ogg",
+     "size": 160863,
+     "sha256": "1e0d89acb90ac695229713838f049e8f10d74689b7e1314edec83ff2bd617ec8"
+    },
+    {
+     "name": "A5-2.ogg",
+     "size": 155576,
+     "sha256": "8739b8adfaccb78826c91a4d458c69077a0253ac720643c8c4bd8b7553e0b569"
+    },
+    {
+     "name": "As4-1.ogg",
+     "size": 160301,
+     "sha256": "43dae3be1c866b801eb66e4f68c2191a915aa19495d097f547e5a70ac28c6520"
+    },
+    {
+     "name": "As4-2.ogg",
+     "size": 161058,
+     "sha256": "55560204e6434ccdb775d555ca112c2e017d1893032e297ecd7f205af0f78fae"
+    },
+    {
+     "name": "C4-1.ogg",
+     "size": 138890,
+     "sha256": "7bb2c00a58d5fb9aa157bcca764d14272aca7ee569270a05c3d1dce979a2e985"
+    },
+    {
+     "name": "C4-2.ogg",
+     "size": 104503,
+     "sha256": "f50a27c78f03f16577a1501e6206cc6cfc8a3470cdc90446f681a6b7fe9e430a"
+    },
+    {
+     "name": "C6-1.ogg",
+     "size": 175998,
+     "sha256": "df3cd0257db76d53cc3e7fe7d27ca5b6fc067f5cc39d04d7b608a99f81941636"
+    },
+    {
+     "name": "C6-2.ogg",
+     "size": 128070,
+     "sha256": "50b114bde14bb7047196d517bbb4f5640200ca6deadd998c76de68d4cf9b81b6"
+    },
+    {
+     "name": "D5-1.ogg",
+     "size": 155346,
+     "sha256": "ba4c9eda0b8a892869ec9f7098cdedd3b9affee876992e4414548c24e0b46a65"
+    },
+    {
+     "name": "D5-2.ogg",
+     "size": 143722,
+     "sha256": "64bb6150ab9cd8b42040eddce0d90066b19b5edc6c8e1af6e3b7c868a1088ed1"
+    },
+    {
+     "name": "Ds4-1.ogg",
+     "size": 147742,
+     "sha256": "cf69a15d79e4bcf090c2bf818e7643be877d3f246817d70cafee9b937988b904"
+    },
+    {
+     "name": "Ds4-2.ogg",
+     "size": 137530,
+     "sha256": "f83796e3d489dbdd8b72a459994ce8f6cf958150cce80e226270d0546416b961"
+    },
+    {
+     "name": "F3-1.ogg",
+     "size": 123911,
+     "sha256": "41702f0b71924112c4865ac627e1a92c11516139f1a140e64007e6691ef7c1d1"
+    },
+    {
+     "name": "F3-2.ogg",
+     "size": 66681,
+     "sha256": "e6babe5709f29f7ec03763ced04ce4828518c454c0d54fdb421593ff0d1fb1eb"
+    },
+    {
+     "name": "F5-1.ogg",
+     "size": 172596,
+     "sha256": "6f4b11b7033f28fac782de70f567c85176a716893966829abfa69d68729391b5"
+    },
+    {
+     "name": "F5-2.ogg",
+     "size": 118368,
+     "sha256": "052695c815242dd2d1f76e81cc80e2fbbe38ce2e4b77cbeb8ec63199e2cb7069"
+    },
+    {
+     "name": "G4-1.ogg",
+     "size": 149126,
+     "sha256": "8337842d8cd019fbc578862404ace22f78a7a35bcb5fac228e84fd8d7b02d392"
+    },
+    {
+     "name": "G4-2.ogg",
+     "size": 153491,
+     "sha256": "c5164308168348095835ac1972a35614d5144ae9c691d87ff1aaf62f39877710"
+    },
+    {
+     "name": "LICENSE",
+     "size": 6555,
+     "sha256": "36ffd9dc085d529a7e60e1276d73ae5a030b020313e6c5408593a6ae2af39673"
+    },
+    {
+     "name": "kit.json",
+     "size": 3580,
+     "sha256": "cb4686b56e75f819036be3ebee02bf853e9312a98d5b9b5a58fd9c9bc5dc62b5"
+    }
+   ]
+  },
+  {
+   "id": "iowa",
+   "version": "1.0.0",
+   "instrument": "trumpet",
+   "format": 1,
+   "label": {
+    "it": "Tromba calda con vibrato · Bach Stradivarius",
+    "en": "Warm trumpet with vibrato · Bach Stradivarius"
+   },
+   "summary": {
+    "it": "Tromba solista (Bach Stradivarius) con un leggero vibrato: scura e calda",
+    "en": "Solo trumpet (Bach Stradivarius) with a light vibrato: dark and warm"
+   },
+   "license": "Free use without restrictions",
+   "source": "University of Iowa Musical Instrument Samples, Bb Trumpet with vibrato (Aren Van Houzen, 2003)",
+   "url": "https://theremin.music.uiowa.edu/MISBbtrumpet.html",
+   "path": "kits/trumpet/iowa",
+   "files": [
+    {
+     "name": "A3-1.ogg",
+     "size": 64293,
+     "sha256": "fb20a5cac3cb26e1a6106bb77fffa4b419b7974db7e4082a3077014b0caf9eda"
+    },
+    {
+     "name": "A3-2.ogg",
+     "size": 88346,
+     "sha256": "5eb88ae7b682592a278a0f163a3deb589c02ce263b3589277da231828cdbb266"
+    },
+    {
+     "name": "A3-3.ogg",
+     "size": 75751,
+     "sha256": "6dea843acccdd0051778ab2c073f98211dbc8706654e77f553fe07e0f0ee58b6"
+    },
+    {
+     "name": "A4-1.ogg",
+     "size": 63603,
+     "sha256": "2c7c3bf2b098d56bb443232c704dab343a873c650c8a2de34ad0e5a4530e6702"
+    },
+    {
+     "name": "A4-2.ogg",
+     "size": 62314,
+     "sha256": "4515d6b77f2182ac5107801f0915cdc6c4fe541aa90c3317a628a9b9f940051e"
+    },
+    {
+     "name": "A4-3.ogg",
+     "size": 61071,
+     "sha256": "78dad8a080a9ae37d7019a5a72da9f14e8ffe966dc912284c3275d6ed421fe11"
+    },
+    {
+     "name": "A5-1.ogg",
+     "size": 63000,
+     "sha256": "918a98d84dfd2d56fbc43fd87d92b775683f81bbbd8fa066f52f2e2c4e830ba3"
+    },
+    {
+     "name": "A5-2.ogg",
+     "size": 59724,
+     "sha256": "5ac3a3e4c5dd5642444fe4b71946210e88f2adbc71d4c777c5e120471e5482c1"
+    },
+    {
+     "name": "A5-3.ogg",
+     "size": 68551,
+     "sha256": "2dc29090cce923124877c55a3236e602508a133ce3234ff6d38e18a3a81fd4ec"
+    },
+    {
+     "name": "As3-1.ogg",
+     "size": 64826,
+     "sha256": "89fa2d3dcf180c44b922333be915aed293efd610baf5024d54f83186b6ca64f9"
+    },
+    {
+     "name": "As3-2.ogg",
+     "size": 86827,
+     "sha256": "b12c6aaef1392af9405b911de53e4738fce4de897ae83ca17bfb094a75a7904e"
+    },
+    {
+     "name": "As3-3.ogg",
+     "size": 69034,
+     "sha256": "08207e74373eba63cb6460d48d84990323d1f5178ec932fd2799c5b169e21399"
+    },
+    {
+     "name": "As4-1.ogg",
+     "size": 60233,
+     "sha256": "bbcf5d5f20f055024e57a3b1aef485695c1ef9cd7c1627cf05ff4f61394dfe73"
+    },
+    {
+     "name": "As4-2.ogg",
+     "size": 70403,
+     "sha256": "b3df102cfe761d22adca3dbb5c14f439bb18688e3d702cbfe9188709d9138b3e"
+    },
+    {
+     "name": "As4-3.ogg",
+     "size": 61991,
+     "sha256": "a4bed6fdb9cd5d44d3ffc31343946326d5969852da7e242d18b6a3165a6d79e2"
+    },
+    {
+     "name": "As5-1.ogg",
+     "size": 69447,
+     "sha256": "db02f00d003d3e348026dea47f3aae53e665b4b879e5bbf950a53a60d5c8b75a"
+    },
+    {
+     "name": "As5-2.ogg",
+     "size": 66073,
+     "sha256": "fe300da647774daf3b3c43c61c82013806ff68bd0fa88ae6a26e2fc311fbb102"
+    },
+    {
+     "name": "As5-3.ogg",
+     "size": 74375,
+     "sha256": "cd2d7e8ab0d1710cd840eb532cafb31e6431e4e4d8c96487ff78b9060e81aec5"
+    },
+    {
+     "name": "B3-1.ogg",
+     "size": 66793,
+     "sha256": "37056d07b9e9d80245dd0a6b1359f73b07f9efb068107df60fe2cf29c20a1ed7"
+    },
+    {
+     "name": "B3-2.ogg",
+     "size": 87543,
+     "sha256": "82270b17bc07efc5b93d62b07e63a3eecb430df6108802e6ead5025dc4b90213"
+    },
+    {
+     "name": "B3-3.ogg",
+     "size": 68948,
+     "sha256": "0d0aac1741b9479d4388a9ee3a8f573e52fda6b3eb2af67cf7e96eaf345d4cb2"
+    },
+    {
+     "name": "B4-1.ogg",
+     "size": 62041,
+     "sha256": "219e4ec319ca7c28ad3bb5e3fca4a23dbf1f13482517ce98ab0fa764bd8ccc81"
+    },
+    {
+     "name": "B4-2.ogg",
+     "size": 68050,
+     "sha256": "33f223f76b082f0a2a2f2bc7b7dd91b5e4e46c7d1a7ad6ee96d22adfef1ac78e"
+    },
+    {
+     "name": "B4-3.ogg",
+     "size": 66931,
+     "sha256": "0ff0f199e6b1f5b6eeb59c0fedcc37239280acdab87bdd877a9cb7749b2691b9"
+    },
+    {
+     "name": "B5-1.ogg",
+     "size": 70845,
+     "sha256": "a38870aa55f92036eb77141499cd61b06c35fd9fb0f5b3b139894f286bf6e0a0"
+    },
+    {
+     "name": "B5-2.ogg",
+     "size": 74514,
+     "sha256": "b151e75371a894037f682ae4d353a96a6d347512d66360d876014e486a3e2110"
+    },
+    {
+     "name": "B5-3.ogg",
+     "size": 75421,
+     "sha256": "6f6e5b410d2ba7c3565addf80edb6146a2a6cf6cf8455db2d891d990851fcbf4"
+    },
+    {
+     "name": "C4-1.ogg",
+     "size": 61228,
+     "sha256": "95c3e7b0d3eb28c9423780fbfc916f02084dc2b878094e066ebb3f6aaed9305c"
+    },
+    {
+     "name": "C4-2.ogg",
+     "size": 78371,
+     "sha256": "885c1502fd775298af2b9acc186e9ce585c0d62c1c1abbabcd4ee68107a8dc26"
+    },
+    {
+     "name": "C4-3.ogg",
+     "size": 70119,
+     "sha256": "1fa7632da223bdc548bfbc8ff46ca8b286732a977d2ee01a8802bb19e78868a3"
+    },
+    {
+     "name": "C5-1.ogg",
+     "size": 63402,
+     "sha256": "57179f3fe4a23a03b9e5eb3834e6e312531e21c0aa3a02692de39b245d8bd5c3"
+    },
+    {
+     "name": "C5-2.ogg",
+     "size": 67841,
+     "sha256": "c6519ca6102671e8ebfbeec92b10ccc1aeb4093536152379b8cc8d0d82e4e606"
+    },
+    {
+     "name": "C5-3.ogg",
+     "size": 67024,
+     "sha256": "7130c3e1d731bc6fe6bed49a6d643f433ecbd996440d2b2e7b066febb4819409"
+    },
+    {
+     "name": "C6-1.ogg",
+     "size": 68571,
+     "sha256": "7aee7055ab4f1439a5f0a18db3507c449ada65bc7b2d587c84019d1cb3c68095"
+    },
+    {
+     "name": "C6-2.ogg",
+     "size": 66666,
+     "sha256": "a52c416733d4cb37e48642fae39621c4c987208db1eec939f85ac930a52b9682"
+    },
+    {
+     "name": "C6-3.ogg",
+     "size": 74513,
+     "sha256": "0a4f1034ac7e8e0b6a65435916cd3ecb4a82cd783a173417ee0fb7ec793400d5"
+    },
+    {
+     "name": "Cs4-1.ogg",
+     "size": 58783,
+     "sha256": "3dd9c04805ecef91560bbe1c70419a9078ef723941a9ab9e93ae3504c5a95a95"
+    },
+    {
+     "name": "Cs4-2.ogg",
+     "size": 81312,
+     "sha256": "71bdaf807e3d16206e3a043a3c53c7a84e3a9b66bb50b58dab92b67be438d45e"
+    },
+    {
+     "name": "Cs4-3.ogg",
+     "size": 73574,
+     "sha256": "2cc4ca321557a7565e240fe0125d23a827ac3c2f0c513232e05dfdf99d746818"
+    },
+    {
+     "name": "Cs5-1.ogg",
+     "size": 62088,
+     "sha256": "0b1b85693b56fd30793e923d22b78261e010b7a73302499dfb0bc46d55c86163"
+    },
+    {
+     "name": "Cs5-2.ogg",
+     "size": 61971,
+     "sha256": "45fa578eaf7c039e661f0f7687651d2196cab851fb5674166e4b3067f213f007"
+    },
+    {
+     "name": "Cs5-3.ogg",
+     "size": 64646,
+     "sha256": "d9b75a73b61b2e1ec621edf9dd3996f59729a6bdf307f152455c8414ba831e75"
+    },
+    {
+     "name": "Cs6-1.ogg",
+     "size": 71995,
+     "sha256": "9ed0d218a03076c1a10bbe55dc55b27cfc1fe76f7c75a672676c6dd8d3d0f8fa"
+    },
+    {
+     "name": "Cs6-2.ogg",
+     "size": 65876,
+     "sha256": "6c789a5ca1dd21233a80f2a1396db77769ba4bd265321b1104fa4ba2d96a2649"
+    },
+    {
+     "name": "Cs6-3.ogg",
+     "size": 67051,
+     "sha256": "299aa305531fb953e719cbae761e774f54114bebabcc04ddd7096f852bdf1dcf"
+    },
+    {
+     "name": "D4-1.ogg",
+     "size": 63191,
+     "sha256": "6ed1ad402711bb4ae8dfb50974a77ffe8b88f2fcbcdfa10779ccaa64bebfccb0"
+    },
+    {
+     "name": "D4-2.ogg",
+     "size": 79440,
+     "sha256": "a4ece2fb9bc76ccd1c6666cd389023ee1ed563a0e18614840589db32ba3c501e"
+    },
+    {
+     "name": "D4-3.ogg",
+     "size": 70950,
+     "sha256": "18c414832b2ba65a0e6df3e6b6a65374b664f9acadabe1ad37cbae6a829e42ec"
+    },
+    {
+     "name": "D5-1.ogg",
+     "size": 59512,
+     "sha256": "3cf9b3edc26223cf217c5b803e82082b85b8c262a452c6fe0fba443974b2f796"
+    },
+    {
+     "name": "D5-2.ogg",
+     "size": 70368,
+     "sha256": "e87b0caece036a852acf89ea250863486e2efbccdbc1341a85899a7228964f5f"
+    },
+    {
+     "name": "D5-3.ogg",
+     "size": 71602,
+     "sha256": "41acdd02e174ac2cbe56786eaeee932c51a2a90fff418e7e0316f822dcbc0573"
+    },
+    {
+     "name": "D6-1.ogg",
+     "size": 73493,
+     "sha256": "ffe3ec54a72356b573914ad3b1067c179f110480b2ef1db6fcb615f75a9cd435"
+    },
+    {
+     "name": "D6-2.ogg",
+     "size": 75770,
+     "sha256": "199254a573d6dca527d646b3e4cbcf3c4835da66e68b0f77e976e072bc16ef52"
+    },
+    {
+     "name": "D6-3.ogg",
+     "size": 76358,
+     "sha256": "a07fbf72c2e8070426f0451af47966530c67583c146123fd0ad15ba450928195"
+    },
+    {
+     "name": "Ds4-1.ogg",
+     "size": 56894,
+     "sha256": "2a9c6556a56981f3c40c5a653cea3df315ce8a8096ce3ec5fe5a4065c2cc5369"
+    },
+    {
+     "name": "Ds4-2.ogg",
+     "size": 73831,
+     "sha256": "0a54949e0a7ff09c5574d9fe716efe7212b668d08e9afb03cc82e74ff9d411e7"
+    },
+    {
+     "name": "Ds4-3.ogg",
+     "size": 65357,
+     "sha256": "9315f80ab5c3284eea0160116335665670cda2bc71b86f5f8f4c7a8e77719bd9"
+    },
+    {
+     "name": "Ds5-1.ogg",
+     "size": 58966,
+     "sha256": "5c4a3c23114236b6ec1cd9031e64bf3582347173afe1d7abaa650aa988a7b52e"
+    },
+    {
+     "name": "Ds5-2.ogg",
+     "size": 69126,
+     "sha256": "8b6e35d73613ab7d90933439f58f019a9b26f54e107b3f8226829983384c477f"
+    },
+    {
+     "name": "Ds5-3.ogg",
+     "size": 71629,
+     "sha256": "79f0f9f0cbac574f978c4c3675f9d33d1dace622bce00affa8a986970964d52d"
+    },
+    {
+     "name": "E3-1.ogg",
+     "size": 72505,
+     "sha256": "70ea1a0beb573d5ef2c4ae58f0bf2d185d102cdbd9c9449b3025d62951f4eaa1"
+    },
+    {
+     "name": "E3-2.ogg",
+     "size": 81942,
+     "sha256": "0a90ce1559f055befad6411a28859e77eefa7e249402e0bb7462347f34850ef7"
+    },
+    {
+     "name": "E3-3.ogg",
+     "size": 71513,
+     "sha256": "09e1de7d0d982a721d03554b0e1ddf25aef74933c66f8bb52a03bd2e141dc5de"
+    },
+    {
+     "name": "E4-1.ogg",
+     "size": 59327,
+     "sha256": "655aed9de105cf279754ba3951cd854fb16a5b2b5eb4899750b132e5c6922e12"
+    },
+    {
+     "name": "E4-2.ogg",
+     "size": 68366,
+     "sha256": "a3a9e2805569b31cf36893d2643124264cffb9274d59cd1e49715375fbc45569"
+    },
+    {
+     "name": "E4-3.ogg",
+     "size": 65568,
+     "sha256": "4796a29b563d8cce189ffe2ec23376aa70003061dedb43e239a47dee688a2760"
+    },
+    {
+     "name": "E5-1.ogg",
+     "size": 64490,
+     "sha256": "fee514985da51bdb0bb5f896206c1dd8baa9a419ca9609e48a2ced71c89ab0ae"
+    },
+    {
+     "name": "E5-2.ogg",
+     "size": 63044,
+     "sha256": "567069a35b9c3c69f9d78a35c3f2f5b6813f3897d082ac90c6e198eb86d0bc74"
+    },
+    {
+     "name": "E5-3.ogg",
+     "size": 69874,
+     "sha256": "4465d95b1f3f30168cfcaf0a655ad4ffa6625959ed1bb13c12f270d77886b320"
+    },
+    {
+     "name": "F3-1.ogg",
+     "size": 69395,
+     "sha256": "40a0514ee14d5398b2ce1ae4c47ecb5b54fc3d8df5e8ba3a0305bd1362dff508"
+    },
+    {
+     "name": "F3-2.ogg",
+     "size": 75574,
+     "sha256": "9c19339dcae35e2566e8891f59ee5464b67880990dfe719c5a9663c9a5467ec6"
+    },
+    {
+     "name": "F3-3.ogg",
+     "size": 77068,
+     "sha256": "d5115428d7a40edc6d5494515259a9f7e2a39ad3919f610467b61ef45d50cd08"
+    },
+    {
+     "name": "F4-1.ogg",
+     "size": 60483,
+     "sha256": "6be384ae7a53aee84f457d2640be872869fd431dab4cc48dbf39e3470494b53b"
+    },
+    {
+     "name": "F4-2.ogg",
+     "size": 73287,
+     "sha256": "aa83a1487c8b23fab2383163c873d034efefd523e87e8aa27da45e8c9d24e33f"
+    },
+    {
+     "name": "F4-3.ogg",
+     "size": 63499,
+     "sha256": "94c97d3d906bf6936b5cae1140189da84fd214fe1095c4af6bcd244105982e0f"
+    },
+    {
+     "name": "F5-1.ogg",
+     "size": 70781,
+     "sha256": "a34e88b9d60b8f35b278286ce74a9ba3f1af35f032ed29dab0e5e887227df7fe"
+    },
+    {
+     "name": "F5-2.ogg",
+     "size": 81549,
+     "sha256": "67c34a04fea11ca93aa0e259a89ab47ff1eb9d0e2800498d957a44d4a4573a2b"
+    },
+    {
+     "name": "F5-3.ogg",
+     "size": 69816,
+     "sha256": "0a0260f7abd5a109e33a0d555afebd2bd099089e148ca0a06943b39b1e0ba646"
+    },
+    {
+     "name": "Fs3-1.ogg",
+     "size": 65329,
+     "sha256": "b82eb58f0ec386e18c2f8f20c79066b14be1c8fbbf3a518c0dbeff146002f215"
+    },
+    {
+     "name": "Fs3-2.ogg",
+     "size": 71747,
+     "sha256": "ee01f7a2797267c74afb77c7f7c2c6b9b606f252a3df547068ebe31a06587c28"
+    },
+    {
+     "name": "Fs3-3.ogg",
+     "size": 76238,
+     "sha256": "6327038679033b320fbba0bd5d678d83cfaa76e480d466cbcd74feac4e2fa884"
+    },
+    {
+     "name": "Fs4-1.ogg",
+     "size": 51474,
+     "sha256": "19adfbdac32791cc84fe43bfd2cab7e878403604bb9578c52e1bbd15845367eb"
+    },
+    {
+     "name": "Fs4-2.ogg",
+     "size": 66396,
+     "sha256": "ca6d6370b00061260738534cd8d646481ed1ce609197ddcd9457dbace24f9176"
+    },
+    {
+     "name": "Fs4-3.ogg",
+     "size": 62635,
+     "sha256": "e1445a0b19fab9591a73d8360ea322bb57d85348bd65bc94e27598c56e8b0bd0"
+    },
+    {
+     "name": "Fs5-1.ogg",
+     "size": 67364,
+     "sha256": "eaab733590f3fa23687167e326e556f8073eb15d43cab56b0f492fe092dbd494"
+    },
+    {
+     "name": "Fs5-2.ogg",
+     "size": 78032,
+     "sha256": "260e868331777242ce3f6ac6dc6d6d883e7af846242712824f58c1cfdbde4a88"
+    },
+    {
+     "name": "Fs5-3.ogg",
+     "size": 68111,
+     "sha256": "1fcfb54c78039141edda8852a1db0257d8dc1a01ac998f938eab0704c8221022"
+    },
+    {
+     "name": "G3-1.ogg",
+     "size": 66814,
+     "sha256": "f4ef33fe91f782fb77d5892e910598056a6ae6a1a60095e42bc4c5b8e4d602fa"
+    },
+    {
+     "name": "G3-2.ogg",
+     "size": 72205,
+     "sha256": "260f53b9c27756888e63dab28ae13c1636085b3aa6375b4acf321d1c763b5488"
+    },
+    {
+     "name": "G3-3.ogg",
+     "size": 73994,
+     "sha256": "d748db3cd2fcc8a4d808cb2203110ce6eabb90926eb2f5b5bca1f1ab737e60ac"
+    },
+    {
+     "name": "G4-1.ogg",
+     "size": 56670,
+     "sha256": "9f1e7851bcd1dfd8b2936976165d995d17c061cf68cfb5dee9260802368c5b98"
+    },
+    {
+     "name": "G4-2.ogg",
+     "size": 68423,
+     "sha256": "bd3deaa88d5e0d2a7cbe122f460c62fd9c3e606bb632caeba19812a0414127a8"
+    },
+    {
+     "name": "G4-3.ogg",
+     "size": 58641,
+     "sha256": "657211dabd546c21d3df8818a78aca155aacd4b444c8a797e4dc86ded18c22d6"
+    },
+    {
+     "name": "G5-1.ogg",
+     "size": 73014,
+     "sha256": "22f25c76725edd3c49b9fd22347f3311f5e554615244a1108035cbec4f126b47"
+    },
+    {
+     "name": "G5-2.ogg",
+     "size": 57575,
+     "sha256": "df0c7b5a4b95dfc09201bc75f2f9892ba1ddbcb1545f38688c5a3df24e63e386"
+    },
+    {
+     "name": "G5-3.ogg",
+     "size": 65647,
+     "sha256": "3b1fa30ced0da6f2c53721e3c2d7233ea0c4dee1691289a20e323cf07ea015f0"
+    },
+    {
+     "name": "Gs3-1.ogg",
+     "size": 63509,
+     "sha256": "e7f81d2c84e7ad81746b1371a9fb85fcdf704ff24e96f45d7c6be794eb687876"
+    },
+    {
+     "name": "Gs3-2.ogg",
+     "size": 77340,
+     "sha256": "f9b3e2c72150ccfca3c5371537a0bde9cbdb12b8c4b890e337b0e96dc2bd9db8"
+    },
+    {
+     "name": "Gs3-3.ogg",
+     "size": 71526,
+     "sha256": "e423d599912926e8e7ee1f090397f4a595e22f3d0969f2aed1359c4155e39d66"
+    },
+    {
+     "name": "Gs4-1.ogg",
+     "size": 62133,
+     "sha256": "77eff112759b9f060d663ce441a75ebc02b2908c0f2fe28d0b3e1a51a2a9bf30"
+    },
+    {
+     "name": "Gs4-2.ogg",
+     "size": 67074,
+     "sha256": "f095e71b693f4bfe53f1fb8044df13415c06a6320b55e0a0fc153cdb3b0d1ed4"
+    },
+    {
+     "name": "Gs4-3.ogg",
+     "size": 57746,
+     "sha256": "dedc4b51df1ec32a80e6df194334a5b2a64591383dc8f510f9320b413a921397"
+    },
+    {
+     "name": "Gs5-1.ogg",
+     "size": 65121,
+     "sha256": "068714e2e2e7a959d92300b2eab06de28b5b67fe1d6e7f76b0ff753652e72960"
+    },
+    {
+     "name": "Gs5-2.ogg",
+     "size": 58577,
+     "sha256": "4935e13d3b5ab93091e75916b58e716014a58d7797457d259d357f5cb671cdbe"
+    },
+    {
+     "name": "Gs5-3.ogg",
+     "size": 60650,
+     "sha256": "da7b24febf43d60a12fc645710a6bf18d3a2803540b5b15f7cc029722cf3aebe"
+    },
+    {
+     "name": "LICENSE",
+     "size": 474,
+     "sha256": "378c6dae73499ea0999ffdccc284e84db3aaa2534a39f2a3f8a68e8724f61846"
+    },
+    {
+     "name": "kit.json",
+     "size": 13647,
+     "sha256": "e1a558bff414b54a7aaea2b61cfcbb4d90af08b8d5cc8a40471308db559b1ffd"
+    }
+   ]
+  }
+ ]
+}

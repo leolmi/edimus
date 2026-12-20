@@ -2,7 +2,8 @@ import { Injectable, computed, inject, signal } from '@angular/core';
 import type { Instrument, InstrumentType } from '../montage/montage.model';
 import { KitEntry, KitStore } from '../platform/kit-store.port';
 import { SettingsService } from '../settings.service';
-import { DEFAULT_KITS, DrumKit } from './kit';
+import { DEFAULT_KITS, DrumKit, KitProblem, validateKit } from './kit';
+import { KIT_FILE, isKitFileName } from './kit-files';
 
 /** A usable kit (one with its kit.json read). */
 export type AvailableKit = KitEntry & { kit: DrumKit };
@@ -100,6 +101,54 @@ export class KitRegistryService {
   /** The kit that plays an instrument: its own, else, when it is not installed, the default of its kind. */
   played(instrument: Instrument): string {
     return this.missing(instrument) ? DEFAULT_KITS[instrument.type] : instrument.kit;
+  }
+
+  /**
+   * Copies a folder chosen by the user into the user kits, once its kit.json is checked (the folder may be named
+   * otherwise: the kit goes in `<instrument>/<id>/` of its kit.json). Null when cancelled.
+   */
+  async addFromFolder(title: string): Promise<{ added: AvailableKit } | { problem: KitProblem } | null> {
+    const folder = await this.store.chooseFolder(title);
+    if (!folder) return null;
+    const description = folder.files.find((f) => f.name === KIT_FILE);
+    let kit: Partial<DrumKit> | undefined;
+    try {
+      kit = description ? JSON.parse(new TextDecoder().decode(await description.read())) : undefined;
+    } catch {
+      kit = undefined;
+    }
+    if (!kit || typeof kit !== 'object') return { problem: 'json' };
+    const instrument = String(kit.instrument ?? 'drums');
+    const problem = validateKit(kit, instrument, String(kit.id));
+    if (problem) return { problem };
+    const files = folder.files.filter((f) => isKitFileName(f.name));
+    await this.store.install(
+      instrument,
+      kit.id!,
+      (async function* () {
+        for (const file of files) yield { name: file.name, data: await file.read() };
+      })(),
+    );
+    await this.refresh();
+    const added = this.entries().find((e): e is AvailableKit => e.origin === 'user' && e.id === kit.id && !!e.kit);
+    return added ? { added } : { problem: 'json' };
+  }
+
+  /** Removes a user kit and lists the kits again. */
+  async remove(entry: KitEntry): Promise<void> {
+    await this.store.remove(entry);
+    await this.refresh();
+  }
+
+  /** The folder of the user kits in the file manager, where the platform has one. */
+  readonly canReveal = !!this.store.reveal;
+  reveal(): Promise<void> {
+    return this.store.reveal?.() ?? Promise.resolve();
+  }
+
+  /** A file of a kit (its LICENSE, for Info and licenses). */
+  read(entry: KitEntry, file: string): Promise<ArrayBuffer> {
+    return this.store.read(entry, file);
   }
 
   /** Name of a kit in the language of the app. */

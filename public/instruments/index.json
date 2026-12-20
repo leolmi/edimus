@@ -10,24 +10,12 @@
    "id": "meatbass"
   },
   {
-   "instrument": "bass",
-   "id": "growly"
-  },
-  {
-   "instrument": "bass",
-   "id": "sneakybass"
-  },
-  {
    "instrument": "piano",
    "id": "steinway"
   },
   {
    "instrument": "trumpet",
    "id": "vsco"
-  },
-  {
-   "instrument": "trumpet",
-   "id": "iowa"
   }
  ]
 }

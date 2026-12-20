@@ -474,7 +474,7 @@ appTool('set_track', 'Track properties', 'Renames, mutes or solos a track (mute 
     .nullable()
     .optional()
     .describe('Audio input the track records from; null = the input chosen in the Settings'),
-  kit: z.string().optional().describe('MIDI tracks: kit id, of the same kind of instrument (list_instruments), e.g. sneakybass instead of growly'),
+  kit: z.string().optional().describe('MIDI tracks: kit id, of the same kind of instrument (list_instruments), e.g. sneakybass instead of meatbass; installed kits only (install_kit downloads one)'),
 });
 appTool('list_inputs', 'List audio inputs', 'Audio input devices of the PC (id and name), for the input of set_track.', {}, { readOnlyHint: true });
 appTool(
@@ -509,9 +509,21 @@ appTool(
   'List instruments',
   'Virtual instruments of the MIDI tracks: the drum kits with their pieces (short name used in the grid and events, General MIDI note, ' +
     'other notes playing the same piece, choke groups); the basses, electric and double bass, with their range of notes (sounding pitch, C4 = 60; they play one note at a time); the pianos, polyphonic and with a sustain pedal, with their range; the trumpet, one note at a time, with its range; ' +
-    'the symbols of the grids and the resolutions allowed.',
-  {},
-  { readOnlyHint: true },
+    'the symbols of the grids and the resolutions allowed. Each kit has its version and origin (shipped with the app or user: downloaded or added). ' +
+    'catalog: true also reads from the network the catalog of edimus and lists the kits that can be downloaded with install_kit (not installed, or newer than the installed one); only when the user asks for more kits.',
+  { catalog: z.boolean().optional().describe('Also list the downloadable kits of the catalog (reads the network)') },
+  { readOnlyHint: true, openWorldHint: true },
+);
+appTool(
+  'install_kit',
+  'Download an instrument kit',
+  'Downloads a kit from the catalog of edimus (list_instruments with catalog: true) and installs it among the user kits: a track whose kit was ' +
+    'missing (get_state kitMissing) then plays its own kit, and add_midi_track / set_track accept it. Downloads several MB from the network: ' +
+    'use it only when the user asks or agrees.',
+  { kit: z.string().describe('Kit id from the catalog, e.g. growly, sneakybass, iowa') },
+  { openWorldHint: true },
+  // a slow connection: several MB
+  10 * 60_000,
 );
 appTool(
   'add_midi_track',
@@ -521,7 +533,7 @@ appTool(
   {
     instrument: z.enum(['drums', 'bass', 'piano', 'trumpet']).optional().describe('Default drums'),
     name: z.string().optional().describe('Default: Drums / Bass / Piano / Trumpet, in the language of the app'),
-    kit: z.string().optional().describe('Kit id of the instrument; default the first of list_instruments (virtuosity; double basses: meatbass, sneakybass; growly: electric bass; steinway: grand piano; vsco: open trumpet without vibrato; iowa: warm trumpet with vibrato)'),
+    kit: z.string().optional().describe('Kit id of the instrument; default the first of list_instruments (virtuosity; double basses: meatbass, sneakybass; growly: electric bass; steinway: grand piano; vsco: open trumpet without vibrato; iowa: warm trumpet with vibrato). Only the defaults ship with the app: sneakybass, growly and iowa are installed with install_kit'),
   },
 );
 appTool(

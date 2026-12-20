@@ -120,7 +120,8 @@ triangolo smorzati.
 ## Kit di campioni
 
 ```
-public/instruments/<tipo>/<kit>/        (tipo: drums, bass, piano, trumpet)
+public/instruments/<tipo>/<kit>/        (tipo: drums, bass, piano, trumpet; kit forniti con l'app)
+kits/<tipo>/<kit>/                      (kit solo scaricabili dal catalogo, kits/catalog.json)
   index.json { format, kits: [{ instrument, id }] }   // generato da `npm run kits` (vedi *Kit registrabili*)
   kit.json   { format, id, version, instrument?, name, label, summary, description, source, url, license, mix, sampleRate,
                notes: { "36": { name: 'kick', group?, chokes?, layers: [{ lo, hi, db, samples: [...] }] } },
@@ -132,7 +133,8 @@ public/instruments/<tipo>/<kit>/        (tipo: drums, bass, piano, trumpet)
 
 - La cartella del kit dipende dal suo tipo (`instrument`: `virtuosity` → `drums`, `meatbass`, `growly` e `sneakybass` →
   `bass`, `steinway` → `piano`, `vsco` e `iowa` → `trumpet`). I kit disponibili li trova a runtime `KitRegistryService`
-  (vedi *Kit registrabili*); il predefinito di ogni tipo è in `DEFAULT_KITS` (`core/instruments/kit.ts`).
+  (vedi *Kit registrabili*); il predefinito di ogni tipo è in `DEFAULT_KITS` (`core/instruments/kit.ts`) ed è l'unico fornito
+  con l'app: Growly, Sneakybass e Iowa stanno in `kits/` nel repository e si scaricano dal catalogo (gli script `build-*` li scrivono lì).
   Il nome mostrato nell'interfaccia è `label` del `kit.json` nella lingua dell'app (assente: `name`), con `summary` come suggerimento.
 - **Kit intonati** (`pitched: true`): `notes` contiene solo le note campionate; ogni nota di `range`
   suona la campionata più vicina (a pari distanza quella sopra) a velocità `2^(semitoni/12)`
@@ -278,7 +280,7 @@ node scripts/build-vscotrumpet.mjs <cartella> [--max 10] [--bitrate 96]
 
 ## Kit registrabili
 
-Specifica; fatte le fasi 1 e 2 (vedi *Fasi*). Obiettivo: un kit nuovo non richiede nessuna modifica al codice. Basta che la sua
+Fatte tutte le fasi (vedi *Fasi*). Obiettivo: un kit nuovo non richiede nessuna modifica al codice. Basta che la sua
 cartella stia in una cartella di kit, messa lì a mano o scaricata dal catalogo del repository GitHub. I **tipi** di
 strumento restano nel codice (`InstrumentType`: editor, griglia, MCP, import `.mid` dipendono dal tipo): un kit può
 essere solo di un tipo che l'app conosce.
@@ -339,12 +341,14 @@ KitStore {
   read(entry: KitEntry, file: string): Promise<ArrayBuffer>;
   install(instrument, id, files: AsyncIterable<{ name, data }> | Iterable<…>): Promise<void>; // scrive kit.json per ultimo
   remove(entry: KitEntry): Promise<void>;            // solo kit utente
-  addFromFolder?(): Promise<KitEntry | null>;        // sceglie una cartella e la copia nei kit utente (fase 3)
+  chooseFolder(title): Promise<KitFolder | null>;     // una cartella scelta dall'utente, da aggiungere come kit
   reveal?(): Promise<void>;                          // apre la cartella kits/ (solo Neutralino)
 }
+KitFolder { name; files: { name; read(): Promise<ArrayBuffer> }[] }
 KitEntry { instrument; id; origin: 'builtin' | 'user'; kit?: DrumKit; problem?: KitProblem; size?: number }  // kit se valido, altrimenti problem
 ```
 
+- *Aggiungi da cartella*: `KitRegistryService.addFromFolder` legge il `kit.json` della cartella scelta (`chooseFolder`: Neutralino `os.showFolderDialog`, web `<input webkitdirectory>`), lo controlla con `validateKit` usando `instrument` e `id` del `kit.json` (la cartella può chiamarsi in un altro modo) e passa i suoi file, non le sottocartelle, a `install`.
 - `InstrumentService` legge i file da `KitStore.read`. Per i kit forniti le due implementazioni usano `fetch`
   (codice comune in `core/instruments/kit-files.ts`: `listBuiltinKits`, `readBuiltinFile`, `kitEntry`).
 - `KitRegistryService` (`core/instruments/kit-registry.service.ts`) tiene i kit trovati (`entries`, signal) e quelli
@@ -358,7 +362,8 @@ KitEntry { instrument; id; origin: 'builtin' | 'user'; kit?: DrumKit; problem?: 
 ### Catalogo
 
 - Il catalogo sta nel repository degli aggiornamenti (impostazione `updateRepo`, ramo `master`), in `kits/catalog.json`.
-  Lo genera `npm run kits` da tutti i kit del repository, forniti e no.
+  Lo genera `npm run kits` da tutti i kit del repository, forniti e no. Per i file di testo (senza byte nulli: `kit.json`, `LICENSE`)
+  dimensione e sha256 sono quelli con i fine riga LF, come li conserva git e li serve `raw.githubusercontent.com`, qualunque cosa ci sia nella copia di lavoro.
 - I kit solo scaricabili stanno in git in `kits/<tipo>/<id>/`. Quelli forniti restano in `public/instruments/`.
 - I file si scaricano uno per uno da `raw.githubusercontent.com`, che risponde con CORS: lo stesso codice funziona anche
   nella versione web e non serve estrarre uno zip.
@@ -378,7 +383,8 @@ catalog.json {
   - scarica i file e ne controlla dimensione e sha256;
   - passa tutto a `KitStore.install`, che scrive `kit.json` per ultimo;
   - un errore lascia la cartella senza `kit.json`, che sparirà alla scoperta successiva;
-  - mostra l'avanzamento in MB e si può annullare.
+  - mostra l'avanzamento in MB e si può annullare;
+  - alla fine `registry.refresh()`, anche dopo un errore (la cartella senza `kit.json` si cancella lì).
 - **Aggiornamenti**: un kit installato con una versione più vecchia di quella del catalogo mostra *Aggiorna*. Il catalogo
   si legge all'apertura della finestra *Strumenti*, mai in automatico.
 - Un kit del catalogo con `format` più nuovo dell'app compare con *Richiede una versione più recente di edimus*.
@@ -391,8 +397,7 @@ catalog.json {
 - In riproduzione e nell'export la traccia suona con il kit predefinito del tipo (`KitRegistryService.played`; i metodi di
   `InstrumentService` accettano l'`Instrument` e lo risolvono). Prima che i kit siano elencati nessun kit risulta mancante.
 - La traccia mostra un avviso: icona `warning` al posto della nota sull'intestazione, con *Kit «id» non installato* come
-  suggerimento, e una riga nella scheda Info; il menu *Strumento* mostra il kit mancante, non selezionabile. *Scarica*, se il
-  kit è nel catalogo, arriva con la fase 3.
+  suggerimento, e una riga nella scheda Info con *Scarica…* (apre la finestra *Strumenti* e scarica il kit; se il catalogo non lo ha lo dice); il menu *Strumento* mostra il kit mancante, non selezionabile.
 - L'export avvisa prima di partire se una traccia con clip usa un kit sostituito (*Esporta comunque* / *Annulla*).
 - `set_track` e `add_midi_track` accettano solo kit installati; `get_state` segna la traccia con `kitMissing` e `playedKit`.
 
@@ -408,7 +413,7 @@ montaggio aperto su un altro PC, che non ha i kit utente di chi l'ha fatto.
 - **Il formato ha il suo meccanismo generale**, già fatto: un file di un formato più vecchio si apre aggiornato e risulta
   modificato finché non si salva, con il messaggio *Montaggio aggiornato* ([data-model.md](data-model.md), *Montaggio
   aggiornato all'apertura*). Un file più nuovo dell'app non si apre (*aggiorna l'app*).
-- **All'apertura** dalla finestra (fase 3), finiti l'eventuale messaggio *Montaggio aggiornato* e l'elenco dei kit
+- **All'apertura** dalla finestra (`DocumentService.offerMissingKits`, dopo `confirmUpgrade`), finiti l'eventuale messaggio *Montaggio aggiornato* e l'elenco dei kit
   (`KitRegistryService`), se tracce con clip usano kit mancanti l'app chiede con `AskService`: *Il montaggio usa kit non
   installati: Growly, Iowa. Le loro tracce suonano con il kit predefinito.* (*Scarica* / *Più tardi*).
   - *Scarica* legge il catalogo (mai letto senza che l'utente lo chieda) e scarica i kit che ci sono, con l'avanzamento
@@ -429,12 +434,12 @@ montaggio aperto su un altro PC, che non ha i kit utente di chi l'ha fatto.
 
 ### Interfaccia
 
-- Finestra **Strumenti** (dialog Material), aperta dal menu *Strumento* della scheda Info (*Altri kit…*) e dall'Aiuto.
+- Finestra **Strumenti** (`features/kits/kits-dialog.component.ts`, `openKitsDialog`), aperta dal menu *Strumento* della scheda Info (*Altri kit…*), da *Scarica…* di un kit mancante, dalla domanda all'apertura di un montaggio e dall'Aiuto (scheda Info, *Strumenti…*).
   Mostra i kit per tipo:
-  - **installati**: nome, origine (fornito / scaricato / aggiunto), versione, dimensione, licenza, *Rimuovi* (solo kit utente).
+  - **installati**: nome, origine (fornito / scaricato / aggiunto: un kit utente risulta scaricato se il catalogo ha la stessa versione), versione, dimensione, licenza, *Rimuovi* (solo kit utente).
     Rimuovere un kit usato nel montaggio aperto lo chiede prima, con `AskService`.
   - **nel catalogo**: quelli non installati, con dimensione e *Scarica*; quelli più nuovi di quello installato, con *Aggiorna*.
-  - **non validi**: cartella e motivo.
+  - **non validi**: cartella e motivo (`kitProblem.<codice>`), con *Rimuovi* per quelli utente.
   - In fondo: *Aggiungi da cartella…*, *Apri la cartella dei kit* (Neutralino) e *Aggiorna*.
 - Il menu *Strumento* della scheda Info elenca tutti i kit del tipo, forniti e utente.
 - Testi in `it.ts` ed `en.ts`; Guida e Come fare (*Aggiungere un kit*) in `help-content.ts`.
@@ -471,11 +476,10 @@ Un montaggio che li usa li trova come kit mancanti e all'apertura offre di scari
    (`npm run kits` esegue `kit.ts` così com'è, quindi `validateKit` non importa valori a runtime; in più controlla che
    ci siano i campioni, `version` x.y.z, `label` e `summary` in it ed en e il predefinito di ogni tipo.)
 2. Porta `KitStore`, `KitRegistryService` al posto di `KITS`/`INSTRUMENT_KITS`, kit utente dalla cartella e kit mancante
-   conservato nel montaggio. ✔ (`install`, `remove` e `reveal` ci sono già ma nessuno li usa ancora; i kit utente
-   compaiono al riavvio, finché non c'è *Aggiorna*.)
-3. Catalogo, download e finestra *Strumenti*; licenze dei kit installati; domanda *Scarica* all'apertura di un montaggio
+   conservato nel montaggio. ✔
+3. ✔ Catalogo, download e finestra *Strumenti*; licenze dei kit installati; domanda *Scarica* all'apertura di un montaggio
    con kit mancanti (vedi *Montaggi già fatti*); Growly, Sneakybass e Iowa spostati in `kits/`.
-4. MCP (`list_instruments`, `install_kit`) e guida; aiuto in linea.
+4. ✔ MCP (`list_instruments`, `install_kit`) e guida; aiuto in linea.
 
 ## Riproduzione ed export
 
@@ -620,7 +624,8 @@ E1:   x=== ..x= .... .... | x=== ..x= .... ....
 
 | Strumento | Uso |
 |---|---|
-| `list_instruments` | kit disponibili: batterie con pezzi (nome breve, nota, note alias, gruppi di choke), bassi, pianoforti e trombe con estensione (`monophonic`); simboli delle due griglie e risoluzioni (il `kit.json` senza decodificare i campioni: `InstrumentService.info`) |
+| `list_instruments` | kit installati, con `version` e `origin` (`shipped` / `user`): batterie con pezzi (nome breve, nota, note alias, gruppi di choke), bassi, pianoforti e trombe con estensione (`monophonic`); simboli delle due griglie e risoluzioni (il `kit.json` senza decodificare i campioni: `InstrumentService.info`). Con `catalog: true` legge anche il catalogo e aggiunge `catalog`: i kit da scaricare (`not installed`, `update available`, `needs a newer edimus`) con versione, licenza e `sizeMB` |
+| `install_kit` | `{ kit }`: scarica un kit dal catalogo (`KitCatalogService.installIds`) e lo installa tra i kit utente; solo su richiesta dell'utente, perché scarica dalla rete |
 | `add_midi_track` | nuova traccia MIDI vuota: `instrument` `drums` (default), `bass`, `piano` o `trumpet`, `kit` (default il predefinito del tipo, `DEFAULT_KITS`), nome "Batteria"/"Basso"/"Pianoforte"/"Tromba" nella lingua dell'app |
 | `set_track` | con `kit` cambia il kit di una traccia MIDI, tra quelli installati del suo tipo di strumento (le note restano) |
 | `set_midi_clip` | con `trackId` crea una clip vuota (di default dopo l'ultima della traccia, con il suo tempo e metro, altrimenti 120 BPM 4/4; 4 battute); con `clipId` cambia inizio, tempo, metro (`beatsPerBar`, `beatUnit` 4 o 8), battute, swing, humanize (le note restano nei loro battiti) |

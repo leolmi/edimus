@@ -43,7 +43,7 @@ console.log('instances:', JSON.stringify(instances));
 if (process.argv.includes('--instance')) await callTool('select_instance', { instance: process.argv[process.argv.indexOf('--instance') + 1] });
 
 await callTool('new_montage', { discard: true });
-await callTool('list_instruments');
+const instruments = await callTool('list_instruments');
 const track = await callTool('add_midi_track', {});
 const trackId = track.trackId ?? track.track?.id ?? track.id;
 check('add_midi_track returns the track id', typeof trackId === 'string');
@@ -139,8 +139,13 @@ await callTool('set_pattern', { clipId: bassId, events: [{ bar: 2, beat: 1, note
 const bar2 = await callTool('get_pattern', { clipId: bassId, fromBar: 2, toBar: 2 });
 check('bass replace: bar 2 holds only F#1', String(bar2).includes('F#1:') && !String(bar2).includes('E1:'));
 // another bass on the same track: the notes stay
-const upright = await callTool('set_track', { trackId: bassTrackId, kit: 'sneakybass' });
-check('set_track: another bass kit', JSON.stringify(upright).includes('sneakybass'));
+// only the default bass ships with the app: another one only when installed
+const otherBass = instruments?.bass?.find((k) => k.kit !== 'meatbass')?.kit;
+if (otherBass) {
+  const upright = await callTool('set_track', { trackId: bassTrackId, kit: otherBass });
+  check('set_track: another bass kit', JSON.stringify(upright).includes(otherBass));
+  await callTool('set_track', { trackId: bassTrackId, kit: 'meatbass' });
+} else console.log('skipped set_track with another bass kit: none installed');
 await callTool('set_track', { trackId: bassTrackId, kit: 'virtuosity' }, true);
 // drums and bass through a .mid: back on a drum track and a bass track
 await callTool('export_midi', { path: `${samples}/mcp-midi-bass.mid`, trackIds: [trackId, bassTrackId], overwrite: true });

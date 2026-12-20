@@ -7,7 +7,7 @@ import {
   listBuiltinKits,
   readBuiltinFile,
 } from '../../app/core/instruments/kit-files';
-import { KitEntry, KitFile, KitStore } from '../../app/core/platform/kit-store.port';
+import { KitEntry, KitFile, KitFolder, KitStore } from '../../app/core/platform/kit-store.port';
 
 const DIR = 'kits';
 
@@ -73,6 +73,25 @@ export class WebKitStore extends KitStore {
     await (
       await (await this.folder()).getDirectoryHandle(entry.instrument)
     ).removeEntry(entry.id, { recursive: true });
+  }
+
+  chooseFolder(): Promise<KitFolder | null> {
+    // the folder chooser of the page works in every browser; the files are read only when installed
+    return new Promise((resolve) => {
+      const input = document.createElement('input');
+      input.type = 'file';
+      input.webkitdirectory = true;
+      input.onchange = () => {
+        const all = [...(input.files ?? [])];
+        if (!all.length) return resolve(null);
+        // "<folder>/<file>": the files of the folder itself, not of its sub-folders
+        const parts = (f: File) => f.webkitRelativePath.split('/');
+        const own = all.filter((f) => parts(f).length === 2);
+        resolve({ name: parts(all[0])[0], files: own.map((f) => ({ name: f.name, read: () => f.arrayBuffer() })) });
+      };
+      input.oncancel = () => resolve(null);
+      input.click();
+    });
   }
 
   private async listUser(): Promise<KitEntry[]> {

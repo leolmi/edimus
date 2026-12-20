@@ -17,7 +17,7 @@
   | `AiHostPort` | indirizzo del server MCP e configurazione dei client AI installati |
   | `UpdaterPort` | aggiornamento dell'app dalle release GitHub (solo desktop Windows) |
   | `LinkImportPort` | audio di un video web scaricato dal suo link con yt-dlp (solo desktop Windows) |
-  | `KitStore` | kit degli strumenti virtuali: forniti (asset elencati in `instruments/index.json`) e dell'utente (cartella `kits/` accanto all'app, `tools/kits/` dai sorgenti; OPFS nel web) |
+  | `KitStore` | kit degli strumenti virtuali: forniti (asset elencati in `instruments/index.json`) e dell'utente (cartella `kits/` accanto all'app, `tools/kits/` dai sorgenti; OPFS nel web); scelta di una cartella da aggiungere come kit. Il catalogo dei kit da scaricare (`KitCatalogService`) usa `fetch` su `raw.githubusercontent.com`, uguale nelle due piattaforme |
 
   Le implementazioni stanno in `src/platform/<piattaforma>/`; `src/platform/platform.providers.ts`
   sceglie quella della build (`neutralino`) e fornisce `initPlatform()`, chiamata da `main.ts`
