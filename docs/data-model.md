@@ -233,8 +233,14 @@ Tempo e mappa di un file audio, per riusarli in altri montaggi (`core/audio/bar-
 JSON compatto del `Montage` (senza a capo né rientri: occupa circa un terzo), con `relativePath` e
 `fingerprint` aggiunti a ogni sorgente al salvataggio (`montage-file.ts`). Le clip con `duration` 0 (fino alla fine della sorgente) vengono
 scritte con la durata esplicita (`MontageService.withLengths`): stesso suono, ma un montaggio
-aperto senza i suoi file sa dove finiscono le clip (segnaposto nella timeline). Una versione diversa da `MONTAGE_VERSION` viene rifiutata: un cambio
-incompatibile del formato richiede di incrementarla e prevedere la migrazione in `readMontage`.
+aperto senza i suoi file sa dove finiscono le clip (segnaposto nella timeline). Un cambio
+incompatibile del formato richiede di incrementare `MONTAGE_VERSION` e prevedere la migrazione in `parseMontage`.
+
+**Montaggio aggiornato all'apertura**: una versione più recente di `MONTAGE_VERSION` viene rifiutata (`NewerMontageError`,
+messaggio *aggiorna l'app*). Una più vecchia viene portata al formato attuale (`readMontage` restituisce anche `fileVersion`)
+e `MontageService.upgradedFrom` la ricorda fino al salvataggio: intanto il montaggio risulta modificato (`dirty`), perché il file
+sul disco è ancora quello vecchio. La finestra chiede *Montaggio aggiornato* con cosa è cambiato (*Salva* / *Più tardi*);
+l'MCP non chiede nulla e `get_state` riporta `upgradedFrom`. Salvato, le versioni precedenti dell'app non lo aprono più.
 
 **Pacchetto `.edimuspack`**: zip con `montage.edimus` e una copia di ogni sorgente in
 `sources/<n>-<nome>` (senza ricompressione); nel montaggio del pacchetto `path` è il nome della
@@ -247,7 +253,7 @@ Migrazioni:
 - **1 → 2** (`upgradeV1`): l'inviluppo della traccia (in secondi di timeline) diventa
   l'inviluppo di ognuna delle sue clip, convertito in secondi sorgente. Il suono non cambia (la
   conversione è lineare, curve comprese); la traccia resta a volume 1. Il file viene riscritto
-  in versione 2 al primo salvataggio.
+  nel formato attuale al primo salvataggio (vedi *Montaggio aggiornato all'apertura*).
 - **2 → 3**: aggiunge solo gli effetti di traccia, nulla da convertire. Le versioni dell'app che
   non conoscono gli effetti rifiutano i file in versione 3 invece di perderli al salvataggio.
 - **3 → 4**: aggiunge solo i marker e il pan delle tracce, nulla da convertire (stesso motivo dell'incremento).

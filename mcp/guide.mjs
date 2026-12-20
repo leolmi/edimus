@@ -8,7 +8,9 @@ stereo mix, which is rendered by \`export\`.
 ## Data model
 - **montage** — what one edimus window holds (one montage per window, see list_instances).
   Saved as a \`.edimus\` JSON file, or as a \`.edimuspack\` bundle (zip with copies of the audio
-  files, to move or share it); \`dirty\` = unsaved changes; \`locked\` = the user locked it against
+  files, to move or share it); \`dirty\` = unsaved changes (\`upgradedFrom\` = the file had an older format,
+  upgraded on opening: it counts as changed until saved, and once saved older edimus versions cannot
+  open it, so ask the user before saving it only for that); \`locked\` = the user locked it against
   edits (padlock in the toolbar): reading, playback, seek, select, mute/solo, save and export
   still work, every edit fails until the user unlocks it (ask them, do not work around it).
 - **web instances** — edimus also runs in the browser (instances with pid 0). There files have no

@@ -958,6 +958,8 @@ export class AiCommandsService {
     return {
       file: this.montages.path(),
       dirty: this.montages.dirty(),
+      // the file had an older format, upgraded on opening: saving confirms it (older edimus can no longer open it)
+      ...(this.montages.upgradedFrom() !== null ? { upgradedFrom: this.montages.upgradedFrom() } : {}),
       // locked by the user: no edits until unlocked
       locked: this.montages.locked(),
       channels: montage.channels,

@@ -20,12 +20,14 @@ import {
   AUDIO_EXTENSIONS,
   BUNDLE_EXTENSION,
   MONTAGE_EXTENSION,
+  MONTAGE_VERSION,
   baseName,
   dirName,
   fileExtension,
   isAudioFile,
   isMontageFile,
 } from './montage/montage.model';
+import { NewerMontageError } from './montage/montage-file';
 import { RouteService } from './route.service';
 import { MontageService } from './montage/montage.service';
 import { RecentFilesService } from './recent-files.service';
@@ -163,11 +165,13 @@ export class DocumentService {
         await this.montages.openMontage(montagePath);
         this.message.set({ key: 'open.montage', params: { path: montagePath } });
         void this.recent.touch(montagePath);
+        await this.confirmUpgrade();
         // files moved, deleted or (in the browser) to allow again: asked at once
         const files = await this.sourceFiles.check();
         if (files.some((f) => f.access !== 'ready')) this.showSourceFiles();
         return;
       } catch (err) {
+        if (err instanceof NewerMontageError) return this.message.set({ key: 'open.newer', params: { version: err.version } });
         return this.message.set({ key: 'open.error', params: { message: errorMessage(err) } });
       }
     }
@@ -232,6 +236,20 @@ export class DocumentService {
     }
     void this.recent.rename(path, renamed);
     return this.write(renamed);
+  }
+
+  /**
+   * A montage saved by an older edimus has been upgraded on reading: says what changed and offers to save it now
+   * (afterwards the older versions cannot open it). Left unsaved, it stays marked as changed.
+   */
+  private async confirmUpgrade(): Promise<void> {
+    const from = this.montages.upgradedFrom();
+    if (from === null) return;
+    const changes = this.i18n.t(from === 1 ? 'upgrade.changes.v1' : 'upgrade.changes.none');
+    const message = this.i18n.t('upgrade.message', { from, to: MONTAGE_VERSION, changes });
+    const choice = await this.asks.ask(this.i18n.t('upgrade.title'), message, { yes: this.i18n.t('ask.save'), no: this.i18n.t('upgrade.later') });
+    if (choice === 'yes') await this.save();
+    else this.message.set({ key: 'upgrade.pending' });
   }
 
   /** Reopens a file of the recent list; one that is gone leaves the list, unless pinned. */

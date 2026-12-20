@@ -76,6 +76,7 @@ const IT: HelpContent = {
           text: [
             'Il primo salvataggio chiede il nome del montaggio, se non gliel’hai già dato, e lo propone come nome del file. Se al file dai un nome diverso, il titolo che hai scelto resta. Per rinominare il montaggio clicca sul titolo nella barra in alto: al salvataggio cambia nome anche il file, a meno che titolo e file non abbiano già nomi diversi (allora cambia solo il titolo). “Salva con nome” parte dal nome del file: il titolo segue il nuovo nome, oppure resta se è diverso da quello del file. Il pallino accanto al titolo indica modifiche non salvate.',
             'Se sposti il file .edimus insieme ai file audio (stessa struttura di cartelle), i percorsi vengono ritrovati da soli.',
+            'Un montaggio salvato con una versione precedente di edimus si apre aggiornato al formato attuale: un messaggio dice cosa è cambiato e il montaggio risulta modificato finché non lo salvi. Dopo il salvataggio le versioni precedenti non possono più aprirlo. Un montaggio di una versione più recente non si apre: aggiorna l’app.',
           ],
         },
         {
@@ -801,6 +802,7 @@ const EN: HelpContent = {
           text: [
             'The first save asks for the name of the montage, unless you already gave it one, and proposes it as the file name. If you give the file another name, the title you chose stays. To rename the montage click the title in the top bar: the next save renames the file too, unless title and file already have different names (then only the title changes). “Save as” starts from the file name: the title follows the new name, or stays when it differs from the file name. The dot next to the title means unsaved changes.',
             'If you move the .edimus file together with the audio files (same folder structure), the paths are found again by themselves.',
+            'A montage saved by an older version of edimus opens upgraded to the current format: a message says what changed and the montage counts as changed until you save it. Once saved, older versions can no longer open it. A montage of a newer version does not open: update the app.',
           ],
         },
         {

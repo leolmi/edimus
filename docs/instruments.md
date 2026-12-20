@@ -396,6 +396,30 @@ catalog.json {
 - L'export avvisa prima di partire se una traccia con clip usa un kit sostituito (*Esporta comunque* / *Annulla*).
 - `set_track` e `add_midi_track` accettano solo kit installati; `get_state` segna la traccia con `kitMissing` e `playedKit`.
 
+### Montaggi già fatti
+
+Quando Growly, Sneakybass e Iowa usciranno dall'app, i montaggi che li usano li troveranno mancanti. Lo stesso succede a un
+montaggio aperto su un altro PC, che non ha i kit utente di chi l'ha fatto.
+
+- **Non è una questione di formato.** Un kit mancante dipende da cosa c'è installato, non da quando è stato salvato il
+  file: la versione del formato resta 12 e `parseMontage` (pura, non conosce i kit installati) non tocca i kit. Scartata
+  l'idea di un formato 13 che sostituisce gli id dei kit tolti: perderebbe la scelta, mentre l'id conservato fa tornare il
+  suono giusto appena il kit si installa.
+- **Il formato ha il suo meccanismo generale**, già fatto: un file di un formato più vecchio si apre aggiornato e risulta
+  modificato finché non si salva, con il messaggio *Montaggio aggiornato* ([data-model.md](data-model.md), *Montaggio
+  aggiornato all'apertura*). Un file più nuovo dell'app non si apre (*aggiorna l'app*).
+- **All'apertura** dalla finestra (fase 3), finiti l'eventuale messaggio *Montaggio aggiornato* e l'elenco dei kit
+  (`KitRegistryService`), se tracce con clip usano kit mancanti l'app chiede con `AskService`: *Il montaggio usa kit non
+  installati: Growly, Iowa. Le loro tracce suonano con il kit predefinito.* (*Scarica* / *Più tardi*).
+  - *Scarica* legge il catalogo (mai letto senza che l'utente lo chieda) e scarica i kit che ci sono, con l'avanzamento
+    della finestra *Strumenti*; alla fine `registry.refresh()` e le tracce suonano con il loro kit. Il montaggio non
+    cambia, quindi non risulta modificato e non va salvato.
+  - Un kit che il catalogo non ha resta mancante, e il messaggio finale lo dice: la traccia continua a suonare con il
+    predefinito e dalla scheda Info si può sceglierne un altro (allora sì, una modifica da salvare).
+  - Senza rete o con il download annullato tutto resta com'è; avviso sull'intestazione e *Scarica* nella scheda Info
+    restano disponibili.
+- L'MCP non chiede nulla all'apertura: `get_state` segna le tracce con `kitMissing` e l'AI propone `install_kit` all'utente (fase 4).
+
 ### Licenze
 
 - `npm run licenses` continua a elencare i kit forniti.
@@ -434,7 +458,7 @@ Gli script `build-*.mjs` restano il modo di ricavare un kit da una raccolta di c
 
 Con l'app c'è un kit per tipo, il predefinito: Virtuosity, Meatbass, Steinway e VSCO (~26 MB invece di ~41).
 Growly, Sneakybass e Iowa (~15 MB) passano da `public/instruments/` a `kits/` nel repository e si scaricano dal catalogo.
-Un montaggio che li usa li trova come kit mancanti (vedi sopra).
+Un montaggio che li usa li trova come kit mancanti e all'apertura offre di scaricarli (vedi *Montaggi già fatti*).
 
 ### Scelte aperte
 
@@ -449,7 +473,8 @@ Un montaggio che li usa li trova come kit mancanti (vedi sopra).
 2. Porta `KitStore`, `KitRegistryService` al posto di `KITS`/`INSTRUMENT_KITS`, kit utente dalla cartella e kit mancante
    conservato nel montaggio. ✔ (`install`, `remove` e `reveal` ci sono già ma nessuno li usa ancora; i kit utente
    compaiono al riavvio, finché non c'è *Aggiorna*.)
-3. Catalogo, download e finestra *Strumenti*; licenze dei kit installati; Growly, Sneakybass e Iowa spostati in `kits/`.
+3. Catalogo, download e finestra *Strumenti*; licenze dei kit installati; domanda *Scarica* all'apertura di un montaggio
+   con kit mancanti (vedi *Montaggi già fatti*); Growly, Sneakybass e Iowa spostati in `kits/`.
 4. MCP (`list_instruments`, `install_kit`) e guida; aiuto in linea.
 
 ## Riproduzione ed export

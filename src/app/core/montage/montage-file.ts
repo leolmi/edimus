@@ -33,9 +33,27 @@ function upgradeV1(montage: Montage): Montage {
 /** Name of the montage inside a bundle. */
 const BUNDLE_MONTAGE = 'montage.edimus';
 
-function parseMontage(text: string, path: string): Montage {
+/** A montage saved by a newer edimus: its format cannot be read without losing what it adds. */
+export class NewerMontageError extends Error {
+  constructor(
+    readonly version: number,
+    path: string,
+  ) {
+    super(`Montage format ${version} is newer than this edimus (${MONTAGE_VERSION}): ${path}`);
+  }
+}
+
+/** A montage as read, with the format version of its file (older than `MONTAGE_VERSION` when it was upgraded). */
+export interface ReadMontage {
+  montage: Montage;
+  fileVersion: number;
+}
+
+function parseMontage(text: string, path: string): ReadMontage {
   let montage = JSON.parse(text) as Montage;
   if (!Array.isArray(montage.tracks) || !Array.isArray(montage.sources)) throw new Error(`Unsupported montage format: ${path}`);
+  const fileVersion = montage.version;
+  if (typeof fileVersion === 'number' && fileVersion > MONTAGE_VERSION) throw new NewerMontageError(fileVersion, path);
   if (montage.version === 1) montage = upgradeV1(montage);
   // 2 → 3 only adds the effects, 3 → 4 the markers, 4 → 5 the track inputs, 5 → 6 the MIDI tracks, 6 → 7 the structure,
   // 7 → 8 the piano and its pedal, 8 → 9 the trumpet (the versions before would play them with the drums),
@@ -43,7 +61,7 @@ function parseMontage(text: string, path: string): Montage {
   // nothing to convert
   if (montage.version >= 2 && montage.version < MONTAGE_VERSION) montage = { ...montage, version: MONTAGE_VERSION };
   if (montage.version !== MONTAGE_VERSION) throw new Error(`Unsupported montage format: ${path}`);
-  return withValidTitle(withValidMarkers(withValidChart(withValidEffects(withValidMidi(montage)))));
+  return { montage: withValidTitle(withValidMarkers(withValidChart(withValidEffects(withValidMidi(montage))))), fileVersion };
 }
 
 /** The title as a text with something in it, or none. */
@@ -117,9 +135,10 @@ function withValidEffects(montage: Montage): Montage {
 }
 
 /** Reads a montage file (or bundle), relocating the sources moved together with it. */
-export async function readMontage(files: FileSystemPort, path: string): Promise<Montage> {
+export async function readMontage(files: FileSystemPort, path: string): Promise<ReadMontage> {
   if (isBundleFile(path)) return readBundle(files, path);
-  const montage = parseMontage(await files.readText(path), path);
+  const read = parseMontage(await files.readText(path), path);
+  const montage = read.montage;
   const dir = dirName(path);
   for (const source of montage.sources) {
     if (source.relativePath && !(await files.exists(source.path))) {
@@ -127,7 +146,7 @@ export async function readMontage(files: FileSystemPort, path: string): Promise<
       if (await files.exists(relocated)) source.path = relocated;
     }
   }
-  return montage;
+  return read;
 }
 
 /**
@@ -171,11 +190,12 @@ async function writeBundle(files: FileSystemPort, path: string, montage: Montage
 }
 
 /** Opens a bundle, making its sources available as files (see `FileSystemPort.importFile`). */
-async function readBundle(files: FileSystemPort, path: string): Promise<Montage> {
+async function readBundle(files: FileSystemPort, path: string): Promise<ReadMontage> {
   const entries = unzipSync(new Uint8Array(await files.readBinary(path)));
   const text = entries[BUNDLE_MONTAGE];
   if (!text) throw new Error(`Unsupported montage format: ${path}`);
-  const montage = parseMontage(strFromU8(text), path);
+  const read = parseMontage(strFromU8(text), path);
+  const montage = read.montage;
   const imported = new Map<string, string>();
   for (const source of montage.sources) {
     const data = entries[source.path];
@@ -187,5 +207,5 @@ async function readBundle(files: FileSystemPort, path: string): Promise<Montage>
     }
     source.path = file;
   }
-  return montage;
+  return read;
 }

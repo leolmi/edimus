@@ -66,10 +66,16 @@ export class MontageService {
   /** Name shown: the chosen one, the title, or the file name; null for a new montage never named. */
   readonly displayName = computed(() => this.pendingName() ?? this.title() ?? this.fileName());
   readonly isEmpty = computed(() => this.montage().tracks.length === 0);
+  /**
+   * Format version of the file opened when it was older than `MONTAGE_VERSION` (the montage was upgraded on reading),
+   * until the next save: the montage counts as changed, so saving confirms the upgrade.
+   */
+  readonly upgradedFrom = signal<number | null>(null);
   readonly dirty = computed(
     () =>
       (this.montage() !== this.saved() && !(this.saved() === null && this.isEmpty())) ||
-      (this.path() !== null && this.pendingName() !== null),
+      (this.path() !== null && this.pendingName() !== null) ||
+      this.upgradedFrom() !== null,
   );
   /** A new, untouched montage: opening something can replace it in this instance. */
   readonly pristine = computed(() => this.path() === null && this.isEmpty() && !this.dirty());
@@ -83,9 +89,11 @@ export class MontageService {
   /** Incremented every time an edit is refused because it would move, cut or remove a locked clip. */
   readonly clipLockRefusals = signal(0);
 
-  /** Replaces the current montage with the one in the file. */
+  /** Replaces the current montage with the one in the file (see `upgradedFrom`). */
   async openMontage(path: string): Promise<void> {
-    this.reset(await readMontage(this.files, path), path);
+    const { montage, fileVersion } = await readMontage(this.files, path);
+    this.reset(montage, path);
+    if (fileVersion < MONTAGE_VERSION) this.upgradedFrom.set(fileVersion);
   }
 
   /** Starts over with a new, empty montage. */
@@ -96,6 +104,7 @@ export class MontageService {
     this.montage.set(montage);
     this.path.set(path);
     this.saved.set(path ? montage : null);
+    this.upgradedFrom.set(null);
     this.pendingName.set(null);
     this.undoStack.set([]);
     this.redoStack.set([]);
@@ -299,6 +308,7 @@ export class MontageService {
     this.path.set(path);
     this.title.set(title);
     this.saved.set(montage);
+    this.upgradedFrom.set(null);
     this.pendingName.set(null);
     return path;
   }
