@@ -515,7 +515,7 @@ appTool(
   'list_instruments',
   'List instruments',
   'Virtual instruments of the MIDI tracks: the drum kits with their pieces (short name used in the grid and events, General MIDI note, ' +
-    'other notes playing the same piece, choke groups); the basses, electric and double bass, with their range of notes (sounding pitch, C4 = 60; they play one note at a time); the pianos, polyphonic and with a sustain pedal, with their range; the trumpet, one note at a time, with its range; ' +
+    'other notes playing the same piece, choke groups); the basses, electric and double bass, with their range of notes (sounding pitch, C4 = 60; they play one note at a time); the pianos, polyphonic and with a sustain pedal, with their range; the trumpet, the trombone and the tenor sax, one note at a time, with their range; ' +
     'the symbols of the grids and the resolutions allowed. Each kit has its version and origin (shipped with the app or user: downloaded or added). ' +
     'catalog: true also reads from the network the catalog of edimus and lists the kits that can be downloaded with install_kit (not installed, or newer than the installed one); only when the user asks for more kits.',
   { catalog: z.boolean().optional().describe('Also list the downloadable kits of the catalog (reads the network)') },
@@ -535,12 +535,12 @@ appTool(
 appTool(
   'add_midi_track',
   'Add MIDI track',
-  'Adds an empty MIDI track at the bottom, played by a virtual instrument: drums, bass, piano or trumpet (kits from list_instruments). ' +
+  'Adds an empty MIDI track at the bottom, played by a virtual instrument: drums, bass, piano, trumpet, trombone or sax (kits from list_instruments). ' +
     'Then create its clips with set_midi_clip and write the notes with set_pattern.',
   {
-    instrument: z.enum(['drums', 'bass', 'piano', 'trumpet']).optional().describe('Default drums'),
-    name: z.string().optional().describe('Default: Drums / Bass / Piano / Trumpet, in the language of the app'),
-    kit: z.string().optional().describe('Kit id of the instrument; default the first of list_instruments (virtuosity; double basses: meatbass, sneakybass; growly: electric bass; steinway: grand piano; vsco: open trumpet without vibrato; iowa: warm trumpet with vibrato). Only the defaults ship with the app: sneakybass, growly and iowa are installed with install_kit'),
+    instrument: z.enum(['drums', 'bass', 'piano', 'trumpet', 'trombone', 'sax']).optional().describe('Default drums'),
+    name: z.string().optional().describe('Default: Drums / Bass / Piano / Trumpet / Trombone / Sax, in the language of the app'),
+    kit: z.string().optional().describe('Kit id of the instrument; default the first of list_instruments (virtuosity; double basses: meatbass, sneakybass; growly: electric bass; steinway: grand piano; vsco: open trumpet without vibrato; iowa: warm trumpet with vibrato; olds: tenor trombone; vcsl-tenor: tenor sax without vibrato). Only the defaults ship with the app: sneakybass, growly and iowa are installed with install_kit'),
   },
 );
 appTool(
@@ -629,9 +629,9 @@ appTool(
 appTool(
   'import_midi',
   'Import a MIDI file',
-  'Imports the drums (channel 10, all on one drum track) and each bass, piano and trumpet part (General MIDI programs 33-40, 1-8 and 57 or 60, or a track named bass, piano or trumpet without a ' +
+  'Imports the drums (channel 10, all on one drum track) and each bass, piano, trumpet, trombone and sax part (General MIDI programs 33-40, 1-8, 57 or 60, 58 and 65-68, or a track named bass, piano, trumpet, trombone or sax without a ' +
     'program, each on a track of its own) of a Standard MIDI File (.mid) as MIDI clips, on new tracks; trackId takes the first part of its ' +
-    'instrument. Bass, piano and trumpet notes out of the range of the kit move by octaves into it; the sustain pedal (controller 64) of the piano comes with the notes. One clip for each stretch of steady tempo and meter of the file, ' +
+    'instrument. Bass, piano and horn notes out of the range of the kit move by octaves into it; the sustain pedal (controller 64) of the piano comes with the notes. One clip for each stretch of steady tempo and meter of the file, ' +
     'placed as in the file from `start`; tempo changes in the middle of a bar are ignored (the notes keep their beats). Parts of other ' +
     'instruments are not imported yet. Returns the tracks with their new clip ids.',
   {
@@ -656,7 +656,7 @@ appTool(
 appTool(
   'get_pattern',
   'Read notes (pattern)',
-  'The notes of a MIDI clip as a text grid (one row per piece, for a bass, a piano or a trumpet one row per note from the highest with = holding a note; one character per step, ' +
+  'The notes of a MIDI clip as a text grid (one row per piece, for a bass, a piano or a horn one row per note from the highest with = holding a note; one character per step, ' +
     'a space between beats, | between bars, blocks of 4 bars, bars numbered from 1), with the notes off the grid listed apart with their exact place; ' +
     'or as a list of events (format events: bar and beat from 1, piece or note name, note, velocity, len in beats). ' +
     'For a piano also its sustain pedal: a last row "pedal" (x pressed or changed, = kept down, . up), in the events a list of presses. ' +
@@ -676,11 +676,11 @@ appTool(
   'Writes notes into a MIDI clip, as a grid (pattern, the format of get_pattern: rows "kick: x... ..x. x... .x..", bars split by |, ' +
     'symbols . none, x 96, X accent 120, > soft 64, g ghost 40, o/O open hi-hat on the hh row; lines starting with # are comments, ' +
     'a line "bars N" makes the next rows start at bar N) or as events (bar and beat from 1, e.g. beat 2.5 = the "and" of 2; piece name or MIDI note; vel 1-127). ' +
-    'Bass, piano and trumpet: rows are note names (E1, F#1, Bb1; C4 = 60), = holds the note before one more step ("E1: x=== .... x=.. x..."), a note without = lasts one step; ' +
-    'events take note names and len in beats; the bass and the trumpet play one note at a time (a note stops the one before), the piano plays chords: several rows or events on the same step, each note for its own length. ' +
+    'Bass, piano and horns (trumpet, trombone, sax): rows are note names (E1, F#1, Bb1; C4 = 60), = holds the note before one more step ("E1: x=== .... x=.. x..."), a note without = lasts one step; ' +
+    'events take note names and len in beats; the bass and the horns play one note at a time (a note stops the one before), the piano plays chords: several rows or events on the same step, each note for its own length. ' +
     'Piano pedal: a row "pedal" in the grid ("pedal: x=== ==== x=== ====": x presses it, or changes it when it is down, = keeps it down, . up) or the list pedal (with events or alone). It is written by itself: ' +
     'without it the pedal already there stays (overwrite lifts it), and a pedal row alone leaves the notes. ' +
-    'mode replace (default): each row (or each piece of the events) replaces only its own notes in the bars it covers, the other pieces stay (bass, piano and trumpet: every note of those bars; add a melody over the chords with merge); ' +
+    'mode replace (default): each row (or each piece of the events) replaces only its own notes in the bars it covers, the other pieces stay (bass, piano and horns: every note of those bars; add a melody over the chords with merge); ' +
     'overwrite: every note in the bars covered goes away first (events [] with fromBar/toBar clears bars); merge: only adds. ' +
     'repeat copies the pattern that many times one after the other. The clip grows to hold it. Returns the bars written, read back as a grid.',
   {
@@ -691,9 +691,9 @@ appTool(
         z.object({
           bar: z.number().int().min(1),
           beat: z.number().min(1).describe('From 1, decimals for the subdivisions'),
-          note: z.union([z.string(), z.number().int().min(0).max(127)]).describe('Piece name (list_instruments), note name (bass, piano, trumpet: E1, F#2) or MIDI note'),
+          note: z.union([z.string(), z.number().int().min(0).max(127)]).describe('Piece name (list_instruments), note name (bass, piano, horns: E1, F#2) or MIDI note'),
           vel: z.number().int().min(1).max(127).optional().describe('Default 96'),
-          len: z.number().positive().optional().describe('Beats the note is held (bass, piano and trumpet, default 1; ignored by the drums)'),
+          len: z.number().positive().optional().describe('Beats the note is held (bass, piano and horns, default 1; ignored by the drums)'),
         }),
       )
       .optional(),

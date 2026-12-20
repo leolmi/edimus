@@ -86,7 +86,13 @@ export class ChartService {
       .sort((a, b) => Number(isChartClip(a)) - Number(isChartClip(b)));
     const distance = (clip: TrackClip) => Math.max(0, clip.start - start, start - clip.start - this.timeline.clipLength(clip));
     const nearest = clips.reduce<TrackClip | undefined>((a, c) => (!a || distance(c) < distance(a) ? c : a), undefined);
-    return (nearest && this.gridOf(nearest.id, start)?.start) ?? start;
+    const grid = nearest && this.gridOf(nearest.id, start);
+    if (!grid) return start;
+    // the timeline may start inside a bar of the grid: then its first bar line is not 0, and 0 is a place too
+    // (else a section could never go to the start)
+    const bar = grid.barStarts?.[1] ?? (grid.beatsPerBar * 60) / grid.bpm;
+    if (grid.start > 1e-6 && grid.start < bar - 1e-6 && start < grid.start / 2) return 0;
+    return grid.start;
   }
 
   /** Name offered for a new section: the first letter not used yet. */

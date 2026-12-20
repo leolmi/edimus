@@ -177,7 +177,7 @@ export class DocumentService {
         return this.message.set({ key: 'open.error', params: { message: errorMessage(err) } });
       }
     }
-    // MIDI files: their drums, bass, piano and trumpet as MIDI clips, on the MIDI track they were dropped on or on new ones
+    // MIDI files: their drums, bass, piano, trumpet, trombone and sax as MIDI clips, on the MIDI track they were dropped on or on new ones
     const midi = paths.filter(isMidiFile);
     if (midi.length) {
       if (this.montages.locked()) return this.message.set({ key: 'lock.blocked' });

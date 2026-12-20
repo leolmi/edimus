@@ -5,7 +5,7 @@ export interface KitLayer {
   /** Velocities of the layer, 1..127. */
   lo: number;
   hi: number;
-  /** Level of the layer (RMS of the first 100 ms; of the first 0.4 s for the piano, of a second past the attack for the trumpet), dBFS. */
+  /** Level of the layer (RMS of the first 100 ms; of the first 0.4 s for the piano, of a second past the attack for the trumpets, trombone and sax), dBFS. */
   db: number;
   /** Variants of the hit, alternated (file names in the kit folder). */
   samples: string[];
@@ -24,8 +24,8 @@ export interface KitPiece {
 }
 
 /**
- * <type>/<id>/kit.json, shipped in public/instruments or in the folder of the user kits (shipped ones built by scripts/build-drumkit.mjs, build-basskit.mjs, build-uprightkit.mjs, build-pianokit.mjs, build-trumpetkit.mjs, build-vscotrumpet.mjs).
- * A pitched kit (bass, piano, trumpet) has the sampled notes only: the others play the nearest one at another speed, and the notes last `len`.
+ * <type>/<id>/kit.json, shipped in public/instruments or in the folder of the user kits (shipped ones built by scripts/build-drumkit.mjs, build-basskit.mjs, build-uprightkit.mjs, build-pianokit.mjs, build-trumpetkit.mjs, build-vscotrumpet.mjs, build-hornkit.mjs).
+ * A pitched kit (bass, piano, trumpet, trombone, sax) has the sampled notes only: the others play the nearest one at another speed, and the notes last `len`.
  */
 export interface DrumKit {
   /** Version of the kit format (KIT_FORMAT): a newer one is refused. */
@@ -64,7 +64,7 @@ export interface DrumKit {
  * Default kit of each kind of instrument: shipped with the app, so it is always there; it also plays the tracks
  * whose kit is not installed. The other kits are found at run time (`KitRegistryService`).
  */
-export const DEFAULT_KITS: Record<InstrumentType, string> = { drums: 'virtuosity', bass: 'meatbass', piano: 'steinway', trumpet: 'vsco' };
+export const DEFAULT_KITS: Record<InstrumentType, string> = { drums: 'virtuosity', bass: 'meatbass', piano: 'steinway', trumpet: 'vsco', trombone: 'olds', sax: 'vcsl-tenor' };
 
 /** The default instrument of a kind. */
 export const defaultInstrument = (type: InstrumentType): Instrument => ({ type, kit: DEFAULT_KITS[type] });
@@ -130,10 +130,17 @@ export function kitNotes(kit: DrumKit): number[] {
     .sort((a, b) => a - b);
 }
 
-/** Notes an empty clip of a pitched kit suggests: the middle of a piano, the low middle of a trumpet, the low strings of a bass. */
+/** Notes an empty clip of a pitched kit suggests: the middle of a piano, the low middle of a horn, the low strings of a bass. */
 export function usualNotes(kit: DrumKit): number[] {
   if (kit.polyphonic) return [64, 60];
-  return kit.instrument === 'trumpet' ? [69, 62] : [33, 28];
+  return kit.instrument ? (USUAL_NOTES[kit.instrument] ?? [33, 28]) : [33, 28];
+}
+const USUAL_NOTES: Partial<Record<InstrumentType, number[]>> = { trumpet: [69, 62], trombone: [53, 46], sax: [62, 55] };
+
+/** Highest note of a pitched kit the note editor shows at first when the clip is empty. */
+export function usualTop(kit: DrumKit | null | undefined): number {
+  if (kit?.polyphonic) return 72;
+  return { trumpet: 77, trombone: 62, sax: 70 }[kit?.instrument as string] ?? 47;
 }
 
 /** A note moved by octaves into `range` (as close as it can get when the range spans less than an octave). */

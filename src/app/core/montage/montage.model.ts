@@ -11,9 +11,9 @@ export const BUNDLE_EXTENSION = 'edimuspack';
  * track pan and locked clips; 5: audio input of a track; 6: MIDI tracks (instrument) and MIDI clips;
  * 7: structure track (chart clips); 8: piano, with its pedal; 9: trumpet; 10: sequences (route tracks), tracks in any order;
  * 11: takes (several recordings of a passage on a track, one heard); 12: master channel (volume and effects of the mix);
- * 13: muted clips.
+ * 13: muted clips; 14: trombone and sax.
  */
-export const MONTAGE_VERSION = 13;
+export const MONTAGE_VERSION = 14;
 
 export const AUDIO_EXTENSIONS = ['wav', 'mp3', 'flac', 'ogg', 'oga', 'opus', 'm4a', 'aac', 'aif', 'aiff', 'wma'];
 
@@ -106,8 +106,8 @@ export interface PedalSpan {
 }
 
 /** Kinds of virtual instrument. */
-export type InstrumentType = 'drums' | 'bass' | 'piano' | 'trumpet';
-export const INSTRUMENT_TYPES: readonly InstrumentType[] = ['drums', 'bass', 'piano', 'trumpet'];
+export type InstrumentType = 'drums' | 'bass' | 'piano' | 'trumpet' | 'trombone' | 'sax';
+export const INSTRUMENT_TYPES: readonly InstrumentType[] = ['drums', 'bass', 'piano', 'trumpet', 'trombone', 'sax'];
 
 /** Virtual instrument of a MIDI track. */
 export interface Instrument {

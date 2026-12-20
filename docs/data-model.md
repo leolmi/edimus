@@ -5,7 +5,7 @@ Tipi in `src/app/core/montage/montage.model.ts`, `envelope.ts`, `src/app/core/au
 ## Montage
 
 ```ts
-Montage { version: 13; title?: string; channels: 1 | 2; sources: AudioSource[]; tracks: Track[]; markers?: Marker[]; master?: MasterChannel }
+Montage { version: 14; title?: string; channels: 1 | 2; sources: AudioSource[]; tracks: Track[]; markers?: Marker[]; master?: MasterChannel }
 Marker { id: string; time: number; name: string }
 MasterChannel { volume?: number; effects?: TrackEffect[] }
 ```
@@ -45,7 +45,7 @@ Formato, durata, canali e tempo rilevato **non** sono nel file: vengono ricavati
 | `name` | nome mostrato; le copie prendono `"nome (n)"` (`copyName`) |
 | `kind?` | `'midi'`: traccia suonata da uno strumento virtuale; `'chart'`: struttura del pezzo, non suona; `'route'`: sequenza, l'ordine in cui suonare le sezioni ([structure.md](structure.md)); assente = audio (`trackKind`, `isMidiTrack`, `isChartTrack`, `isRouteTrack`; `isSoundTrack`: audio e MIDI) |
 | `route?` | sequenza: `id` delle sezioni nell'ordine in cui si suonano (la traccia non ha clip) |
-| `instrument?` | strumento di una traccia MIDI: `{ type: 'drums' \| 'bass' \| 'piano', kit }` (vedi [instruments.md](instruments.md)) |
+| `instrument?` | strumento di una traccia MIDI: `{ type: 'drums' \| 'bass' \| 'piano' \| 'trumpet' \| 'trombone' \| 'sax', kit }` (vedi [instruments.md](instruments.md)) |
 | `clips` | clip della traccia (possono sovrapporsi; la selezionata è disegnata sopra): `Clip` audio, `MidiClip` su una traccia MIDI o `ChartClip` sulla struttura (`TrackClip`, `clipKind`, `isMidiClip`, `isChartClip`, `isAudioClip`, `audioClips`) |
 | `muted?`, `solo?` | udibili = non mute e, se qualche traccia è in solo, in solo; struttura e sequenze mai (`audibleTracks`) |
 | `volume?` | volume di tutta la traccia, gain lineare (0..`MAX_GAIN`); assente = 1 (`trackVolume`) |
@@ -271,3 +271,5 @@ Migrazioni:
   suonerebbero il mix senza i suoi effetti e il suo volume.
 - **12 → 13**: aggiunge solo il muto delle clip (`Clip.muted`, `MidiClip.muted`), nulla da convertire: le versioni
   precedenti suonerebbero le clip silenziate.
+- **13 → 14**: aggiunge solo il trombone e il sax (tipi di strumento `trombone` e `sax`), nulla da convertire: le versioni
+  precedenti li suonerebbero con la batteria.

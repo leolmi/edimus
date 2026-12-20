@@ -17,12 +17,16 @@ export const GM_BASS_PROGRAM = 33;
 export const GM_PIANOS = { lo: 0, hi: 7 };
 /** General MIDI programs (0-based) of the trumpets: Trumpet, Muted Trumpet. */
 export const GM_TRUMPETS = [56, 59];
+/** General MIDI program (0-based) of the trombone. */
+export const GM_TROMBONE = 57;
+/** General MIDI programs (0-based) of the saxophones: Soprano, Alto, Tenor, Baritone. */
+export const GM_SAXES = { lo: 64, hi: 67 };
 
-/** Program written for the tracks of each instrument (the drums have their channel): Acoustic Grand Piano is 0, Trumpet 56. */
-export const GM_PROGRAMS: Partial<Record<InstrumentType, number>> = { bass: GM_BASS_PROGRAM, piano: 0, trumpet: GM_TRUMPETS[0] };
+/** Program written for the tracks of each instrument (the drums have their channel): Acoustic Grand Piano is 0, Trumpet 56, Tenor Sax 66. */
+export const GM_PROGRAMS: Partial<Record<InstrumentType, number>> = { bass: GM_BASS_PROGRAM, piano: 0, trumpet: GM_TRUMPETS[0], trombone: GM_TROMBONE, sax: 66 };
 
 /**
- * Instrument of the app a part of a file plays: the drums on channel 10, the bass, the piano or the trumpet for one of their
+ * Instrument of the app a part of a file plays: the drums on channel 10, the bass, the piano, the trumpet, the trombone or the sax for one of their
  * programs (or, without a program, a track named after them); undefined when the app has none for it.
  */
 export function partInstrument(part: MidiFilePart): InstrumentType | undefined {
@@ -31,11 +35,15 @@ export function partInstrument(part: MidiFilePart): InstrumentType | undefined {
   if (program !== undefined) {
     if (program >= GM_BASSES.lo && program <= GM_BASSES.hi) return 'bass';
     if (GM_TRUMPETS.includes(program)) return 'trumpet';
+    if (program === GM_TROMBONE) return 'trombone';
+    if (program >= GM_SAXES.lo && program <= GM_SAXES.hi) return 'sax';
     return program >= GM_PIANOS.lo && program <= GM_PIANOS.hi ? 'piano' : undefined;
   }
   if (/drum/i.test(name)) return undefined;
   if (/bass/i.test(name)) return 'bass';
   if (/trumpet|tromba/i.test(name)) return 'trumpet';
+  if (/trombon/i.test(name)) return 'trombone';
+  if (/sax/i.test(name)) return 'sax';
   return /piano/i.test(name) ? 'piano' : undefined;
 }
 

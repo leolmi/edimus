@@ -23,7 +23,7 @@ import { TranslationKey } from '../../core/i18n/it';
 import { TranslatePipe } from '../../core/i18n/translate.pipe';
 import { autoResolution, gridResolutions, rowName, rowOrder } from '../../core/instruments/drum-grid';
 import { InstrumentService, KitState } from '../../core/instruments/instrument.service';
-import { DrumKit, kitNotes, kitPiece, noteName } from '../../core/instruments/kit';
+import { DrumKit, kitNotes, kitPiece, noteName, usualTop } from '../../core/instruments/kit';
 import { clipBeats, copyNotes, editNotes, noteKey, pasteNotes, setHit, withMidiClip, withPedal } from '../../core/montage/midi';
 import { erasePedal, pedalAt, pressPedal } from '../../core/montage/pedal';
 import { InstrumentType, MidiClip, MidiNote, Montage, PedalSpan, Track, beatLength, beatUnit, isCompound, isMidiClip, isMidiTrack, meterLabel } from '../../core/montage/montage.model';
@@ -32,6 +32,7 @@ import { MontageService } from '../../core/montage/montage.service';
 import { TimelineService } from '../../core/timeline/timeline.service';
 import { ThemeColorsService } from '../../core/theme-colors.service';
 import { Size, prepareCanvas } from '../timeline/canvas';
+import { NotePropertiesComponent } from './note-properties.component';
 
 /** Width of the column of the piece names (px). */
 const LABEL_WIDTH = 112;
@@ -121,7 +122,7 @@ type Gesture =
  */
 @Component({
   selector: 'app-drum-editor',
-  imports: [MatButtonModule, MatDividerModule, MatIconModule, MatMenuModule, MatProgressSpinnerModule, MatTooltipModule, TranslatePipe],
+  imports: [MatButtonModule, MatDividerModule, MatIconModule, MatMenuModule, MatProgressSpinnerModule, MatTooltipModule, NotePropertiesComponent, TranslatePipe],
   template: `
     <div
       class="resize"
@@ -174,17 +175,20 @@ type Gesture =
         </button>
       </header>
       @if (kit(); as kit) {
-        <div #scroller class="scroller" tabindex="0" (scroll)="onScroll()" (wheel)="onWheel($event)" (keydown)="onKey($event)">
-          <canvas
-            #canvas
-            (pointerdown)="onDown($event)"
-            (pointermove)="onMove($event)"
-            (pointerup)="onUp($event)"
-            (pointercancel)="onUp($event)"
-            (pointerleave)="hover.set(null)"
-            (contextmenu)="onContextMenu($event)"
-          ></canvas>
-          <div class="extent" [style.width.px]="contentWidth()" [style.height.px]="extentHeight()"></div>
+        <div class="body">
+          <div #scroller class="scroller" tabindex="0" (scroll)="onScroll()" (wheel)="onWheel($event)" (keydown)="onKey($event)">
+            <canvas
+              #canvas
+              (pointerdown)="onDown($event)"
+              (pointermove)="onMove($event)"
+              (pointerup)="onUp($event)"
+              (pointercancel)="onUp($event)"
+              (pointerleave)="hover.set(null)"
+              (contextmenu)="onContextMenu($event)"
+            ></canvas>
+            <div class="extent" [style.width.px]="contentWidth()" [style.height.px]="extentHeight()"></div>
+          </div>
+          <app-note-properties [clip]="t.clip" [kit]="kit" [selected]="selected()" (selectedChange)="selection.set($event)" />
         </div>
         <div #menuAnchor class="menu-anchor" [matMenuTriggerFor]="cellMenu" #menuTrigger="matMenuTrigger"></div>
         <mat-menu #cellMenu="matMenu">
@@ -318,8 +322,14 @@ type Gesture =
         --mat-icon-button-icon-color: var(--mat-sys-primary);
       }
     }
+    .body {
+      display: flex;
+      flex: 1 1 auto;
+      min-height: 0;
+    }
     .scroller {
       flex: 1 1 auto;
+      min-width: 0;
       min-height: 0;
       overflow: auto;
       outline: none;
@@ -434,9 +444,9 @@ export class DrumEditorComponent {
     return kitPiece(kit, note)?.note ?? note;
   }
 
-  /** Pitched instrument (bass, piano, trumpet): one row per note of its range, notes with a length. */
+  /** Pitched instrument (bass, piano, horns): one row per note of its range, notes with a length. */
   protected readonly pitched = computed(() => !!this.kit()?.pitched);
-  /** The gestures of the editor; for a bass or a trumpet also that a note stops the one before. */
+  /** The gestures of the editor; for a bass or a horn also that a note stops the one before. */
   protected readonly hint = computed(() => {
     if (!this.pitched()) return this.i18n.t('midiEditor.hint');
     const gestures = this.i18n.t('midiEditor.hintPitched');
@@ -479,7 +489,7 @@ export class DrumEditorComponent {
   protected readonly extentHeight = computed(() => Math.max(0, this.contentHeight() - this.viewport().height));
 
   /** Keys of the selected hits still in the clip. */
-  private readonly selected = computed<ReadonlySet<string>>(() => {
+  protected readonly selected = computed<ReadonlySet<string>>(() => {
     const selection = this.selection();
     const notes = this.target()?.clip.notes ?? [];
     return selection.size ? new Set(notes.map(noteKey).filter((k) => selection.has(k))) : this.empty;
@@ -548,7 +558,7 @@ export class DrumEditorComponent {
       const el = this.scroller()?.nativeElement;
       if (!clip || !el || !this.pitched() || !rows.length || placed === clip.id) return;
       placed = clip.id;
-      const top = clip.notes.length ? Math.max(...clip.notes.map((n) => n.note)) + 2 : this.kit()?.polyphonic ? 72 : this.kit()?.instrument === 'trumpet' ? 77 : 47;
+      const top = clip.notes.length ? Math.max(...clip.notes.map((n) => n.note)) + 2 : usualTop(this.kit());
       const index = Math.max(0, rows.findIndex((r) => r.note <= top));
       untracked(() => queueMicrotask(() => el.scrollTo({ top: index * this.rowHeight() })));
     });

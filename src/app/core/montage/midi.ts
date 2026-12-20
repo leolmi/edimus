@@ -201,6 +201,36 @@ export function editNotes(clip: MidiClip, keys: ReadonlySet<string>, change: (no
 }
 
 /**
+ * The notes of a clip whose key is in `keys` changed by `change` (place, note, velocity, length), with the keys they
+ * have then: a note moved outside the clip stays where it was, a length past the end of the clip is cut there. A note
+ * moved onto another one of the same pitch takes its place.
+ */
+export function changeNotes(clip: MidiClip, keys: ReadonlySet<string>, change: (note: MidiNote) => MidiNote): { clip: MidiClip; keys: Set<string> } {
+  const beats = clipBeats(clip);
+  const kept: MidiNote[] = [];
+  const changed: MidiNote[] = [];
+  for (const n of clip.notes) {
+    if (!keys.has(noteKey(n))) {
+      kept.push(n);
+      continue;
+    }
+    const next = change(n);
+    const beat = Math.round(next.beat * 1e6) / 1e6;
+    if (!(beat >= 0 && beat < beats - 1e-9)) {
+      changed.push(n);
+      continue;
+    }
+    const note: MidiNote = { beat, note: Math.round(clamp(next.note, 0, 127)), vel: Math.round(clamp(next.vel, 1, 127)) };
+    if (next.len && next.len > 0) note.len = Math.min(next.len, beats - beat);
+    changed.push(note);
+  }
+  // the changed notes last: on the place of another note they win
+  const next = { ...clip, notes: normalizeNotes([...kept, ...changed], beats) };
+  const present = new Set(next.notes.map(noteKey));
+  return { clip: next, keys: new Set(changed.map(noteKey).filter((k) => present.has(k))) };
+}
+
+/**
  * Notes copied for a later paste: beats in quarter notes from the first one, so they paste with the same rhythm
  * into a clip with another note of the beat (6/8).
  */

@@ -13,7 +13,7 @@ e vanno lette prima di toccare l'area corrispondente:
 | [docs/data-model.md](docs/data-model.md) | montaggio, sorgenti, clip, tracce, inviluppo, tempo: campi, unità, invarianti, formato file |
 | [docs/timeline.md](docs/timeline.md) | vista multitraccia: disegno su canvas, gesti, scorciatoie, griglia delle battute e marcatura |
 | [docs/effects.md](docs/effects.md) | effetti di traccia: pannello, controlli, elenco degli effetti con parametri e preset (va aggiornato con `EFFECTS`) |
-| [docs/instruments.md](docs/instruments.md) | tracce MIDI e strumenti virtuali (batteria, basso, pianoforte e tromba: modello, kit, riproduzione, strumenti MCP, editor delle note, import/export `.mid`; mancano altri strumenti): modello, kit di campioni, griglia, strumenti MCP, interfaccia; kit registrabili: cartella dei kit utente, catalogo GitHub con download, finestra Strumenti |
+| [docs/instruments.md](docs/instruments.md) | tracce MIDI e strumenti virtuali (batteria, basso, pianoforte, tromba, trombone e sax tenore: modello, kit, riproduzione, strumenti MCP, editor delle note, import/export `.mid`; mancano altri strumenti): modello, kit di campioni, griglia, strumenti MCP, interfaccia; kit registrabili: cartella dei kit utente, catalogo GitHub con download, finestra Strumenti |
 | [docs/structure.md](docs/structure.md) | struttura del pezzo (traccia delle sezioni con accordi e annotazioni, non suona): modello, griglia copiata, testo degli accordi, pannello, strumenti MCP; sequenze (l'ordine in cui suonare le sezioni) |
 | [docs/leadsheet.md](docs/leadsheet.md) | spartito in stile Real Book per ogni musicista (forma, accordi, melodia del tema, trasporti Do/Si♭/Mi♭/basso, PDF): specifica, non ancora realizzata |
 | [mcp/README.md](mcp/README.md) | server MCP che permette a un'AI di pilotare l'app aperta |
@@ -42,7 +42,7 @@ e vanno lette prima di toccare l'area corrispondente:
 | `npm run kits` | controlla i kit del repository e rigenera `public/instruments/index.json` (forniti) e `kits/catalog.json` (catalogo da cui l'app scarica; dopo aver aggiunto o rifatto un kit) |
 | `npm run licenses` | rigenera `public/licenses.json` e `THIRD_PARTY_LICENSES.md` |
 | `npm run mcp:test` | collaudo del server MCP (con l'app aperta) |
-| `npm run mcp:test:midi` | collaudo degli strumenti MIDI (traccia, clip, pattern di batteria, di basso, di pianoforte e di tromba, export) con l'app aperta |
+| `npm run mcp:test:midi` | collaudo degli strumenti MIDI (traccia, clip, pattern di batteria, di basso, di pianoforte, di tromba, di trombone e di sax, export) con l'app aperta |
 | `npm run mcp:test:chart` | collaudo della struttura del pezzo (`-- --instance <id>`: scarta il montaggio aperto lì) |
 
 ffmpeg non è nel repository: va messo in `tools/ffmpeg/bin/` (vedi README). yt-dlp (import da
@@ -88,8 +88,8 @@ src/platform/           implementazioni delle porte: neutralino/ (ffmpeg, dialog
                         web/ (File System Access API, Rubber Band e encoder wasm); platform.providers.ts sceglie la piattaforma della build,
                         sostituito da platform.providers.web.ts nella configurazione `web`
 mcp/                    server MCP (Node, stdio), guida per l'AI (guide.mjs), build dell'exe (build-exe.mjs)
-scripts/                licenses.mjs, package.mjs, build-drumkit.mjs (kit di batteria da Virtuosity Drums), build-basskit.mjs (basso da Growlybass), build-uprightkit.mjs (contrabbassi da Meatbass e Sneakybass), build-pianokit.mjs (pianoforte Steinway B da VCSL), build-trumpetkit.mjs (tromba dai campioni dell'Università dell'Iowa), build-vscotrumpet.mjs (tromba senza vibrato da VSCO 2 CE)
-public/instruments/     kit di campioni forniti con l'app, uno per tipo (drums/, bass/, piano/, trumpet/; kit.json + Ogg Opus)
+scripts/                licenses.mjs, package.mjs, build-drumkit.mjs (kit di batteria da Virtuosity Drums), build-basskit.mjs (basso da Growlybass), build-uprightkit.mjs (contrabbassi da Meatbass e Sneakybass), build-pianokit.mjs (pianoforte Steinway B da VCSL), build-trumpetkit.mjs (tromba dai campioni dell'Università dell'Iowa), build-vscotrumpet.mjs (tromba senza vibrato da VSCO 2 CE), build-hornkit.mjs (trombone da VSCO 2 CE e sax tenore da VCSL)
+public/instruments/     kit di campioni forniti con l'app, uno per tipo (drums/, bass/, piano/, trumpet/, trombone/, sax/; kit.json + Ogg Opus)
 kits/                   kit solo scaricabili (stessa struttura) e catalog.json di tutti i kit, letto dall'app da GitHub
 ```
 

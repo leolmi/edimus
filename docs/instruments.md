@@ -1,12 +1,12 @@
 # Tracce MIDI e strumenti
 
-Obiettivo: generare tracce suonate da strumenti virtuali (batteria, basso, pianoforte e tromba),
+Obiettivo: generare tracce suonate da strumenti virtuali (batteria, basso, pianoforte e fiati: tromba, trombone e sax tenore),
 componendole soprattutto a parole tramite un'AI collegata con MCP. Altri strumenti verranno dopo,
 sullo stesso modello.
 
 Stato: fasi 2–4 fatte (modello, kit, riproduzione ed export, clip sulla timeline, strumenti
 MCP e guida, traccia di batteria dal "+" ed editor delle note); della fase 5 sono fatti
-il basso, il pianoforte con il suo pedale, la tromba e l'import/export `.mid` di tutti; da fare altri strumenti
+il basso, il pianoforte con il suo pedale, la tromba, il trombone e il sax tenore e l'import/export `.mid` di tutti; da fare altri strumenti
 e i kit registrabili (vedi *Kit registrabili*, fatte le fasi 1 e 2).
 
 ## Principi
@@ -34,7 +34,7 @@ Track {
   clips: TrackClip[];        // TrackClip = Clip | MidiClip; tracce midi: solo MidiClip
 }
 
-Instrument { type: 'drums' | 'bass' | 'piano' | 'trumpet'; kit: string /* id del kit, es. 'virtuosity', 'growly', 'steinway', 'vsco', 'iowa' */ }
+Instrument { type: 'drums' | 'bass' | 'piano' | 'trumpet' | 'trombone' | 'sax'; kit: string /* id del kit, es. 'virtuosity', 'growly', 'steinway', 'vsco', 'iowa', 'olds', 'vcsl-tenor' */ }
 
 MidiClip {
   kind: 'midi';           // distingue le clip MIDI da quelle audio (isMidiClip)
@@ -62,7 +62,7 @@ MidiNote {
 PedalSpan { beat: number; len: number }   // pedale giù, in battiti dall'inizio della clip
 ```
 
-- Note di basso, pianoforte e tromba: altezza reale (C4 = 60, il Mi a vuoto del basso è E1 = 28), sempre con `len`.
+- Note di basso, pianoforte e fiati: altezza reale (C4 = 60, il Mi a vuoto del basso è E1 = 28), sempre con `len`.
   Un accordo sono più note con lo stesso `beat`.
 - **Pedale** (`core/montage/pedal.ts`): pressioni in ordine, dentro la clip e mai sovrapposte; due pressioni
   attaccate sono un cambio di pedale. È in battiti come le note, quindi segue tempo, tagli, trim e copie della
@@ -93,7 +93,7 @@ PedalSpan { beat: number; len: number }   // pedale giù, in battiti dall'inizio
   stesso `beat` sono un errore e la lettura le riduce a una (vince l'ultima).
 - Formato del file: **versione 6** (aggiunge solo tracce e clip MIDI, nulla da convertire); la **versione 8**
   aggiunge il tipo `piano` e il pedale, perché le versioni precedenti dell'app rifiutino il file invece di leggere il
-  pianoforte come una batteria, e la **versione 9** il tipo `trumpet` per lo stesso motivo. La
+  pianoforte come una batteria, la **versione 9** il tipo `trumpet` e la **versione 14** i tipi `trombone` e `sax`, per lo stesso motivo. La
   lettura (`sanitizeMidiClip`) riporta i valori negli intervalli, scarta le clip inutilizzabili e
   dà alle tracce MIDI senza strumento (o con un tipo o un kit sconosciuti) il kit predefinito del tipo.
 
@@ -121,19 +121,19 @@ triangolo smorzati.
 ## Kit di campioni
 
 ```
-public/instruments/<tipo>/<kit>/        (tipo: drums, bass, piano, trumpet; kit forniti con l'app)
+public/instruments/<tipo>/<kit>/        (tipo: drums, bass, piano, trumpet, trombone, sax; kit forniti con l'app)
 kits/<tipo>/<kit>/                      (kit solo scaricabili dal catalogo, kits/catalog.json)
   index.json { format, kits: [{ instrument, id }] }   // generato da `npm run kits` (vedi *Kit registrabili*)
   kit.json   { format, id, version, instrument?, name, label, summary, description, source, url, license, mix, sampleRate,
                notes: { "36": { name: 'kick', group?, chokes?, layers: [{ lo, hi, db, samples: [...] }] } },
                aliases: { "35": 36, ... },
-               pitched?, polyphonic?, range?: { lo, hi }, release? }      // strumenti intonati (basso, pianoforte, tromba)
+               pitched?, polyphonic?, range?: { lo, hi }, release? }      // strumenti intonati (basso, pianoforte, fiati)
   *.ogg      Ogg Opus 48 kHz, un file per colpo
   LICENSE
 ```
 
 - La cartella del kit dipende dal suo tipo (`instrument`: `virtuosity` → `drums`, `meatbass`, `growly` e `sneakybass` →
-  `bass`, `steinway` → `piano`, `vsco` e `iowa` → `trumpet`). I kit disponibili li trova a runtime `KitRegistryService`
+  `bass`, `steinway` → `piano`, `vsco` e `iowa` → `trumpet`, `olds` → `trombone`, `vcsl-tenor` → `sax`). Gli id sono unici tra tutti i tipi. I kit disponibili li trova a runtime `KitRegistryService`
   (vedi *Kit registrabili*); il predefinito di ogni tipo è in `DEFAULT_KITS` (`core/instruments/kit.ts`) ed è l'unico fornito
   con l'app: Growly, Sneakybass e Iowa stanno in `kits/` nel repository e si scaricano dal catalogo (gli script `build-*` li scrivono lì).
   Il nome mostrato nell'interfaccia è `label` del `kit.json` nella lingua dell'app (assente: `name`), con `summary` come suggerimento.
@@ -144,7 +144,7 @@ kits/<tipo>/<kit>/                      (kit solo scaricabili dal catalogo, kits
 
 - `layers`: strati di velocity (`lo`..`hi`, 1–127) dal più piano al più forte; `samples` sono
   le varianti, alternate a ogni colpo per evitare l'effetto "mitragliatrice".
-- `db`: volume dell'attacco dello strato (RMS dei primi 100 ms; dei primi 0,4 s per il pianoforte, tra 0,1 e 1,1 s per la tromba, che ha un attacco più lento). Con pochi strati la velocity
+- `db`: volume dell'attacco dello strato (RMS dei primi 100 ms; dei primi 0,4 s per il pianoforte, tra 0,1 e 1,1 s per tromba, trombone e sax, che hanno un attacco più lento). Con pochi strati la velocity
   dentro uno strato regola il volume interpolando in dB tra lo strato sotto e il suo (sotto il
   primo, fino a −12 dB a velocity 1).
 - `group` / `chokes`: un colpo di una nota con `chokes: ['hh']` spegne in fretta (~0,1 s) le voci
@@ -278,6 +278,32 @@ node scripts/build-vscotrumpet.mjs <cartella> [--max 10] [--bitrate 96]
   suonano la più vicina spostata (fino a un semitono e mezzo), con un timbro appena diverso. `release` 0,1 s. Risultato: 20 file, ~2,8 MB.
 - Scelta ascoltando la stessa frase con: Iowa senza vibrato (mf e pp), VSCO aperta piano e forte, con sordina straight e Harmon.
   Per una melodia più naturale: note un poco dopo il tempo, attacchi morbidi, un riverbero e un equalizzatore leggero sulla traccia.
+
+### Trombone Olds e sax tenore VCSL
+
+Il resto di una sezione fiati con la tromba VSCO: due strumenti CC0 senza vibrato, ripresi in sala come lei, con lo stesso
+script `scripts/build-hornkit.mjs`:
+
+```
+node scripts/build-hornkit.mjs trombone <cartella VSCO-2-CE> [--max 10] [--bitrate 96]
+node scripts/build-hornkit.mjs sax <cartella VCSL> [--max 10] [--bitrate 96]
+```
+
+- **Trombone** (`olds`): trombone tenore Olds Super degli anni '50 di [VSCO 2 CE](https://github.com/sgossner/VSCO-2-CE),
+  `Brass/OldTrombone/Sustain` (cartella con `LICENSE` e quella dei campioni, 136 file, 200 MB). 16 note da F2 (41) a G4 (67)
+  × 3 strati scelti tra i 5 registrati: `v1` (morbido) fino a velocity 70, `v3` (pieno) fino a 105, `v5` (squillante) sopra; il
+  G4 ha solo `v2` e `v5`, e `v2` fa anche da `v1` e `v3`. Gli strati forti durano 3–4 s, i piani 6–10. Estensione E2 (40)–B♭4 (70).
+  Le note gravi forti partono con un colpo oltre 0 dBFS: un limitatore (`alimiter`) toglie solo i picchi dell'attacco, sotto −1 dBFS,
+  senza cambiare il corpo che dà il volume. Risultato: 48 file, ~5,5 MB. Scartati per ora `Short` (3 dinamiche con round robin) e
+  `Fall`: il formato dei kit non ha articolazioni.
+- **Sax tenore** (`vcsl-tenor`): [VCSL](https://github.com/sgossner/VCSL), `Aerophones/Reed Aerophones/Tenor Saxophone/Non-Vibrato`
+  (46 file, 96 MB). 23 note a toni interi da A♭2 (44) a E6 (88) × 2 strati: `vl2` fino a velocity 100, `vl3` sopra; 5–10 s.
+  Estensione A♭2–E6, sopra E♭5 è il registro sovracuto. Risultato: 46 file, ~6,4 MB. Scartati per ora `Vibrato` e `Staccato`.
+- I nomi dei file di entrambe le librerie sono un'ottava sotto (C3 è il Do centrale): la nota è quella del nome più 12;
+  l'intonazione si misura solo intorno a quella nota (alcune note gravi del sax hanno la fondamentale debole e una ricerca
+  libera troverebbe l'ottava sopra). Le note sono già intonate (al massimo 2 cent). Taglio, dissolvenze, volume per velocity
+  e livello (−17 dBFS a velocity 127, come la tromba) come per la tromba VSCO; `release` 0,1 s.
+- Scartato MTG.SoloSax: campioni di 4 s fatti per il loop (edimus non ha i loop), CC-BY e stonati.
 
 ## Kit registrabili
 
@@ -466,7 +492,7 @@ Gli script `build-*.mjs` restano il modo di ricavare un kit da una raccolta di c
 
 ### Kit forniti
 
-Con l'app c'è un kit per tipo, il predefinito: Virtuosity, Meatbass, Steinway e VSCO (~26 MB invece di ~41).
+Con l'app c'è un kit per tipo, il predefinito: Virtuosity, Meatbass, Steinway, VSCO, Olds e VCSL tenore (~38 MB).
 Growly, Sneakybass e Iowa (~15 MB) passano da `public/instruments/` a `kits/` nel repository e si scaricano dal catalogo.
 Un montaggio che li usa li trova come kit mancanti e all'apertura offre di scaricarli (vedi *Montaggi già fatti*).
 
@@ -528,8 +554,8 @@ Codice puro in `core/montage/midi-file.ts` (`readMidiFile`, `midiFileClips`, `wr
 - **Import**: Standard MIDI File formato 0 o 1 con divisione in tick per semiminima (quelli in frame
   SMPTE sono rifiutati). Si legge tutto (tempo, metro, note per traccia e canale, primo program
   change, nome della traccia), ma per ora si importano solo la **batteria** (canale 10, `DRUM_CHANNEL`),
-  il **basso**, il **pianoforte** e la **tromba** (`partInstrument`: program change GM 33–40, cioè 32–39 da 0, `GM_BASSES`, e
-  GM 1–8, `GM_PIANOS`, e GM 57 e 60, `GM_TRUMPETS`; senza program change, una traccia col nome che contiene "bass", "trumpet"/"tromba" o "piano" e non "drum");
+  il **basso**, il **pianoforte**, la **tromba**, il **trombone** e il **sax** (`partInstrument`: program change GM 33–40, cioè 32–39 da 0, `GM_BASSES`,
+  GM 1–8, `GM_PIANOS`, GM 57 e 60, `GM_TRUMPETS`, GM 58, `GM_TROMBONE`, e GM 65–68, `GM_SAXES`, tutti i sax sulla traccia del sax tenore; senza program change, una traccia col nome che contiene "bass", "trumpet"/"tromba", "trombon", "sax" o "piano" e non "drum");
   le altre parti sono contate e saltate, e il messaggio lo dice. Il pedale (controller 64, giù da 64 in su) si importa per il pianoforte: quello della
   traccia o, se non ne ha, quello dello stesso canale su un'altra (le due mani su due tracce); le battute della clip contano
   le note finché suonano. Le note fuori dall'estensione del kit sono spostate di ottava
@@ -542,15 +568,15 @@ Codice puro in `core/montage/midi-file.ts` (`readMidiFile`, `midiFileClips`, `wr
   4/4), battute fino all'ultima nota (non oltre il tratto). La batteria non tiene `len`, gli altri sì; i
   tempi del file sono arrotondati al millesimo di BPM.
 - Dove va: dal dialogo, da Apri o rilasciato sotto le tracce, la batteria (tutte le sue parti insieme)
-  su una **traccia di batteria nuova** e ogni parte di basso, pianoforte o tromba su una **traccia nuova del suo strumento**, dall'inizio
-  della timeline (nome della traccia del file, se è uno solo, altrimenti "Batteria" / "Basso" / "Pianoforte" / "Tromba").
+  su una **traccia di batteria nuova** e ogni parte di basso, pianoforte, tromba, trombone o sax su una **traccia nuova del suo strumento**, dall'inizio
+  della timeline (nome della traccia del file, se è uno solo, altrimenti "Batteria" / "Basso" / "Pianoforte" / "Tromba" / "Trombone" / "Sax").
   Rilasciato su una traccia MIDI, la prima parte del suo strumento va su quella (col suo kit), dal punto
   del rilascio, le altre su tracce nuove. Un passo di annulla per file.
 - **Export**: formato 1, 480 tick per semiminima. Prima traccia con la mappa del tempo: tempo e metro
   dove inizia ogni clip (a inizio uguale vince l'ultima); poi una traccia per ogni traccia MIDI del
   montaggio, con il suo nome; batteria sul canale 10 con note di una semicroma (mai sovrapposte alla
   stessa nota successiva), gli altri strumenti sugli altri canali con la loro `len` (il basso con il
-  program change 34, Electric Bass finger, il pianoforte con l'1, Acoustic Grand, la tromba con il 57: `GM_PROGRAMS`). Il tempo 0 del file
+  program change 34, Electric Bass finger, il pianoforte con l'1, Acoustic Grand, la tromba con il 57, il trombone con il 58, il sax con il 67, Tenor Sax: `GM_PROGRAMS`). Il tempo 0 del file
   è l'inizio della prima clip esportata, così il file parte da un 1. Lo swing è scritto nelle posizioni,
   humanize no; il pedale del pianoforte è il controller 64 (127 giù, 0 su). Clip sovrapposte con tempi diversi su tracce diverse: vale la mappa dell'ultima iniziata.
 - Interfaccia: `+` sotto le tracce > *Importa un file MIDI…* / *Esporta le tracce MIDI…*; menu di una
@@ -589,7 +615,7 @@ hh:     x>x> x>x> x>x> x>x> | x>x> x>x> x>x> x>o.
 - Per i dettagli fini (velocity precise, durate) ci sono gli eventi: `{bar, beat, note, vel, len?}`
   con battuta e battito da 1 (`beat` 2.5 = il "e" del 2), `note` nome breve o numero MIDI.
 
-### Basso, pianoforte e tromba
+### Basso, pianoforte e fiati
 
 ```
 # clip 3f24… · 100 BPM · 4/4 · bars 1-2 · resolution 16
@@ -600,7 +626,7 @@ E1:   x=== ..x= .... .... | x=== ..x= .... ....
 
 - Una riga per **nota** (nome con diesis: `E1`, `F#1`; in scrittura anche `Bb1` o `n<numero>`), dalla
   più acuta; fuori dall'estensione del kit è un errore. Una clip vuota mostra le righe `A1` ed `E1`
-  (pianoforte: `E4` e `C4`; tromba: `A4` e `D4`; `usualNotes`). Un accordo sono più righe con una nota sullo stesso passo.
+  (pianoforte: `E4` e `C4`; tromba: `A4` e `D4`; trombone: `F3` e `A#2`; sax: `D4` e `G3`; `usualNotes`). Un accordo sono più righe con una nota sullo stesso passo.
 - `=` tiene la nota prima un passo in più; una nota senza `=` dura un passo. Un `=` senza nota prima è
   un errore. Le note con una durata fuori griglia sono scritte arrotondate e anche elencate a parte
   con `len` esatta.
@@ -629,15 +655,15 @@ E1:   x=== ..x= .... .... | x=== ..x= .... ....
 
 | Strumento | Uso |
 |---|---|
-| `list_instruments` | kit installati, con `version` e `origin` (`shipped` / `user`): batterie con pezzi (nome breve, nota, note alias, gruppi di choke), bassi, pianoforti e trombe con estensione (`monophonic`); simboli delle due griglie e risoluzioni (il `kit.json` senza decodificare i campioni: `InstrumentService.info`). Con `catalog: true` legge anche il catalogo e aggiunge `catalog`: i kit da scaricare (`not installed`, `update available`, `needs a newer edimus`) con versione, licenza e `sizeMB` |
+| `list_instruments` | kit installati, con `version` e `origin` (`shipped` / `user`): batterie con pezzi (nome breve, nota, note alias, gruppi di choke), bassi, pianoforti e fiati (trombe, tromboni, sax) con estensione (`monophonic`); simboli delle due griglie e risoluzioni (il `kit.json` senza decodificare i campioni: `InstrumentService.info`). Con `catalog: true` legge anche il catalogo e aggiunge `catalog`: i kit da scaricare (`not installed`, `update available`, `needs a newer edimus`) con versione, licenza e `sizeMB` |
 | `install_kit` | `{ kit }`: scarica un kit dal catalogo (`KitCatalogService.installIds`) e lo installa tra i kit utente; solo su richiesta dell'utente, perché scarica dalla rete |
-| `add_midi_track` | nuova traccia MIDI vuota: `instrument` `drums` (default), `bass`, `piano` o `trumpet`, `kit` (default il predefinito del tipo, `DEFAULT_KITS`), nome "Batteria"/"Basso"/"Pianoforte"/"Tromba" nella lingua dell'app |
+| `add_midi_track` | nuova traccia MIDI vuota: `instrument` `drums` (default), `bass`, `piano`, `trumpet`, `trombone` o `sax`, `kit` (default il predefinito del tipo, `DEFAULT_KITS`), nome "Batteria"/"Basso"/"Pianoforte"/"Tromba"/"Trombone"/"Sax" nella lingua dell'app |
 | `set_track` | con `kit` cambia il kit di una traccia MIDI, tra quelli installati del suo tipo di strumento (le note restano) |
 | `set_midi_clip` | con `trackId` crea una clip vuota (di default dopo l'ultima della traccia, con il suo tempo e metro, altrimenti 120 BPM 4/4; 4 battute); con `clipId` cambia inizio, tempo, metro (`beatsPerBar`, `beatUnit` 4 o 8), battute, swing, humanize (le note restano nei loro battiti) |
 | `get_pattern` | schema di una clip in griglia (tutte le battute o `fromBar`..`toBar`; risoluzione a scelta) o in eventi |
 | `set_pattern` | scrive uno schema in griglia o in eventi (vedi *Scrittura*); `replace`, `overwrite` o `merge`, `repeat` |
 | `show_note_editor` | apre una clip nell'editor delle note (senza `clipId` lo chiude) e la mostra sulla timeline; non modifica nulla, permesso anche a montaggio bloccato |
-| `import_midi` | importa batteria, basso, pianoforte e tromba di un `.mid` (vedi *File MIDI*): su tracce nuove o, per la prima parte del suo strumento, su `trackId`, da `start` |
+| `import_midi` | importa batteria, basso, pianoforte, tromba, trombone e sax di un `.mid` (vedi *File MIDI*): su tracce nuove o, per la prima parte del suo strumento, su `trackId`, da `start` |
 | `export_midi` | scrive un `.mid` con `clipIds`, o le clip di `trackIds`, o tutte le tracce MIDI; permesso anche a montaggio bloccato |
 | `get_state` | come oggi, con tipo della traccia, strumento e clip MIDI (inizio e fine in secondi e battute) |
 | `play` | già esiste; l'AI fa ascoltare un passaggio all'utente, che giudica e corregge |
@@ -649,7 +675,7 @@ richieste musicali (sincopi, ghost note, fill, swing) in modifiche.
 ## Interfaccia
 
 - **Nuova traccia**: il `+` sotto le tracce apre il menu *Traccia audio* / *Traccia MIDI*, che
-  ha il sottomenu degli strumenti (*Batteria*, *Basso*, *Pianoforte*, *Tromba*). La traccia nasce con una clip vuota di 4
+  ha il sottomenu degli strumenti (*Batteria*, *Basso*, *Pianoforte*, *Tromba*, *Trombone*, *Sax*). La traccia nasce con una clip vuota di 4
   battute, aperta nell'editor: con tempo, metro e inizio della prima clip MIDI del montaggio, se c'è,
   altrimenti a 120 BPM 4/4 in 0.
 - **Scelta del kit**: menu *Strumento* nella scheda Info del pannello della traccia, con i kit installati del suo tipo, forniti e utente
@@ -695,6 +721,18 @@ richieste musicali (sincopi, ghost note, fill, swing) in modifiche.
     all'inizio; *Incolla qui* dal menu della cella. `pasteNotes` sostituisce le note uguali sullo
     stesso battito e lascia fuori quelle oltre la fine; i colpi incollati diventano la selezione.
     Un passo di annulla; gli appunti valgono anche per un'altra clip.
+  - **Proprietà** (`NotePropertiesComponent`, a destra della griglia, come gli effetti di una traccia): con una
+    nota selezionata tutti i suoi valori in campi numerici, battuta e battito (anche fuori griglia, es. 1,12), nota
+    (nome come G#4 o numero MIDI, nell'estensione del kit; per la batteria il pezzo da un elenco), velocity e durata in
+    battiti (solo kit intonati). Con più note i campi con lo stesso valore su tutte lo mostrano, gli altri restano vuoti
+    (*diversi*); un valore scritto va uguale su tutte: la battuta sposta ogni nota in quella battuta tenendo il suo battito,
+    il battito le mette tutte allo stesso battito della loro battuta. Sotto, lo strato di campioni che la velocity suona
+    (*Campione 2 di 3, velocity 59–90*, l'ultimo in evidenza), quando le note lo condividono: si vede quando una nota passa
+    al suono brillante. Senza selezione: tempo, metro e battute della clip (pulsante *Tempo e metro…*), swing e humanize
+    in percentuale, numero di note. Ogni campo cambia al tasto Invio o all'uscita, un passo di annulla; un valore non
+    valido rimette quello di prima. Operazione pura: `changeNotes` in `midi.ts` (una nota portata fuori dalla clip
+    resta dov'era, una durata oltre la fine viene tagliata, una nota spostata su un'altra uguale la sostituisce); la
+    selezione segue le note cambiate.
   - Clic sul nome di un pezzo = lo si ascolta (`PlaybackService.audition`: il campione da
     solo, senza effetti, al volume d'ascolto); un colpo messo si sente anche a riproduzione ferma.
     Clic sui numeri delle battute = cursore lì. Ctrl+rotella = zoom orizzontale. Il cursore di
@@ -702,9 +740,9 @@ richieste musicali (sincopi, ghost note, fill, swing) in modifiche.
     a quella di default).
   - Montaggio bloccato: solo lettura (ascolto e cursore funzionano). Clip bloccata: le note si
     modificano, come per l'MCP.
-  - **Basso, pianoforte e tromba** (kit intonati, lo stesso componente): una riga per ogni nota dell'estensione, dalla più
+  - **Basso, pianoforte e fiati** (kit intonati, lo stesso componente): una riga per ogni nota dell'estensione, dalla più
     acuta, con nomi delle note, righe dei tasti neri più scure e una linea sotto ogni Do; all'apertura
-    scorre sulle note della clip (vuota: sulle corde basse, intorno al Do centrale o sul registro medio della tromba). Per il pianoforte, 88 righe, le righe sono più basse
+    scorre sulle note della clip (vuota: sulle corde basse, intorno al Do centrale o sul registro medio di tromba, trombone e sax). Per il pianoforte, 88 righe, le righe sono più basse
     (`COMPACT_ROW_HEIGHT`) e le note sulla stessa colonna sono un accordo. Le note sono barre lunghe quanto durano.
     Clic su una cella vuota = nota lunga un passo, trascinando a destra si allunga (fino alla nota
     successiva della riga); su una nota: clic = la toglie, trascinamento orizzontale = lunghezza,
@@ -726,8 +764,8 @@ richieste musicali (sincopi, ghost note, fill, swing) in modifiche.
    forti; griglia delle battute della clip). ✔
 3. Strumenti MCP e guida: da qui si compone a parole. ✔
 4. Traccia di batteria dal "+", clip con doppio clic ed editor delle note. ✔
-5. Import/export `.mid` (✔ batteria, basso, pianoforte e tromba), basso (✔: kit Growly e contrabbassi Meatbass e Sneakybass, note con `len`, editor e griglia
-   MCP), pianoforte (✔: Steinway B, polifonico, con il pedale), tromba (✔: VSCO senza vibrato e Iowa, solista), altri strumenti (da fare).
+5. Import/export `.mid` (✔ batteria, basso, pianoforte e fiati), basso (✔: kit Growly e contrabbassi Meatbass e Sneakybass, note con `len`, editor e griglia
+   MCP), pianoforte (✔: Steinway B, polifonico, con il pedale), tromba (✔: VSCO senza vibrato e Iowa, solista), trombone e sax tenore (✔: Olds e VCSL, sezione fiati con la tromba), altri strumenti (da fare).
 
 ## Tempo e allineamento
 

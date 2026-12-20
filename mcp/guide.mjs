@@ -66,7 +66,7 @@ stereo mix, which is rendered by \`export\`.
   >0 slow start, <0 fast start).
 
 - **MIDI track** (\`kind: "midi"\`) — holds notes instead of audio, played by a virtual
-  \`instrument\` (\`{type: "drums" | "bass" | "piano" | "trumpet", kit}\`, kits from \`list_instruments\`;
+  \`instrument\` (\`{type: "drums" | "bass" | "piano" | "trumpet" | "trombone" | "sax", kit}\`, kits from \`list_instruments\`;
   \`set_track\` {trackId, kit} changes the kit, the notes stay).
   A kit not installed (a montage from another PC) stays written in the montage: \`get_state\` marks the track
   \`kitMissing\` and it plays \`playedKit\`, the default kit of its instrument.
@@ -103,7 +103,8 @@ stereo mix, which is rendered by \`export\`.
   of a chord are the ones of the pattern (a section starting later than the clip: add the bars before it).
   Bass: root (or the note after the slash) when the chord changes, chord tones on the strong beats,
   approach note into the next chord; drums: fills at the end of a section, a crash on the first beat of the next;
-  piano: the voicings of the chords; trumpet: a melody on their 3rds, 7ths and tensions (see below).
+  piano: the voicings of the chords; trumpet: a melody on their 3rds, 7ths and tensions (see below); trombone and sax: a horn
+  section with the trumpet (see below).
 
 ## Sequences: a piece written once and played as it goes
 - When parts come back, do not duplicate the clips: write every part once, one after the other, with a section of
@@ -152,7 +153,7 @@ stereo mix, which is rendered by \`export\`.
 - Events (\`set_pattern\` {events: [{bar, beat, note, vel}]}, beat from 1, 2.5 = the "and" of 2)
   are for exact velocities or places off the grid.
 - MIDI files: \`import_midi\` {path, start?, trackId?} brings in the drums (channel 10) and the
-  bass, piano and trumpet parts (GM programs 33-40, 1-8 and 57 or 60, with the pedal of the piano) of a .mid as clips on new tracks (one clip
+  bass, piano, trumpet, trombone and sax parts (GM programs 33-40, 1-8, 57 or 60, 58 and 65-68, with the pedal of the piano) of a .mid as clips on new tracks (one clip
   per stretch of steady tempo and meter; other instruments not yet); \`export_midi\`
   {path, clipIds? | trackIds?} writes the MIDI tracks to a .mid for other programs (file time 0 =
   start of the earliest clip).
@@ -233,6 +234,21 @@ stereo mix, which is rendered by \`export\`.
   3rds, 7ths and 9ths, approached by step or from a half step below; start phrases off the beat; repeat a short idea and vary it.
   Cool / modal (Miles Davis): middle register, space, held notes; bebop: eighths with swing written on resolution 12.
   humanize 0.2-0.4.
+
+## Trombone, sax and the horn section
+1. \`add_midi_track\` {instrument: "trombone"} (kit \`olds\`, a tenor trombone, a 1950s Olds Super recorded in a room, E2-Bb4,
+   sampled F2-G4) and {instrument: "sax"} (kit \`vcsl-tenor\`, a tenor sax without vibrato recorded in a room, Ab2-E6, its usual
+   range up to Eb5, above that altissimo). Written like the trumpet: rows are notes, sounding pitch, **one note at a time**.
+- Sound of the trombone: round and soft up to velocity 70, full up to 105, brassy and loud above (the loud samples last
+  3-4 s: long loud notes fade early). Notes last up to 10 s at the softer dynamics. Best register F2-F4.
+- Sound of the sax: warm and a little breathy up to velocity 100, edgier above; notes last 5-10 s. Best register Bb2-Bb4;
+  sampled a whole tone apart, the notes between are the nearest one moved.
+- Section with the trumpet (one track each, the same clips: start, bpm, meter): play the same rhythm, the trumpet on top,
+  the sax a 3rd to a 6th below, the trombone under it (or the root/3rd/7th of the chord), so the three make one chord;
+  in unison or octaves for strong lines. Short punches (stabs) on the off-beats, with a len of 0.5 beat or less and a
+  velocity of 90-115, answer the melody; long pads at 60-80 under a solo. Swells: a note held over a bar with the velocity
+  low and a Volume envelope (\`set_envelope\`) that rises. Keep the section below the solo instrument with the track volume.
+  humanize 0.1-0.3, and the same laid-back offset on the three tracks so they stay together.
 
 ## Audible length
 \`get_state\` reports \`audible\`: the span of the mix that is heard (from the first to the last

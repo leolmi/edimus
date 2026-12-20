@@ -16,6 +16,14 @@
   {
    "instrument": "trumpet",
    "id": "vsco"
+  },
+  {
+   "instrument": "trombone",
+   "id": "olds"
+  },
+  {
+   "instrument": "sax",
+   "id": "vcsl-tenor"
   }
  ]
 }

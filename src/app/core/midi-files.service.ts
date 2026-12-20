@@ -33,7 +33,7 @@ export class MidiFilesService {
 
   /**
    * Imports the parts of a MIDI file the app can play as MIDI clips from `start` (timeline seconds): the drums
-   * (channel 10, all on one drum track) and each bass, piano and trumpet part (by its GM program, see `partInstrument`) on a
+   * (channel 10, all on one drum track) and each bass, piano, trumpet, trombone and sax part (by its GM program, see `partInstrument`) on a
    * track of its own. A part goes on `trackId` when that track plays its instrument (the first such part), else on
    * a new track. Notes out of the range of the kit move by octaves into it. One undo step.
    */

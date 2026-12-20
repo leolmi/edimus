@@ -58,7 +58,8 @@ function parseMontage(text: string, path: string): ReadMontage {
   // 2 → 3 only adds the effects, 3 → 4 the markers, 4 → 5 the track inputs, 5 → 6 the MIDI tracks, 6 → 7 the structure,
   // 7 → 8 the piano and its pedal, 8 → 9 the trumpet (the versions before would play them with the drums),
   // 9 → 10 the sequences, 10 → 11 the takes (the versions before would play them all), 11 → 12 the master channel,
-  // 12 → 13 the muted clips (the versions before would play them): nothing to convert
+  // 12 → 13 the muted clips (the versions before would play them), 13 → 14 the trombone and the sax (the versions before
+  // would play them with the drums): nothing to convert
   if (montage.version >= 2 && montage.version < MONTAGE_VERSION) montage = { ...montage, version: MONTAGE_VERSION };
   if (montage.version !== MONTAGE_VERSION) throw new Error(`Unsupported montage format: ${path}`);
   return { montage: withValidTitle(withValidMarkers(withValidChart(withValidEffects(withValidMidi(montage))))), fileVersion };

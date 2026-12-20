@@ -71,6 +71,8 @@ non si applica finché non sono corretti. Una sigla non riconosciuta (`isKnownCh
 - **Gesti**: come le clip MIDI; divisione, trim, crop e intervalli eliminati tagliano sulle battute. Il
   trascinamento va sempre da battuta a battuta della clip sottostante, o della più vicina oltre la
   sua fine (`ChartService.snapStart`), anche senza griglia visibile; Alt per lo spostamento libero.
+  Se la griglia non ha una stanghetta sullo 0 (la timeline comincia a metà di una sua battuta), anche
+  lo 0 è un punto d'aggancio: altrimenti una sezione non potrebbe mai arrivare all'inizio.
 - **Pannello** (`ChartEditorComponent`, doppio clic o *Scrivi gli accordi…*): al posto dell'editor delle
   note (uno chiude l'altro), segue la sezione selezionata. Il testo valido va sulla timeline a ogni pausa;
   una sessione di scrittura è un solo passo di annulla. Da lì anche nome, tempo e metro (dialogo delle

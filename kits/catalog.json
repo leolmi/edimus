@@ -4170,6 +4170,536 @@
      "sha256": "e1a558bff414b54a7aaea2b61cfcbb4d90af08b8d5cc8a40471308db559b1ffd"
     }
    ]
+  },
+  {
+   "id": "olds",
+   "version": "1.0.0",
+   "instrument": "trombone",
+   "format": 1,
+   "label": {
+    "it": "Trombone tenore · VSCO",
+    "en": "Tenor trombone · VSCO"
+   },
+   "summary": {
+    "it": "Trombone tenore (Olds Super anni ’50) ripreso in sala: rotondo nel piano, squillante nel forte",
+    "en": "Tenor trombone (1950s Olds Super) recorded in a room: round when soft, brassy when loud"
+   },
+   "license": "CC0-1.0",
+   "source": "VS Chamber Orchestra: Community Edition (Versilian Studios), Old Trombone (Olds Super) sustain",
+   "url": "https://github.com/sgossner/VSCO-2-CE",
+   "path": "public/instruments/trombone/olds",
+   "files": [
+    {
+     "name": "A2-1.ogg",
+     "size": 136434,
+     "sha256": "2200798886383294da77e89dc1e7f0e32f2ca0968d1f7279adf0bc289b587c11"
+    },
+    {
+     "name": "A2-2.ogg",
+     "size": 166704,
+     "sha256": "71a5ce8a99901e49078b75ec94281d9063d5d997b55c8b688c2ea06f65d1fddf"
+    },
+    {
+     "name": "A2-3.ogg",
+     "size": 67814,
+     "sha256": "93f35f395498c2b8350ead37737ca709cf5a272dc631cc8fbe2d594c315cb5eb"
+    },
+    {
+     "name": "A3-1.ogg",
+     "size": 96113,
+     "sha256": "a250608fc993d6a1e39f33144139ee9a4c537f82b57352c9690564a647c84120"
+    },
+    {
+     "name": "A3-2.ogg",
+     "size": 120532,
+     "sha256": "4c1f700eaaa0f89a15f5edd32b07a7e44df16552b5c638e81113f5a14a1a8bef"
+    },
+    {
+     "name": "A3-3.ogg",
+     "size": 60146,
+     "sha256": "2455ff4053f3c322a63496d6ca7e529cafd982a9d94fcadfce4abd177a0f6655"
+    },
+    {
+     "name": "As2-1.ogg",
+     "size": 117481,
+     "sha256": "5bc5cfc2cc280ba5afece2d9a057ebacb530b9bfec3c16a440f4f945c6c8bb5d"
+    },
+    {
+     "name": "As2-2.ogg",
+     "size": 158838,
+     "sha256": "e59eb88bc10fdc31a4202a75133bf2f11857dc5ec555b86dba863732a8be0c3c"
+    },
+    {
+     "name": "As2-3.ogg",
+     "size": 97360,
+     "sha256": "f49bdc55fc7bac1c995617de18b9438ff30173c3fae1d8bccb10598f8ff7b135"
+    },
+    {
+     "name": "As3-1.ogg",
+     "size": 113335,
+     "sha256": "59779985ad2e44941ef70ac82e1dc29ba013febbb48fef8646e1dab692ffade5"
+    },
+    {
+     "name": "As3-2.ogg",
+     "size": 138516,
+     "sha256": "2bffcb067b1e811b8020709295ece2942da4579d6b7e59c10eac578f6ca56946"
+    },
+    {
+     "name": "As3-3.ogg",
+     "size": 66762,
+     "sha256": "cff35ec4e3b640509893e64dc3181b66387584aa788463e3fd90be51f473d1f5"
+    },
+    {
+     "name": "C3-1.ogg",
+     "size": 118820,
+     "sha256": "8b17a175ac2d9e9a17ad70219e9c0a8be45d9961a67f06befbd6469126df3548"
+    },
+    {
+     "name": "C3-2.ogg",
+     "size": 198669,
+     "sha256": "62b502bbc676d6e752e92a1fe30f69fd478e95d9a64fa58495de0648e2610874"
+    },
+    {
+     "name": "C3-3.ogg",
+     "size": 83313,
+     "sha256": "5e77a93bd502957be3e0f3a764adf2baffcf6e6e130dec4869d43339a81a498a"
+    },
+    {
+     "name": "C4-1.ogg",
+     "size": 121399,
+     "sha256": "1cac3d0c3f792d2c5a77ff216d49d81397f3c82056263feef11d9c9c6d99351f"
+    },
+    {
+     "name": "C4-2.ogg",
+     "size": 139283,
+     "sha256": "816d009a1617020ac2e7dcbb6dea775c2a0e41c848c0ddfb8e44c0c3376ff896"
+    },
+    {
+     "name": "C4-3.ogg",
+     "size": 75171,
+     "sha256": "4bb322b0bdd111a03e96be3817ca123b8666444b0db483806603fe4d0dcf1cce"
+    },
+    {
+     "name": "D3-1.ogg",
+     "size": 105542,
+     "sha256": "84d44ef7f26a136b5675a4f625eb05aaa154f03f3627cc724123c4103358f101"
+    },
+    {
+     "name": "D3-2.ogg",
+     "size": 175080,
+     "sha256": "815fb83d0bdb479ae9aaab93a8c775cf31a82c1d25c2ffdc49c1606c863153d3"
+    },
+    {
+     "name": "D3-3.ogg",
+     "size": 79156,
+     "sha256": "e4710bb00f1334cb2723ef69fd3330577aeb162b4590a83bfca8dec8b7378667"
+    },
+    {
+     "name": "D4-1.ogg",
+     "size": 111093,
+     "sha256": "91dbdb4d7b78c62fca441c34cda152201fac714e7cfa4e4db752a8f996924469"
+    },
+    {
+     "name": "D4-2.ogg",
+     "size": 141365,
+     "sha256": "284e167fbe235a573b2f0583eddc74e2a7eae99866b4cd95daf8978a4a7e7961"
+    },
+    {
+     "name": "D4-3.ogg",
+     "size": 61010,
+     "sha256": "ac96b9f553181e7ea91cfaa771feddbd2b7194809b2c72ca5da5386d2aaa4659"
+    },
+    {
+     "name": "Ds3-1.ogg",
+     "size": 105749,
+     "sha256": "1e31cf2b675a4a44c84ba506d03748c3d356409f02be656418c6c8e35a17d4a9"
+    },
+    {
+     "name": "Ds3-2.ogg",
+     "size": 165855,
+     "sha256": "72f1211e09c5f801c5cef213fa3cb6536842083a85ab4448dfb6e0b44644dce8"
+    },
+    {
+     "name": "Ds3-3.ogg",
+     "size": 88572,
+     "sha256": "70adf0a2145b71daa32f7de4cc4174e26a3a0388d46b778a467373f9b2a5ea4c"
+    },
+    {
+     "name": "Ds4-1.ogg",
+     "size": 104006,
+     "sha256": "9a479389cdc767ba27470435dfdbf7bf2002df25d0485ffbc5c06a2f87829954"
+    },
+    {
+     "name": "Ds4-2.ogg",
+     "size": 149314,
+     "sha256": "7e6d50c6f9570e25990938e382ca0319afc2400e812ce4cb39425da01c2e3136"
+    },
+    {
+     "name": "Ds4-3.ogg",
+     "size": 48294,
+     "sha256": "55067e5db65a22bb1b97d10d0d021e51975db2aa73aae3f1889addf28522c32b"
+    },
+    {
+     "name": "F2-1.ogg",
+     "size": 135210,
+     "sha256": "52d74b0408ca86b555c4f7aadd2ecb224510e1603d65d3c4b2e645c09149969f"
+    },
+    {
+     "name": "F2-2.ogg",
+     "size": 163352,
+     "sha256": "7cd07240abe3dd9b140322137baffa8a76f0a14930b36850c30580ebc3030f95"
+    },
+    {
+     "name": "F2-3.ogg",
+     "size": 74640,
+     "sha256": "bd5f1af9b3a658398f50871b30456b47828fecaae753a6b59e4b2c157ece3aa0"
+    },
+    {
+     "name": "F3-1.ogg",
+     "size": 118548,
+     "sha256": "83021c9811c22849078d350709f4eb85f0df812cb32b105078a99c51bc33355d"
+    },
+    {
+     "name": "F3-2.ogg",
+     "size": 190807,
+     "sha256": "0583955cac82b444245e5d08d4007ef9a658bae83c4eb4e63e70b3e1d4dff37c"
+    },
+    {
+     "name": "F3-3.ogg",
+     "size": 90107,
+     "sha256": "58766858e2f2a235d134af668ff89d2b7986aee72014199b0821db5ead6b5e4c"
+    },
+    {
+     "name": "F4-1.ogg",
+     "size": 128902,
+     "sha256": "8c29e4548b955acf04fa16c6929bd73852d495b38184113bdf66e488ba22a104"
+    },
+    {
+     "name": "F4-2.ogg",
+     "size": 155329,
+     "sha256": "7b8556860e202a2825760f0f1f2031407f863a10bf6908b3c01a01edbfbb1f50"
+    },
+    {
+     "name": "F4-3.ogg",
+     "size": 66245,
+     "sha256": "f52892fb5d5c65fbb0d6faeeeaca884d2b25712e744fd1aa913d91c940d3ccb3"
+    },
+    {
+     "name": "G2-1.ogg",
+     "size": 131860,
+     "sha256": "f5d20b8046c60ac7363cbcaba5517a9eaacd3d0494bc32f3b36cfd3d0a853ab3"
+    },
+    {
+     "name": "G2-2.ogg",
+     "size": 158483,
+     "sha256": "51039c68a333fcb87ef9f14d3e8a51880cd3697af672d177ceb2e0405be240f7"
+    },
+    {
+     "name": "G2-3.ogg",
+     "size": 61434,
+     "sha256": "586c2aad203b8d8360d22787b061a40d14b862a0ecd436d620b0a7f13ebf2f67"
+    },
+    {
+     "name": "G3-1.ogg",
+     "size": 124849,
+     "sha256": "617cfc939c465ae1f0ccc93f6c386ad5ff03f2fed974566511da75d215984a04"
+    },
+    {
+     "name": "G3-2.ogg",
+     "size": 165080,
+     "sha256": "231538b56d9c47dfc6d9786c9fb0e249bad75ce9dc79127ceafba218f984fddd"
+    },
+    {
+     "name": "G3-3.ogg",
+     "size": 85430,
+     "sha256": "72fad67e488768839f828a7674993cbb21cdb6f7f1c0f5c9142bf279175689af"
+    },
+    {
+     "name": "G4-1.ogg",
+     "size": 102941,
+     "sha256": "d75a34bcb7f4e6cd4fe985aa3cb245a2f95a58c34c29b078a12d55bbace67cc7"
+    },
+    {
+     "name": "G4-2.ogg",
+     "size": 102974,
+     "sha256": "001b9649fca1c296c4eec0753e3cf8274e9c35445103ee8a2f06884c33f2c9ed"
+    },
+    {
+     "name": "G4-3.ogg",
+     "size": 60634,
+     "sha256": "1702946287c6f293cf92d8ad74653a8abf9be5d2dd632a3df4217de8f7b041af"
+    },
+    {
+     "name": "LICENSE",
+     "size": 6555,
+     "sha256": "36ffd9dc085d529a7e60e1276d73ae5a030b020313e6c5408593a6ae2af39673"
+    },
+    {
+     "name": "kit.json",
+     "size": 6813,
+     "sha256": "b046c235e9cc0895fbbcacdd8feca4a5c39a9180ba9b622b0fd537f2afcf6aad"
+    }
+   ]
+  },
+  {
+   "id": "vcsl-tenor",
+   "version": "1.0.0",
+   "instrument": "sax",
+   "format": 1,
+   "label": {
+    "it": "Sax tenore senza vibrato · VCSL",
+    "en": "Tenor sax without vibrato · VCSL"
+   },
+   "summary": {
+    "it": "Sax tenore senza vibrato, ripreso in sala: caldo e un po’ soffiato, più aspro nel forte",
+    "en": "Tenor sax without vibrato, recorded in a room: warm and a little breathy, edgier when played loud"
+   },
+   "license": "CC0-1.0",
+   "source": "Versilian Community Sample Library (VCSL), Tenor Saxophone, non-vibrato",
+   "url": "https://github.com/sgossner/VCSL",
+   "path": "public/instruments/sax/vcsl-tenor",
+   "files": [
+    {
+     "name": "As2-1.ogg",
+     "size": 169271,
+     "sha256": "6689d7fb74d27a125872a472f97965ac1339a52e2fbf30f7155883da49b1e196"
+    },
+    {
+     "name": "As2-2.ogg",
+     "size": 144812,
+     "sha256": "dfa7ac727cc583b29a349200e7054e27edd766ce95758aea684d5c6e8a9e386c"
+    },
+    {
+     "name": "As3-1.ogg",
+     "size": 117735,
+     "sha256": "7e97965d7b67401f934f3567f35b46c2a827a3cc25aab7aec33c858cd64784cc"
+    },
+    {
+     "name": "As3-2.ogg",
+     "size": 118747,
+     "sha256": "a6c7b44292f111f3143f9cc478b580256f8fd3a9ac200d4668d700861366e148"
+    },
+    {
+     "name": "As4-1.ogg",
+     "size": 156032,
+     "sha256": "8b13c0a289924deb41aa2477cad092db9135e64a356a953d16a5e1b0edd8b3b7"
+    },
+    {
+     "name": "As4-2.ogg",
+     "size": 136840,
+     "sha256": "33b8e1de55dae0cd1f68f6b3838ca077653e4caed54f4c9e03471b98eafc601f"
+    },
+    {
+     "name": "As5-1.ogg",
+     "size": 115293,
+     "sha256": "28a4550198e7945836b48ce093149d99ec0985d197065a651fdb01a0041ce4f0"
+    },
+    {
+     "name": "As5-2.ogg",
+     "size": 131545,
+     "sha256": "645de9ba7e27324bfa77b218df1b05640359c4cf721bd44156781897e570937f"
+    },
+    {
+     "name": "C3-1.ogg",
+     "size": 154127,
+     "sha256": "708b657eb926ec063b067b0a8a6489108467c5b5a5428c17c6c947904424a07b"
+    },
+    {
+     "name": "C3-2.ogg",
+     "size": 155257,
+     "sha256": "e4d7af769285115b85f0ba25b5b560d8a1c0f3b3aa10a7f1efc1fc0d03fec142"
+    },
+    {
+     "name": "C4-1.ogg",
+     "size": 105432,
+     "sha256": "82f83f5ab6deb1a86f81f11951d1880d79a5f81ae0bedfcd0297c2eab74d31d5"
+    },
+    {
+     "name": "C4-2.ogg",
+     "size": 109156,
+     "sha256": "37ab7f0884c327a3341ad57c164f03cd60c20cc9b06be926fc1e3c238e2d2e5b"
+    },
+    {
+     "name": "C5-1.ogg",
+     "size": 156509,
+     "sha256": "a22686ff7366f7e526aedffe813960993186059980592ebfb08df8a6f4ca95d2"
+    },
+    {
+     "name": "C5-2.ogg",
+     "size": 199333,
+     "sha256": "26f4feb652cc15ed73811fea819197fc8ef69b9d450f3f112a584082385dc7e6"
+    },
+    {
+     "name": "C6-1.ogg",
+     "size": 146713,
+     "sha256": "ebd614e63a937de6502fe337099f81dda4f9a6508456c9a68fa182f907c72e95"
+    },
+    {
+     "name": "C6-2.ogg",
+     "size": 128248,
+     "sha256": "a404339c9bfcaaa4ef25f40ab5f7009105c48b001a85383ea7f56c8cb01565ec"
+    },
+    {
+     "name": "D3-1.ogg",
+     "size": 140666,
+     "sha256": "e81771d0823fe448c867775f616c88ad1c8f29bc71446edff49bcffb3bf70cb5"
+    },
+    {
+     "name": "D3-2.ogg",
+     "size": 183042,
+     "sha256": "6f3e2953c6cc338c93dab99eca6f34ee9c55901345348f8f4d2c1f30de359abd"
+    },
+    {
+     "name": "D4-1.ogg",
+     "size": 112266,
+     "sha256": "7e44a4437e35a74bd9272257ef6215edbac2ab8b10a121c041888361627bed22"
+    },
+    {
+     "name": "D4-2.ogg",
+     "size": 116581,
+     "sha256": "4e0fb65647b0612b0b226c3239d793a13d96baa87271442d7999b22068f13777"
+    },
+    {
+     "name": "D5-1.ogg",
+     "size": 137098,
+     "sha256": "96f5571333b170abdccee6491e37a75f7d9cb4435188611e3191bcbbb1ff5734"
+    },
+    {
+     "name": "D5-2.ogg",
+     "size": 168925,
+     "sha256": "1b9a55fb0018f0821aa540809f94ffe1af462290051f6f17f1fe8b2cbbb7e3cc"
+    },
+    {
+     "name": "D6-1.ogg",
+     "size": 140916,
+     "sha256": "aba2fbf41685a257a575e5ddca3b1b5aeb62741d54429276d62b790d5930bafd"
+    },
+    {
+     "name": "D6-2.ogg",
+     "size": 115588,
+     "sha256": "3a9c22c60dca2d08bb63641fc2516c1122e13977591bb4b8fd7ee00bf2145a7c"
+    },
+    {
+     "name": "E3-1.ogg",
+     "size": 166262,
+     "sha256": "6de64d2a05890499170c4b376201538a28e459b02b6dfc06093da185ee4b267d"
+    },
+    {
+     "name": "E3-2.ogg",
+     "size": 197661,
+     "sha256": "6867feb7a3514c095141dab8fa870d3f5e331b0ea84624630e71bfade36ce017"
+    },
+    {
+     "name": "E4-1.ogg",
+     "size": 104377,
+     "sha256": "664941159ee047c7545c2e444abc3780991f1dd6e2ae6ea66975f1b1070e309c"
+    },
+    {
+     "name": "E4-2.ogg",
+     "size": 108048,
+     "sha256": "4408742049c3dfacf0798ac8eec466da04b7b3b19b600bbca2a8f1a3a7bcdbaa"
+    },
+    {
+     "name": "E5-1.ogg",
+     "size": 147429,
+     "sha256": "eb3a31607c335534096b765db2e93d9a573541a7ed0f08ed1ad337e96b6e3cd2"
+    },
+    {
+     "name": "E5-2.ogg",
+     "size": 160202,
+     "sha256": "bce72f5a30cec196ef3bfe7e1c7bb8bc2ad175a79f22ced5f320c1a117897420"
+    },
+    {
+     "name": "E6-1.ogg",
+     "size": 99674,
+     "sha256": "0fc31cb9e0166e12a8daca8a22be2be0844d439a0325b32b96079ce4d3a262de"
+    },
+    {
+     "name": "E6-2.ogg",
+     "size": 101775,
+     "sha256": "133206dc8eedab9a15fab7c546af5ccd73e3a9115e48f794e51ee1b35adbefca"
+    },
+    {
+     "name": "Fs3-1.ogg",
+     "size": 166448,
+     "sha256": "2d5c1f91f573d056674bfc121c3a5328e50dff76f717176e0c3e21cfdde15649"
+    },
+    {
+     "name": "Fs3-2.ogg",
+     "size": 213320,
+     "sha256": "fba97f7150af0096aaa51ff17eca11df79890a7c3d3884e788a23d9f27e25309"
+    },
+    {
+     "name": "Fs4-1.ogg",
+     "size": 121606,
+     "sha256": "6867ef98a10960a78f384bb77f59326eb8c8524c71e38c31088203fc0d620481"
+    },
+    {
+     "name": "Fs4-2.ogg",
+     "size": 118769,
+     "sha256": "e5b501d267c85fd43ed74c7c2b16daf53e5b3bb38b823345d256a22a34a3908e"
+    },
+    {
+     "name": "Fs5-1.ogg",
+     "size": 107285,
+     "sha256": "5fda39fb50639c73c5b8d5502252ab12724c1ac15fb7e74c3ea46769c8576285"
+    },
+    {
+     "name": "Fs5-2.ogg",
+     "size": 132342,
+     "sha256": "ddbed29dd1a7fe4acec8cee01b43fa752492493efa5177b88974f4a3be06e130"
+    },
+    {
+     "name": "Gs2-1.ogg",
+     "size": 160434,
+     "sha256": "9829661f79048d039cd76e2b1e0c1efd989c20c992f0a24826af70184ff1f43c"
+    },
+    {
+     "name": "Gs2-2.ogg",
+     "size": 158670,
+     "sha256": "d681dc46be0b8b53d779fad1df36bd88934f24c9bd4b458fb9f6f78a8ca20347"
+    },
+    {
+     "name": "Gs3-1.ogg",
+     "size": 126416,
+     "sha256": "68d5c6b0b9554b05ba03cb6c290de2c86ea0e91d92ec8fc316880f1c6aeb7f48"
+    },
+    {
+     "name": "Gs3-2.ogg",
+     "size": 203473,
+     "sha256": "202f7ef791f95ecf11fcacba9497a299ec2a9cb1d8595325b6cb901b849c07d9"
+    },
+    {
+     "name": "Gs4-1.ogg",
+     "size": 110678,
+     "sha256": "6595d7a6f203a19d3f0ff82bb9411fdec73af8502ca96dcb663967e585078511"
+    },
+    {
+     "name": "Gs4-2.ogg",
+     "size": 144188,
+     "sha256": "7ea83296dfb7d3bc41602bc068fa25264cd675faf268d11c11151d6cb662dd47"
+    },
+    {
+     "name": "Gs5-1.ogg",
+     "size": 110143,
+     "sha256": "ed0c31524e294d471da31d4e2f971323f34014a85f595e32cf86ba69a61498a8"
+    },
+    {
+     "name": "Gs5-2.ogg",
+     "size": 107579,
+     "sha256": "b4e943572cd329b2f958ebd00fa3a238bd3b2515092fcb12457075d67230198c"
+    },
+    {
+     "name": "LICENSE",
+     "size": 7048,
+     "sha256": "a2010f343487d3f7618affe54f789f5487602331c0a8d03f49e9a7c547cf0499"
+    },
+    {
+     "name": "kit.json",
+     "size": 7006,
+     "sha256": "e1851b888da7a90860903e60ad54905fff204c19b1e9a0d0ea521c8d591a584c"
+    }
+   ]
   }
  ]
 }
