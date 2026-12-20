@@ -51,7 +51,8 @@ import {
 } from '../montage/montage.model';
 import { InstrumentService } from '../instruments/instrument.service';
 import { MidiFilesService } from '../midi-files.service';
-import { DEFAULT_DRUM_KIT, DrumKit, INSTRUMENT_KITS, kitNotes, noteName } from '../instruments/kit';
+import { DEFAULT_KITS, DrumKit, defaultInstrument, kitNotes, noteName } from '../instruments/kit';
+import { KitRegistryService } from '../instruments/kit-registry.service';
 import {
   GRID_LEGEND,
   GRID_RESOLUTIONS,
@@ -160,6 +161,7 @@ export class AiCommandsService {
   private readonly playback = inject(PlaybackService);
   private readonly mixer = inject(MixService);
   private readonly instruments = inject(InstrumentService);
+  private readonly kitRegistry = inject(KitRegistryService);
   private readonly midiFiles = inject(MidiFilesService);
   private readonly charts = inject(ChartService);
   private readonly routes = inject(RouteService);
@@ -414,7 +416,8 @@ export class AiCommandsService {
       if (kit !== undefined) {
         if (!track.instrument) throw new Error('Only MIDI tracks have an instrument kit');
         const { type } = track.instrument;
-        if (!INSTRUMENT_KITS[type].includes(kit)) throw new Error(`Unknown ${type} kit ${kit}; kits: ${INSTRUMENT_KITS[type].join(', ')} (see list_instruments)`);
+        await this.kitRegistry.whenLoaded();
+        if (!this.kitRegistry.has(type, kit)) throw new Error(this.unknownKit(type, kit));
       }
       this.montages.updateTrack(track.id, (t) => ({
         ...t,
@@ -469,16 +472,17 @@ export class AiCommandsService {
 
     // --- MIDI tracks and virtual instruments
     list_instruments: async () => {
-      const infos = async (type: InstrumentType) => (await Promise.all(INSTRUMENT_KITS[type].map((id) => this.instruments.info(id)))).map((kit) => this.kitInfo(kit));
+      await this.kitRegistry.whenLoaded();
+      const infos = async (type: InstrumentType) => this.kitRegistry.kits(type).map((e) => this.kitInfo(e.kit));
       const [drums, bass, piano, trumpet] = await Promise.all(INSTRUMENT_TYPES.map(infos));
       return { drums, bass, piano, trumpet, grid: { drums: GRID_LEGEND, bass: PITCHED_LEGEND, piano: PIANO_LEGEND, trumpet: PITCHED_LEGEND, resolutions: GRID_RESOLUTIONS } };
     },
     add_midi_track: async (p) => {
       const type = (p['instrument'] ?? 'drums') as InstrumentType;
       if (!INSTRUMENT_TYPES.includes(type)) throw new Error(`instrument must be one of ${INSTRUMENT_TYPES.join(', ')}`);
-      const kits = INSTRUMENT_KITS[type];
-      const kit = p['kit'] !== undefined ? String(p['kit']) : kits[0];
-      if (!kits.includes(kit)) throw new Error(`Unknown ${type} kit ${kit}; kits: ${kits.join(', ')} (see list_instruments)`);
+      const kit = p['kit'] !== undefined ? String(p['kit']) : DEFAULT_KITS[type];
+      await this.kitRegistry.whenLoaded();
+      if (!this.kitRegistry.has(type, kit)) throw new Error(this.unknownKit(type, kit));
       const name = p['name'] !== undefined ? String(p['name']) : this.i18n.t(`midi.${type}`);
       const id = this.montages.addMidiTrack(name, { type, kit });
       return this.trackState(this.track(id));
@@ -1085,7 +1089,14 @@ export class AiCommandsService {
       volumeDb: toDb(trackVolume(track)),
       pan: Math.round(trackPan(track) * 100),
       effects: (track.effects ?? []).map((e) => ({ type: e.type, ...(e.bypass ? { bypass: true } : {}), params: e.params })),
-      ...(isMidiTrack(track) ? { kind: 'midi', instrument: track.instrument } : {}),
+      ...(isMidiTrack(track)
+        ? {
+            kind: 'midi',
+            instrument: track.instrument,
+            // a kit not installed is kept in the montage, the track plays the default one
+            ...(track.instrument && this.kitRegistry.missing(track.instrument) ? { kitMissing: true, playedKit: this.kitRegistry.played(track.instrument) } : {}),
+          }
+        : {}),
       ...(track.input
         ? { input: { device: track.input.label, ...(track.input.channels ? { channels: track.input.channels.map((c) => c + 1) } : {}) } }
         : {}),
@@ -1312,7 +1323,11 @@ export class AiCommandsService {
   /** A MIDI clip with the description of the kit of its track. */
   private async midiClipKit(id: string): Promise<{ clip: MidiClip; kit: DrumKit }> {
     const { clip, track } = this.midiClip(id);
-    return { clip, kit: await this.instruments.info(track.instrument?.kit ?? DEFAULT_DRUM_KIT) };
+    return { clip, kit: await this.instruments.info(track.instrument ?? defaultInstrument('drums')) };
+  }
+
+  private unknownKit(type: InstrumentType, kit: string): string {
+    return `Unknown ${type} kit ${kit}; kits: ${this.kitRegistry.kits(type).map((e) => e.id).join(', ')} (see list_instruments)`;
   }
 
   /** Description of a kit for list_instruments: its pieces, or for a pitched instrument its range. */

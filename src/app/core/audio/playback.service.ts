@@ -6,7 +6,7 @@ import { SettingsService } from '../settings.service';
 import { TimelineService } from '../timeline/timeline.service';
 import { AudioDevicesService } from './audio-devices.service';
 import { AudioLibraryService } from './audio-library.service';
-import { InstrumentService } from '../instruments/instrument.service';
+import { InstrumentService, KitRef } from '../instruments/instrument.service';
 import { kitVoice, velocityLayer } from '../instruments/kit';
 import { MASTER_ID } from '../montage/montage.model';
 import { MIDI_LOOKAHEAD, MasterStrip, MixService, ScheduledMix, differsOnlyLive, releaseMix } from './mix.service';
@@ -280,7 +280,7 @@ export class PlaybackService {
    * Plays one note of a kit at once (the note editor: a piece clicked or a hit put), dry, at the
    * listening volume, for `duration` seconds if given (pitched kits); nothing when the kit is not loaded or lacks the note.
    */
-  audition(kitId: string, note: number, vel: number, duration?: number): void {
+  audition(kitId: KitRef, note: number, vel: number, duration?: number): void {
     const kit = this.instruments.ready(kitId);
     const voice = kit && kitVoice(kit.kit, note);
     if (!voice) return;

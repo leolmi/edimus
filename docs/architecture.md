@@ -17,6 +17,7 @@
   | `AiHostPort` | indirizzo del server MCP e configurazione dei client AI installati |
   | `UpdaterPort` | aggiornamento dell'app dalle release GitHub (solo desktop Windows) |
   | `LinkImportPort` | audio di un video web scaricato dal suo link con yt-dlp (solo desktop Windows) |
+  | `KitStore` | kit degli strumenti virtuali: forniti (asset elencati in `instruments/index.json`) e dell'utente (cartella `kits/` accanto all'app, `tools/kits/` dai sorgenti; OPFS nel web) |
 
   Le implementazioni stanno in `src/platform/<piattaforma>/`; `src/platform/platform.providers.ts`
   sceglie quella della build (`neutralino`) e fornisce `initPlatform()`, chiamata da `main.ts`
@@ -126,7 +127,8 @@ ExportService: render offline ─▶ f32le ─▶ ffmpeg encoder (wav/mp3/flac/o
   alla ripartenza (`prepareMaster`). Offline (export, base della registrazione, `analyze_levels`) la costruisce
   `MixService.scheduleMastered`. Il misuratore del mix legge l'uscita del master, prima del volume d'ascolto.
 - **Strumenti virtuali** (`core/instruments/`, [instruments.md](instruments.md)): le tracce MIDI
-  suonano i campioni di un kit (`InstrumentService`, caricato alla prima traccia che lo usa). Nel
+  suonano i campioni di un kit (`InstrumentService`, caricato alla prima traccia che lo usa, file letti da
+  `KitStore`; i kit disponibili sono in `KitRegistryService`, un kit non installato suona con il predefinito del tipo). Nel
   mix ogni colpo è un `AudioBufferSourceNode` con un `GainNode` per la velocity, nella catena della
   traccia come le clip audio; in ascolto i colpi si programmano in anticipo a blocchi
   (`MixService.pump`, chiamato da `PlaybackService` ogni 250 ms), offline tutti subito.

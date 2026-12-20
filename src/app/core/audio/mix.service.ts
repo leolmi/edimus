@@ -241,7 +241,7 @@ export class MixService {
       mix.tracks.set(track.id, { volume, pan, effects, bpm });
       const input = effects.input;
       if (isMidiTrack(track)) {
-        const kit = track.instrument && this.instruments.ready(track.instrument.kit);
+        const kit = track.instrument && this.instruments.ready(track.instrument);
         // the hits struck a little before `from` still sound
         if (kit) mix.midi.push({ input, hits: prepareHits(track, kit, from - longestSample(kit), until), next: 0, ringing: [] });
         continue;
@@ -407,7 +407,7 @@ export class MixService {
 
   /** End of the last hit of a MIDI track sounding (montage time); 0 when none or the kit is not loaded. */
   private midiEnd(track: Track): number {
-    const kit = isMidiTrack(track) && track.instrument && this.instruments.ready(track.instrument.kit);
+    const kit = isMidiTrack(track) && track.instrument && this.instruments.ready(track.instrument);
     return kit ? lastSound(prepareHits(track, kit, -Infinity, Infinity)) : 0;
   }
 
@@ -431,7 +431,7 @@ export class MixService {
     for (const track of tracks) {
       if (isMidiTrack(track)) {
         // the hits as struck: the level of the samples is not scanned
-        const kit = track.instrument && this.instruments.ready(track.instrument.kit);
+        const kit = track.instrument && this.instruments.ready(track.instrument);
         if (!kit) {
           if (track.clips.length) return null;
           continue;
@@ -487,7 +487,7 @@ export class MixService {
       .montage()
       .tracks.every((t) =>
         isMidiTrack(t)
-          ? !t.clips.length || !t.instrument || !!this.instruments.ready(t.instrument.kit)
+          ? !t.clips.length || !t.instrument || !!this.instruments.ready(t.instrument)
           : heardClips(t).every((c) => this.bufferOf(c) !== undefined),
       );
   }
@@ -495,7 +495,7 @@ export class MixService {
   /** Highest sample rate among the sources and the kits used (the natural rate of the mixdown). */
   sampleRate(): number {
     const montage = this.montages.montage();
-    const kits = montage.tracks.flatMap((t) => (isMidiTrack(t) && t.instrument ? [this.instruments.ready(t.instrument.kit)?.kit.sampleRate ?? 0] : []));
+    const kits = montage.tracks.flatMap((t) => (isMidiTrack(t) && t.instrument ? [this.instruments.ready(t.instrument)?.kit.sampleRate ?? 0] : []));
     const rates = montage.sources
       .map((s) => this.library.ready(s.id)?.buffer.sampleRate ?? 0)
       .concat(kits)

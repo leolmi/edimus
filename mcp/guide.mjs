@@ -64,6 +64,8 @@ stereo mix, which is rendered by \`export\`.
 - **MIDI track** (\`kind: "midi"\`) — holds notes instead of audio, played by a virtual
   \`instrument\` (\`{type: "drums" | "bass" | "piano" | "trumpet", kit}\`, kits from \`list_instruments\`;
   \`set_track\` {trackId, kit} changes the kit, the notes stay).
+  A kit not installed (a montage from another PC) stays written in the montage: \`get_state\` marks the track
+  \`kitMissing\` and it plays \`playedKit\`, the default kit of its instrument.
   Volume, pan, effects, mute and solo work as for audio tracks; the export includes it.
 - **MIDI clip** (\`kind: "midi"\`, only on MIDI tracks) — \`start\` (timeline seconds, always a
   downbeat), its own steady \`bpm\` and meter (\`beatsPerBar\`, \`beatUnit\` 4 or 8), a whole number

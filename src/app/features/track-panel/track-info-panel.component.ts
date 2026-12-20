@@ -9,9 +9,8 @@ import { RecordingService } from '../../core/audio/recording.service';
 import { TrackInputService, channelChoices, channelsLabel, sameChannels } from '../../core/audio/track-input';
 import { EditService } from '../../core/edit.service';
 import { formatDuration } from '../../core/format';
-import { INSTRUMENT_KITS } from '../../core/instruments/kit';
+import { KitRegistryService } from '../../core/instruments/kit-registry.service';
 import { I18nService } from '../../core/i18n/i18n.service';
-import type { TranslationKey } from '../../core/i18n/it';
 import { TranslatePipe } from '../../core/i18n/translate.pipe';
 import { Track, audioClips, isChartTrack, isMidiTrack, isRouteTrack } from '../../core/montage/montage.model';
 import { MontageService } from '../../core/montage/montage.service';
@@ -58,10 +57,13 @@ const DEFAULT_CHANNELS = '';
           <span fieldLabel>{{ 'trackInfo.instrument' | t }}</span>
           <mat-select [value]="track.instrument?.kit" [disabled]="locked" (selectionChange)="edits.setTrackKit(track.id, $event.value)">
             @for (kit of kits; track kit.id) {
-              <mat-option [value]="kit.id">{{ kit.label | t }}</mat-option>
+              <mat-option [value]="kit.id" [disabled]="kit.missing" [matTooltip]="kit.summary" matTooltipPosition="left">{{ kit.label }}</mat-option>
             }
           </mat-select>
         </app-field>
+        @if (track.instrument && kitRegistry.missing(track.instrument)) {
+          <p class="hint error">{{ 'kit.missingHint' | t: { id: track.instrument.kit } }}</p>
+        }
       }
       <!-- a MIDI track plays an instrument, the structure and the sequences are written: nothing to record -->
       @if (recorder.available && !midi && !chart && !route) {
@@ -271,10 +273,20 @@ export class TrackInfoPanelComponent {
     return this.montages.montage().tracks.find((t) => t.id === id) ?? null;
   });
 
-  /** Kits that can play a MIDI track (the ones of its kind of instrument), null for an audio track. */
+  protected readonly kitRegistry = inject(KitRegistryService);
+
+  /**
+   * Kits that can play a MIDI track (the installed ones of its kind of instrument; its own when not installed, to
+   * be shown), null for an audio track.
+   */
   protected readonly kits = computed(() => {
-    const type = this.track()?.instrument?.type;
-    return type ? INSTRUMENT_KITS[type].map((id) => ({ id, label: `kit.${id}` as TranslationKey })) : null;
+    const instrument = this.track()?.instrument;
+    if (!instrument) return null;
+    const kits = this.kitRegistry
+      .kits(instrument.type)
+      .map((e) => ({ id: e.id, label: this.kitRegistry.label(e.kit), summary: this.kitRegistry.summary(e.kit), missing: false }));
+    if (this.kitRegistry.missing(instrument)) kits.unshift({ id: instrument.kit, label: this.i18n.t('kit.missing', { id: instrument.kit }), summary: '', missing: true });
+    return kits;
   });
 
   /** Only whether there is a track: the monitor is not reopened by every edit of the track. */

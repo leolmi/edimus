@@ -10,6 +10,7 @@ neutralinojs.log
 # Compiled output
 /dist
 /tmp
+/tmp-*
 /out-tsc
 /bazel-out
 
@@ -51,6 +52,7 @@ __screenshots__/
 Thumbs.db
 tools/ffmpeg/bin/
 tools/yt-dlp/
+tools/kits/
 .cache/
 samples/
 public/licenses.json

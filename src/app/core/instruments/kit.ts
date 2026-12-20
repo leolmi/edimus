@@ -24,7 +24,7 @@ export interface KitPiece {
 }
 
 /**
- * public/instruments/<type>/<id>/kit.json (built by scripts/build-drumkit.mjs, build-basskit.mjs, build-uprightkit.mjs, build-pianokit.mjs, build-trumpetkit.mjs, build-vscotrumpet.mjs).
+ * <type>/<id>/kit.json, shipped in public/instruments or in the folder of the user kits (shipped ones built by scripts/build-drumkit.mjs, build-basskit.mjs, build-uprightkit.mjs, build-pianokit.mjs, build-trumpetkit.mjs, build-vscotrumpet.mjs).
  * A pitched kit (bass, piano, trumpet) has the sampled notes only: the others play the nearest one at another speed, and the notes last `len`.
  */
 export interface DrumKit {
@@ -60,22 +60,11 @@ export interface DrumKit {
   release?: number;
 }
 
-/** Kits shipped with the app, with their kind (folders in public/instruments/<type>). */
-const KITS: Record<string, InstrumentType> = { virtuosity: 'drums', growly: 'bass', meatbass: 'bass', sneakybass: 'bass', steinway: 'piano', vsco: 'trumpet', iowa: 'trumpet' };
-export const DRUM_KITS = ['virtuosity'];
-export const DEFAULT_DRUM_KIT = 'virtuosity';
-export const BASS_KITS = ['meatbass', 'growly', 'sneakybass'];
-export const DEFAULT_BASS_KIT = 'meatbass';
-export const PIANO_KITS = ['steinway'];
-export const TRUMPET_KITS = ['vsco', 'iowa'];
-/** Kits of each kind of instrument (the first is the default). */
-export const INSTRUMENT_KITS: Record<InstrumentType, readonly string[]> = { drums: DRUM_KITS, bass: BASS_KITS, piano: PIANO_KITS, trumpet: TRUMPET_KITS };
-
-/** Default kit of each kind of instrument: shipped with the app, so it is always there. */
-export const DEFAULT_KITS: Record<InstrumentType, string> = { drums: DEFAULT_DRUM_KIT, bass: DEFAULT_BASS_KIT, piano: 'steinway', trumpet: 'vsco' };
-
-/** Kind of instrument of a kit (drums when unknown). */
-export const kitType = (kit: string): InstrumentType => KITS[kit] ?? 'drums';
+/**
+ * Default kit of each kind of instrument: shipped with the app, so it is always there; it also plays the tracks
+ * whose kit is not installed. The other kits are found at run time (`KitRegistryService`).
+ */
+export const DEFAULT_KITS: Record<InstrumentType, string> = { drums: 'virtuosity', bass: 'meatbass', piano: 'steinway', trumpet: 'vsco' };
 
 /** The default instrument of a kind. */
 export const defaultInstrument = (type: InstrumentType): Instrument => ({ type, kit: DEFAULT_KITS[type] });
@@ -105,9 +94,6 @@ export function validateKit(kit: unknown, type: string, id: string): KitProblem 
   if (k.pitched && !(Number.isInteger(k.range?.lo) && Number.isInteger(k.range?.hi) && k.range!.lo <= k.range!.hi)) return 'range';
   return undefined;
 }
-
-/** URL of a file of a kit. */
-export const drumKitUrl = (kit: string, file: string) => `instruments/${kitType(kit)}/${encodeURIComponent(kit)}/${encodeURIComponent(file)}`;
 
 /** Piece a note plays (through the aliases), with its note number; undefined when the kit lacks it. */
 export function kitPiece(kit: DrumKit, note: number): { note: number; piece: KitPiece } | undefined {

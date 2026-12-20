@@ -6,7 +6,7 @@ import { fileFingerprint } from './fingerprint';
 import { sanitizeChartClip } from './chart';
 import { sanitizeMidiClip } from './midi';
 import { INSTRUMENT_TYPES, ChartClip, InstrumentType, MONTAGE_VERSION, MidiClip, Montage, Track, audioClips, withMaster, dirName, fileName, isBundleFile, isChartTrack, isRouteTrack, toSource } from './montage.model';
-import { INSTRUMENT_KITS, defaultInstrument } from '../instruments/kit';
+import { defaultInstrument } from '../instruments/kit';
 
 /** Track of a version 1 montage: one volume envelope over the timeline. */
 type TrackV1 = Track & { envelope?: EnvelopePoint[] };
@@ -84,9 +84,11 @@ function withValidMidi(montage: Montage): Montage {
         return rest;
       }
       const type = INSTRUMENT_TYPES.includes(track.instrument?.type as InstrumentType) ? track.instrument!.type : 'drums';
-      const instrument = typeof track.instrument?.kit === 'string' && INSTRUMENT_KITS[type].includes(track.instrument.kit) ? track.instrument : defaultInstrument(type);
+      // a kit not installed stays written (its track plays the default kit), so saving does not lose it
+      const kit = track.instrument?.kit;
+      const instrument = typeof kit === 'string' && /^[a-z0-9-]+$/.test(kit) ? { type, kit } : defaultInstrument(type);
       const clips = track.clips.map(sanitizeMidiClip).filter((c): c is MidiClip => c !== null);
-      return { ...track, instrument: { type: instrument.type, kit: instrument.kit }, clips };
+      return { ...track, instrument, clips };
     }),
   };
 }

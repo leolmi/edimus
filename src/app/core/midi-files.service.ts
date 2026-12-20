@@ -64,7 +64,7 @@ export class MidiFilesService {
       const onTarget = !!target && !targetUsed && (target.instrument?.type ?? 'drums') === group.type;
       const instrument = (onTarget && target.instrument) || defaultInstrument(group.type);
       if (group.type !== 'drums') {
-        const range = (await this.instruments.info(instrument.kit)).range;
+        const range = (await this.instruments.info(instrument)).range;
         if (range) {
           clips = clips.map((c) => ({
             ...c,

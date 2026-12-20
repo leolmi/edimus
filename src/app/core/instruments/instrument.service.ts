@@ -1,6 +1,9 @@
 import { Injectable, effect, inject, signal, untracked } from '@angular/core';
+import type { Instrument } from '../montage/montage.model';
 import { MontageService } from '../montage/montage.service';
-import { DrumKit, drumKitUrl } from './kit';
+import { KitStore } from '../platform/kit-store.port';
+import { DrumKit } from './kit';
+import { KitRegistryService } from './kit-registry.service';
 
 /** A kit with its samples decoded, by file name. */
 export interface LoadedKit {
@@ -13,32 +16,59 @@ export type KitState = { status: 'loading' } | { status: 'ready'; loaded: Loaded
 /** Files decoded at the same time while loading a kit. */
 const PARALLEL = 8;
 
+/** A kit by id, or the kit that plays an instrument (the default of its kind when its own is not installed). */
+export type KitRef = string | Instrument;
+
 /**
  * Samples of the kits of the virtual instruments: a kit is loaded once per session, when a track of
- * the montage first uses it (public assets, the same on desktop and web).
+ * the montage first uses it (files read through `KitStore`, shipped or of the user).
  */
 @Injectable({ providedIn: 'root' })
 export class InstrumentService {
   private readonly montages = inject(MontageService);
+  private readonly registry = inject(KitRegistryService);
+  private readonly store = inject(KitStore);
 
-  /** Drum kits by id. */
+  /** Kits by id. */
   readonly kits = signal<Record<string, KitState>>({});
 
   constructor() {
     effect(() => {
-      const kits = new Set(this.montages.montage().tracks.flatMap((t) => (t.kind === 'midi' && t.instrument ? [t.instrument.kit] : [])));
+      const kits = new Set(this.montages.montage().tracks.flatMap((t) => (t.kind === 'midi' && t.instrument ? [this.resolve(t.instrument)] : [])));
       untracked(() => kits.forEach((kit) => void this.load(kit)));
+    });
+    // a kit updated, replaced or removed: loaded again when used
+    effect(() => {
+      const available = this.registry.available();
+      untracked(() => {
+        const stale = [...this.versions].filter(([id, version]) => {
+          const entry = available.find((e) => e.id === id);
+          return !entry || `${entry.origin}@${entry.kit.version}` !== version;
+        });
+        if (!stale.length) return;
+        for (const [id] of stale) {
+          this.versions.delete(id);
+          this.loading.delete(id);
+        }
+        this.kits.update((all) => Object.fromEntries(Object.entries(all).filter(([id]) => !stale.some(([s]) => s === id))));
+      });
     });
   }
 
+  /** Id of the kit a reference plays. */
+  resolve(ref: KitRef): string {
+    return typeof ref === 'string' ? ref : this.registry.played(ref);
+  }
+
   /** The kit with its samples, when loaded. */
-  ready(kit: string): LoadedKit | undefined {
-    const state = this.kits()[kit];
+  ready(ref: KitRef): LoadedKit | undefined {
+    const state = this.kits()[this.resolve(ref)];
     return state?.status === 'ready' ? state.loaded : undefined;
   }
 
   /** Loads a kit (once: later calls wait for the same load); undefined when it cannot be loaded. */
-  async load(id: string): Promise<LoadedKit | undefined> {
+  async load(ref: KitRef): Promise<LoadedKit | undefined> {
+    const id = this.resolve(ref);
     const state = this.kits()[id];
     if (state?.status === 'ready') return state.loaded;
     if (state) return this.loading.get(id);
@@ -48,47 +78,51 @@ export class InstrumentService {
   }
 
   private readonly loading = new Map<string, Promise<LoadedKit | undefined>>();
-  private readonly infos = new Map<string, Promise<DrumKit>>();
+  /** Origin and version of the loaded kits, by id. */
+  private readonly versions = new Map<string, string>();
 
-  /** The description of a kit (its kit.json) without decoding the samples; throws when missing. */
-  info(id: string): Promise<DrumKit> {
-    const ready = this.ready(id);
-    if (ready) return Promise.resolve(ready.kit);
-    let info = this.infos.get(id);
-    if (!info) {
-      info = fetch(drumKitUrl(id, 'kit.json')).then((r) => {
-        if (!r.ok) throw new Error(`Instrument kit ${id} not found`);
-        return r.json() as Promise<DrumKit>;
-      });
-      // a failure is retried next time
-      info.catch(() => this.infos.delete(id));
-      this.infos.set(id, info);
-    }
-    return info;
+  /** The description of a kit (its kit.json) without decoding the samples; throws when it is not installed. */
+  async info(ref: KitRef): Promise<DrumKit> {
+    await this.registry.whenLoaded();
+    const id = this.resolve(ref);
+    const entry = this.registry.entry(id);
+    if (!entry) throw new Error(`Instrument kit ${id} not installed`);
+    return entry.kit;
   }
 
   private async fetchKit(id: string): Promise<LoadedKit | undefined> {
     this.kits.update((all) => ({ ...all, [id]: { status: 'loading' } }));
     try {
-      const response = await fetch(drumKitUrl(id, 'kit.json'));
-      if (!response.ok) throw new Error(`kit ${id}: ${response.status}`);
-      const kit = (await response.json()) as DrumKit;
+      await this.registry.whenLoaded();
+      const entry = this.registry.entry(id);
+      if (!entry) {
+        // asked before the kits were listed: its tracks play the default kit, nothing failed
+        this.loading.delete(id);
+        this.kits.update(({ [id]: _, ...rest }) => rest);
+        return undefined;
+      }
+      const kit = entry.kit;
+      this.versions.set(id, `${entry.origin}@${kit.version}`);
       const files = [...new Set(Object.values(kit.notes).flatMap((p) => p.layers.flatMap((l) => l.samples)))];
       // decoded at the rate of the kit: the playback resamples as needed
       const decoder = new OfflineAudioContext({ numberOfChannels: 2, length: 1, sampleRate: kit.sampleRate ?? 48000 });
       const samples = new Map<string, AudioBuffer>();
+      const failed: string[] = [];
       let next = 0;
       const worker = async () => {
         while (next < files.length) {
           const file = files[next++];
-          const data = await fetch(drumKitUrl(id, file)).then((r) => {
-            if (!r.ok) throw new Error(`${file}: ${r.status}`);
-            return r.arrayBuffer();
-          });
-          samples.set(file, await decoder.decodeAudioData(data));
+          try {
+            samples.set(file, await decoder.decodeAudioData(await this.store.read(entry, file)));
+          } catch {
+            // only its layer is silent
+            failed.push(file);
+          }
         }
       };
       await Promise.all(Array.from({ length: PARALLEL }, worker));
+      if (failed.length) console.warn(`Instrument kit ${id}: ${failed.length} sample files missing or unreadable`, failed);
+      if (!samples.size) throw new Error(`kit ${id}: no sample file could be read`);
       const loaded = { kit, samples };
       this.kits.update((all) => ({ ...all, [id]: { status: 'ready', loaded } }));
       return loaded;

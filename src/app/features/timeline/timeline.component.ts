@@ -69,6 +69,7 @@ import {
 import { MontageService } from '../../core/montage/montage.service';
 import { barLength, newMidiClip } from '../../core/montage/midi';
 import { defaultInstrument } from '../../core/instruments/kit';
+import { KitRegistryService } from '../../core/instruments/kit-registry.service';
 import { TrackInputService } from '../../core/audio/track-input';
 import { MIN_TRACK_HEIGHT, SettingsService } from '../../core/settings.service';
 import { snapToBeats } from '../../core/timeline/beat-snap';
@@ -161,6 +162,7 @@ export class TimelineComponent {
   protected readonly playback = inject(PlaybackService);
   protected readonly documents = inject(DocumentService);
   protected readonly edits = inject(EditService);
+  protected readonly kitRegistry = inject(KitRegistryService);
   protected readonly charts = inject(ChartService);
   protected readonly routes = inject(RouteService);
   protected readonly routeDialogs = inject(RouteDialogService);

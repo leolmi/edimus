@@ -7,7 +7,7 @@ sullo stesso modello.
 Stato: fasi 2–4 fatte (modello, kit, riproduzione ed export, clip sulla timeline, strumenti
 MCP e guida, traccia di batteria dal "+" ed editor delle note); della fase 5 sono fatti
 il basso, il pianoforte con il suo pedale, la tromba e l'import/export `.mid` di tutti; da fare altri strumenti
-e i kit registrabili (vedi *Kit registrabili*, fatta la fase 1).
+e i kit registrabili (vedi *Kit registrabili*, fatte le fasi 1 e 2).
 
 ## Principi
 
@@ -130,9 +130,10 @@ public/instruments/<tipo>/<kit>/        (tipo: drums, bass, piano, trumpet)
   LICENSE
 ```
 
-- La cartella del kit dipende dal suo tipo (`KITS` in `core/instruments/kit.ts`: `virtuosity` →
-  `drums`, `meatbass`, `growly` e `sneakybass` → `bass`, `steinway` → `piano`, `vsco` e `iowa` → `trumpet`); i kit di ogni tipo sono in `INSTRUMENT_KITS` (il primo è il predefinito).
-  Il nome mostrato nell'interfaccia è `kit.<id>` in i18n.
+- La cartella del kit dipende dal suo tipo (`instrument`: `virtuosity` → `drums`, `meatbass`, `growly` e `sneakybass` →
+  `bass`, `steinway` → `piano`, `vsco` e `iowa` → `trumpet`). I kit disponibili li trova a runtime `KitRegistryService`
+  (vedi *Kit registrabili*); il predefinito di ogni tipo è in `DEFAULT_KITS` (`core/instruments/kit.ts`).
+  Il nome mostrato nell'interfaccia è `label` del `kit.json` nella lingua dell'app (assente: `name`), con `summary` come suggerimento.
 - **Kit intonati** (`pitched: true`): `notes` contiene solo le note campionate; ogni nota di `range`
   suona la campionata più vicina (a pari distanza quella sopra) a velocità `2^(semitoni/12)`
   (`kitVoice`). Le note durano `len` e si spengono con una dissolvenza di `release` secondi. Con
@@ -148,8 +149,8 @@ public/instruments/<tipo>/<kit>/        (tipo: drums, bass, piano, trumpet)
 - Licenza CC0 o comunque compatibile: `npm run licenses` legge i `kit.json` e mette ogni kit in
   `THIRD_PARTY_LICENSES.md` e in Info e licenze.
 - I campioni si caricano una volta per sessione, alla prima traccia che usa il kit
-  (`InstrumentService`: `fetch` di `instruments/drums/<kit>/` e `decodeAudioData` a 48 kHz, 8 file
-  alla volta, ~1 s per il kit Virtuosity). I kit disponibili sono in `INSTRUMENT_KITS` (`core/instruments/kit.ts`).
+  (`InstrumentService`: file letti da `KitStore.read` e `decodeAudioData` alla frequenza del kit, 8 file
+  alla volta, ~1 s per il kit Virtuosity). Un file che manca o non si decodifica fa tacere solo il suo strato (avviso in console).
 
 ### Kit Virtuosity
 
@@ -277,7 +278,7 @@ node scripts/build-vscotrumpet.mjs <cartella> [--max 10] [--bitrate 96]
 
 ## Kit registrabili
 
-Specifica; fatta la fase 1 (vedi *Fasi*). Obiettivo: un kit nuovo non richiede nessuna modifica al codice. Basta che la sua
+Specifica; fatte le fasi 1 e 2 (vedi *Fasi*). Obiettivo: un kit nuovo non richiede nessuna modifica al codice. Basta che la sua
 cartella stia in una cartella di kit, messa lì a mano o scaricata dal catalogo del repository GitHub. I **tipi** di
 strumento restano nel codice (`InstrumentType`: editor, griglia, MCP, import `.mid` dipendono dal tipo): un kit può
 essere solo di un tipo che l'app conosce.
@@ -306,7 +307,7 @@ kit.json {
 }
 ```
 
-- I nomi dei kit escono da `i18n` (`kit.<id>`) e passano nel `kit.json` (`label`), anche per quelli forniti con l'app.
+- I nomi dei kit sono nel `kit.json` (`label`), anche per quelli forniti con l'app (le chiavi `kit.<id>` di i18n non ci sono più).
 - **Validazione** alla scoperta (`validateKit`, funzione pura in `core/instruments/kit.ts`): `format` supportato, `id` uguale
   alla cartella e `instrument` uguale alla cartella del tipo, tipo conosciuto, almeno una nota con almeno uno strato e un campione;
   per un kit intonato anche `range`. Un kit non valido non entra nei menu: compare nella finestra *Strumenti* con il motivo.
@@ -336,18 +337,20 @@ Una porta nuova in `core/platform/` (implementata in `src/platform/neutralino/` 
 KitStore {
   list(): Promise<KitEntry[]>;                       // kit forniti e utente, validati
   read(entry: KitEntry, file: string): Promise<ArrayBuffer>;
-  install(type, id, files: AsyncIterable<{ name, data }>): Promise<void>; // scrive kit.json per ultimo
+  install(instrument, id, files: AsyncIterable<{ name, data }> | Iterable<…>): Promise<void>; // scrive kit.json per ultimo
   remove(entry: KitEntry): Promise<void>;            // solo kit utente
-  addFromFolder?(): Promise<KitEntry | null>;        // sceglie una cartella e la copia nei kit utente
+  addFromFolder?(): Promise<KitEntry | null>;        // sceglie una cartella e la copia nei kit utente (fase 3)
   reveal?(): Promise<void>;                          // apre la cartella kits/ (solo Neutralino)
 }
-KitEntry { kit: DrumKit; origin: 'builtin' | 'user'; size?: number; problem?: string }
+KitEntry { instrument; id; origin: 'builtin' | 'user'; kit?: DrumKit; problem?: KitProblem; size?: number }  // kit se valido, altrimenti problem
 ```
 
-- `InstrumentService` legge i file da `KitStore.read` invece che da `fetch(drumKitUrl(...))`. Per i kit forniti
-  l'implementazione continua a usare `fetch`.
-- Al posto di `KITS` e `INSTRUMENT_KITS` c'è un `KitRegistryService` con i kit disponibili (un signal). Si riempie
-  all'avvio, alla fine di un download, alla rimozione di un kit e con *Aggiorna* nella finestra *Strumenti*.
+- `InstrumentService` legge i file da `KitStore.read`. Per i kit forniti le due implementazioni usano `fetch`
+  (codice comune in `core/instruments/kit-files.ts`: `listBuiltinKits`, `readBuiltinFile`, `kitEntry`).
+- `KitRegistryService` (`core/instruments/kit-registry.service.ts`) tiene i kit trovati (`entries`, signal) e quelli
+  usabili (`available`, uno per id). Si riempie all'avvio e con `refresh()` (da chiamare alla fine di un download, alla
+  rimozione di un kit e con *Aggiorna* nella finestra *Strumenti*, fase 3). Un kit utente aggiornato o tolto si ricarica
+  al prossimo uso.
 - **Predefinito** di ogni tipo: resta nel codice (`DEFAULT_KITS: Record<InstrumentType, string>`) e deve essere un kit
   fornito, così c'è sempre.
 - Ordine nei menu: i forniti nell'ordine di `index.json`, poi quelli utente per nome.
@@ -383,12 +386,15 @@ catalog.json {
 
 ### Montaggio con un kit che non c'è
 
-- `Instrument.kit` resta l'id scritto, anche quando il kit manca: oggi `sanitizeMidiClip` lo sostituisce con il predefinito,
-  e salvando lo perderebbe. Non serve cambiare la versione del formato del montaggio.
-- In riproduzione e nell'export la traccia suona con il kit predefinito del tipo.
-- La traccia mostra un avviso (icona sull'intestazione e riga nella scheda Info): *Kit «id» non installato*, con
-  *Scarica* se il kit è nel catalogo.
-- L'export avvisa prima di partire se una traccia usa un kit sostituito.
+- `Instrument.kit` resta l'id scritto, anche quando il kit manca (`withValidMidi` in `montage-file.ts` sostituisce solo un id
+  che non è `[a-z0-9-]`). Non serve cambiare la versione del formato del montaggio.
+- In riproduzione e nell'export la traccia suona con il kit predefinito del tipo (`KitRegistryService.played`; i metodi di
+  `InstrumentService` accettano l'`Instrument` e lo risolvono). Prima che i kit siano elencati nessun kit risulta mancante.
+- La traccia mostra un avviso: icona `warning` al posto della nota sull'intestazione, con *Kit «id» non installato* come
+  suggerimento, e una riga nella scheda Info; il menu *Strumento* mostra il kit mancante, non selezionabile. *Scarica*, se il
+  kit è nel catalogo, arriva con la fase 3.
+- L'export avvisa prima di partire se una traccia con clip usa un kit sostituito (*Esporta comunque* / *Annulla*).
+- `set_track` e `add_midi_track` accettano solo kit installati; `get_state` segna la traccia con `kitMissing` e `playedKit`.
 
 ### Licenze
 
@@ -439,10 +445,10 @@ Un montaggio che li usa li trova come kit mancanti (vedi sopra).
 
 1. `format`, `version`, `label` e `summary` nei `kit.json` esistenti; `validateKit`; `index.json` e `npm run kits`. ✔
    (`npm run kits` esegue `kit.ts` così com'è, quindi `validateKit` non importa valori a runtime; in più controlla che
-   ci siano i campioni, `version` x.y.z, `label` e `summary` in it ed en e il predefinito di ogni tipo. L'interfaccia
-   usa ancora `kit.<id>` di i18n: passa a `label` con il `KitRegistryService` della fase 2.)
+   ci siano i campioni, `version` x.y.z, `label` e `summary` in it ed en e il predefinito di ogni tipo.)
 2. Porta `KitStore`, `KitRegistryService` al posto di `KITS`/`INSTRUMENT_KITS`, kit utente dalla cartella e kit mancante
-   conservato nel montaggio.
+   conservato nel montaggio. ✔ (`install`, `remove` e `reveal` ci sono già ma nessuno li usa ancora; i kit utente
+   compaiono al riavvio, finché non c'è *Aggiorna*.)
 3. Catalogo, download e finestra *Strumenti*; licenze dei kit installati; Growly, Sneakybass e Iowa spostati in `kits/`.
 4. MCP (`list_instruments`, `install_kit`) e guida; aiuto in linea.
 
@@ -590,8 +596,8 @@ E1:   x=== ..x= .... .... | x=== ..x= .... ....
 | Strumento | Uso |
 |---|---|
 | `list_instruments` | kit disponibili: batterie con pezzi (nome breve, nota, note alias, gruppi di choke), bassi, pianoforti e trombe con estensione (`monophonic`); simboli delle due griglie e risoluzioni (il `kit.json` senza decodificare i campioni: `InstrumentService.info`) |
-| `add_midi_track` | nuova traccia MIDI vuota: `instrument` `drums` (default), `bass`, `piano` o `trumpet`, `kit` (default il primo del tipo), nome "Batteria"/"Basso"/"Pianoforte"/"Tromba" nella lingua dell'app |
-| `set_track` | con `kit` cambia il kit di una traccia MIDI, tra quelli del suo tipo di strumento (le note restano) |
+| `add_midi_track` | nuova traccia MIDI vuota: `instrument` `drums` (default), `bass`, `piano` o `trumpet`, `kit` (default il predefinito del tipo, `DEFAULT_KITS`), nome "Batteria"/"Basso"/"Pianoforte"/"Tromba" nella lingua dell'app |
+| `set_track` | con `kit` cambia il kit di una traccia MIDI, tra quelli installati del suo tipo di strumento (le note restano) |
 | `set_midi_clip` | con `trackId` crea una clip vuota (di default dopo l'ultima della traccia, con il suo tempo e metro, altrimenti 120 BPM 4/4; 4 battute); con `clipId` cambia inizio, tempo, metro (`beatsPerBar`, `beatUnit` 4 o 8), battute, swing, humanize (le note restano nei loro battiti) |
 | `get_pattern` | schema di una clip in griglia (tutte le battute o `fromBar`..`toBar`; risoluzione a scelta) o in eventi |
 | `set_pattern` | scrive uno schema in griglia o in eventi (vedi *Scrittura*); `replace`, `overwrite` o `merge`, `repeat` |
@@ -611,7 +617,7 @@ richieste musicali (sincopi, ghost note, fill, swing) in modifiche.
   ha il sottomenu degli strumenti (*Batteria*, *Basso*, *Pianoforte*, *Tromba*). La traccia nasce con una clip vuota di 4
   battute, aperta nell'editor: con tempo, metro e inizio della prima clip MIDI del montaggio, se c'è,
   altrimenti a 120 BPM 4/4 in 0.
-- **Scelta del kit**: menu *Strumento* nella scheda Info del pannello della traccia, con i kit del suo tipo
+- **Scelta del kit**: menu *Strumento* nella scheda Info del pannello della traccia, con i kit installati del suo tipo, forniti e utente
   (`EditService.setTrackKit`): le note restano, il suono cambia anche durante la riproduzione.
 - **Nuova clip**: doppio clic in un punto vuoto di una traccia MIDI. La clip (4 battute, meno se
   la successiva è più vicina) prende tempo e metro della clip che la precede (o della prima) e

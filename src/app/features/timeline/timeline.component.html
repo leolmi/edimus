@@ -105,9 +105,16 @@
                 (click)="edits.showPanel(track.id, 'info')"
                 (keydown.enter)="edits.showPanel(track.id, 'info')"
               >
-                <mat-icon [style.color]="source?.status === 'error' || (route && routes.mode() === track.id) ? null : colorOf(track)">{{
-                  source?.status === 'error' ? 'error' : chart ? 'queue_music' : route ? 'route' : track.kind === 'midi' ? 'music_note' : 'audio_file'
-                }}</mat-icon>
+                <!-- a kit not installed: the track plays the default one -->
+                @let kitMissing = !!track.instrument && kitRegistry.missing(track.instrument);
+                <mat-icon
+                  [class.error]="kitMissing"
+                  [style.color]="source?.status === 'error' || kitMissing || (route && routes.mode() === track.id) ? null : colorOf(track)"
+                  [matTooltip]="kitMissing ? ('kit.missing' | t: { id: track.instrument!.kit }) : ''"
+                  >{{
+                    source?.status === 'error' ? 'error' : kitMissing ? 'warning' : chart ? 'queue_music' : route ? 'route' : track.kind === 'midi' ? 'music_note' : 'audio_file'
+                  }}</mat-icon
+                >
                 <!-- the whole name in a tooltip, only when it is cut (checked as the pointer enters, before the tooltip opens) -->
                 <span
                   #nameText

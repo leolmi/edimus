@@ -1,4 +1,5 @@
 import { AskService } from './ask.service';
+import { KitRegistryService } from './instruments/kit-registry.service';
 import { Injectable, Injector, computed, effect, inject, signal, untracked } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
 import { firstValueFrom } from 'rxjs';
@@ -64,6 +65,7 @@ export class DocumentService {
   private readonly sourceFiles = inject(SourceFilesService);
   private readonly shell = inject(ShellPort);
   private readonly asks = inject(AskService);
+  private readonly kitRegistry = inject(KitRegistryService);
   private readonly recent = inject(RecentFilesService);
   // LinkImportService adds its files through this one: taken when needed
   private readonly injector = inject(Injector);
@@ -328,6 +330,12 @@ export class DocumentService {
   async exportDialog(): Promise<void> {
     if (this.montages.isEmpty() || this.exporter.progress()) return;
     if (!this.mixer.isComplete()) return this.message.set({ key: 'export.notReady' });
+    // a kit not installed is played by the default one: the file would not sound as meant
+    const missing = [...new Set(this.montages.montage().tracks.flatMap((t) => (t.instrument && t.clips.length && this.kitRegistry.missing(t.instrument) ? [t.instrument.kit] : [])))];
+    if (missing.length) {
+      const choice = await this.asks.ask(this.i18n.t('export.title'), this.i18n.t('export.kitMissing', { kits: missing.join(', ') }), { yes: this.i18n.t('export.anyway'), no: this.i18n.t('common.cancel') });
+      if (choice !== 'yes') return;
+    }
     const formats = this.engine.exportFormats;
     const initial: ExportOptions = this.exportOptions ?? {
       format: formats.includes('mp3') ? 'mp3' : formats[0],

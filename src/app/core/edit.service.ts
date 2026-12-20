@@ -26,7 +26,7 @@ import type { CopiedNotes } from './montage/midi';
 import { addMarker, removeMarker, renameMarker, sortedMarkers, withMarkers } from './montage/markers';
 import { formatDuration } from './format';
 import { EffectPreset, EffectType, EffectValue, addEffect, applyPreset, moveEffect, newEffect, removeEffect, setEffectBypass, setEffectParams } from './effects/effects';
-import { INSTRUMENT_KITS } from './instruments/kit';
+import { KitRegistryService } from './instruments/kit-registry.service';
 import { Clip, MASTER_ID, Marker, Montage, TrackClip, TrackInput, audioClips, baseName, withMasterVolume, beatUnit, clipRate, fileName, isAudioClip, isChartClip, isMidiClip, toSource, toTimeline } from './montage/montage.model';
 import { nextAnchorShift } from './timeline/edge-snap';
 import { flattenRoute, toMontageTime, toRouteTime } from './montage/route';
@@ -53,6 +53,7 @@ const NUDGE_PAUSE = 800;
 @Injectable({ providedIn: 'root' })
 export class EditService {
   private readonly montages = inject(MontageService);
+  private readonly kits = inject(KitRegistryService);
   private readonly timeline = inject(TimelineService);
   private readonly playback = inject(PlaybackService);
   private readonly dialogs = inject(MatDialog);
@@ -968,7 +969,7 @@ export class EditService {
   /** Changes the kit that plays a MIDI track, within its kind of instrument: the notes stay. */
   setTrackKit(trackId: string, kit: string): void {
     this.montages.updateTrack(trackId, (track) =>
-      track.instrument && track.instrument.kit !== kit && INSTRUMENT_KITS[track.instrument.type].includes(kit)
+      track.instrument && track.instrument.kit !== kit && this.kits.has(track.instrument.type, kit)
         ? { ...track, instrument: { ...track.instrument, kit } }
         : track,
     );

@@ -402,8 +402,8 @@ export class DrumEditorComponent {
     return null;
   });
   protected readonly kitState = computed(() => {
-    const kit = this.target()?.track.instrument?.kit;
-    return kit ? this.instruments.kits()[kit] : undefined;
+    const instrument = this.target()?.track.instrument;
+    return instrument ? this.instruments.kits()[this.instruments.resolve(instrument)] : undefined;
   });
   /** The kit of the track; while another one of the same kind loads, the one before: the rows and the scroll stay. */
   protected readonly kit = linkedSignal<{ state: KitState | undefined; type?: InstrumentType }, DrumKit | null>({
@@ -902,7 +902,7 @@ export class DrumEditorComponent {
 
   protected onDown(event: PointerEvent): void {
     const target = this.target();
-    const kit = target?.track.instrument?.kit;
+    const kit = target?.track.instrument;
     if (event.button !== 0 || !target || !kit) return;
     this.flushWheel();
     // the keys of the editor (Delete, Escape, Ctrl+A) work while it has the focus
@@ -1264,7 +1264,7 @@ export class DrumEditorComponent {
   }
 
   protected listen(cell: MenuCell): void {
-    const kit = this.target()?.track.instrument?.kit;
+    const kit = this.target()?.track.instrument;
     if (!kit) return;
     const hit = this.hitAt(this.target()!.clip, cell.row, cell.beat);
     const duration = this.pitched() ? (hit?.len ? hit.len * beatLength(this.target()!.clip) : AUDITION_LENGTH) : undefined;

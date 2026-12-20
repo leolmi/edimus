@@ -152,7 +152,7 @@ const notes = [
 // sample sets of the virtual instruments (public/instruments/<type>/<kit>/kit.json)
 const instrumentsDir = join(root, 'public/instruments');
 const instruments = existsSync(instrumentsDir)
-  ? readdirSync(instrumentsDir).flatMap((type) =>
+  ? readdirSync(instrumentsDir, { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name).flatMap((type) =>
       readdirSync(join(instrumentsDir, type))
         .filter((kit) => existsSync(join(instrumentsDir, type, kit, 'kit.json')))
         .map((kit) => {
