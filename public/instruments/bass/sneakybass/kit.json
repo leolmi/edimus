@@ -1,7 +1,17 @@
 {
+ "format": 1,
  "id": "sneakybass",
+ "version": "1.0.0",
  "instrument": "bass",
  "name": "Sneakybass",
+ "label": {
+  "it": "Contrabbasso morbido · Sneakybass",
+  "en": "Mellow double bass · Sneakybass"
+ },
+ "summary": {
+  "it": "Contrabbasso pizzicato piano: scuro e morbido, attacco più lento",
+  "en": "Double bass, plucked very softly: dark and mellow, slower attack"
+ },
  "description": "Double bass, plucked very softly: dark and mellow, slower attack",
  "source": "Sneakybass 1.000 by Karoryfer Samples (Karoryfer Lecolds)",
  "url": "https://github.com/sfzinstruments/karoryfer.sneakybass",

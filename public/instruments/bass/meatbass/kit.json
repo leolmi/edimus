@@ -1,7 +1,17 @@
 {
+ "format": 1,
  "id": "meatbass",
+ "version": "1.0.0",
  "instrument": "bass",
  "name": "Meatbass",
+ "label": {
+  "it": "Contrabbasso caldo · Meatbass",
+  "en": "Warm double bass · Meatbass"
+ },
+ "summary": {
+  "it": "Contrabbasso pizzicato: caldo, con un attacco chiaro",
+  "en": "Double bass, plucked: warm, with a clear attack"
+ },
  "description": "Double bass, plucked: warm, with a clear attack",
  "source": "Meatbass 1.001 by Karoryfer Samples (Karoryfer Lecolds)",
  "url": "https://github.com/sfzinstruments/karoryfer.meatbass",

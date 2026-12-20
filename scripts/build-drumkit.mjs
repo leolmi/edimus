@@ -269,8 +269,13 @@ for (const { piece, layers } of built) {
 }
 
 const kit = {
+  format: 1,
   id: 'virtuosity',
+  version: '1.0.0',
+  instrument: 'drums',
   name: 'Virtuosity Drums',
+  label: { it: 'Batteria jazz · Virtuosity Drums', en: 'Jazz drums · Virtuosity Drums' },
+  summary: { it: 'Batteria jazz suonata con le bacchette, con percussioni', en: 'Contemporary jazz kit played with sticks, with percussion' },
   description: 'Contemporary jazz kit played with sticks, with percussion',
   source: 'Virtuosity Drums 0.925 by Versilian Studios / Karoryfer Samples (Sam Gossner)',
   url: 'https://versilian-studios.com/?p=694',

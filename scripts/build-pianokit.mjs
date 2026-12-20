@@ -159,9 +159,13 @@ for (const { note, layers, db } of built) {
 }
 
 const kit = {
+  format: 1,
   id: ID,
+  version: '1.0.0',
   instrument: 'piano',
   name: 'Steinway B (VCSL)',
+  label: { it: 'Pianoforte a coda · Steinway B', en: 'Grand piano · Steinway B' },
+  summary: { it: 'Pianoforte a coda: chiaro ma caldo, ricco di armonici', en: 'Grand piano: clear but warm, rich in harmonics' },
   description: 'Grand piano: clear but warm, rich in harmonics',
   source: 'Versilian Community Sample Library (VCSL), Grand Piano, Steinway B',
   url: 'https://github.com/sgossner/VCSL',

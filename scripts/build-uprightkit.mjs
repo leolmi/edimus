@@ -33,6 +33,8 @@ const LIBRARIES = {
     peak: -3.7,
     info: {
       name: 'Meatbass',
+      label: { it: 'Contrabbasso caldo · Meatbass', en: 'Warm double bass · Meatbass' },
+      summary: { it: 'Contrabbasso pizzicato: caldo, con un attacco chiaro', en: 'Double bass, plucked: warm, with a clear attack' },
       description: 'Double bass, plucked: warm, with a clear attack',
       source: 'Meatbass 1.001 by Karoryfer Samples (Karoryfer Lecolds)',
       url: 'https://github.com/sfzinstruments/karoryfer.meatbass',
@@ -47,6 +49,8 @@ const LIBRARIES = {
     peak: -3.4,
     info: {
       name: 'Sneakybass',
+      label: { it: 'Contrabbasso morbido · Sneakybass', en: 'Mellow double bass · Sneakybass' },
+      summary: { it: 'Contrabbasso pizzicato piano: scuro e morbido, attacco più lento', en: 'Double bass, plucked very softly: dark and mellow, slower attack' },
       description: 'Double bass, plucked very softly: dark and mellow, slower attack',
       source: 'Sneakybass 1.000 by Karoryfer Samples (Karoryfer Lecolds)',
       url: 'https://github.com/sfzinstruments/karoryfer.sneakybass',
@@ -232,7 +236,9 @@ for (const { note, layers } of built) {
 }
 
 const kit = {
+  format: 1,
   id,
+  version: '1.0.0',
   instrument: 'bass',
   ...library.info,
   license: 'CC0-1.0',

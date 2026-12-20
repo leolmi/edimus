@@ -13,8 +13,9 @@ e vanno lette prima di toccare l'area corrispondente:
 | [docs/data-model.md](docs/data-model.md) | montaggio, sorgenti, clip, tracce, inviluppo, tempo: campi, unità, invarianti, formato file |
 | [docs/timeline.md](docs/timeline.md) | vista multitraccia: disegno su canvas, gesti, scorciatoie, griglia delle battute e marcatura |
 | [docs/effects.md](docs/effects.md) | effetti di traccia: pannello, controlli, elenco degli effetti con parametri e preset (va aggiornato con `EFFECTS`) |
-| [docs/instruments.md](docs/instruments.md) | tracce MIDI e strumenti virtuali (batteria, basso, pianoforte e tromba: modello, kit, riproduzione, strumenti MCP, editor delle note, import/export `.mid`; mancano altri strumenti): modello, kit di campioni, griglia, strumenti MCP, interfaccia |
+| [docs/instruments.md](docs/instruments.md) | tracce MIDI e strumenti virtuali (batteria, basso, pianoforte e tromba: modello, kit, riproduzione, strumenti MCP, editor delle note, import/export `.mid`; mancano altri strumenti): modello, kit di campioni, griglia, strumenti MCP, interfaccia; kit registrabili da cartella e catalogo GitHub (specifica, non ancora realizzata) |
 | [docs/structure.md](docs/structure.md) | struttura del pezzo (traccia delle sezioni con accordi e annotazioni, non suona): modello, griglia copiata, testo degli accordi, pannello, strumenti MCP; sequenze (l'ordine in cui suonare le sezioni) |
+| [docs/leadsheet.md](docs/leadsheet.md) | spartito in stile Real Book per ogni musicista (forma, accordi, melodia del tema, trasporti Do/Si♭/Mi♭/basso, PDF): specifica, non ancora realizzata |
 | [mcp/README.md](mcp/README.md) | server MCP che permette a un'AI di pilotare l'app aperta |
 | [WISHLIST.md](WISHLIST.md) | idee valutate e rimandate (non implementarle senza richiesta) |
 
@@ -38,6 +39,7 @@ e vanno lette prima di toccare l'area corrispondente:
 | `npm run package` | build release + `mcp:build` + cartella portabile `release/edimus/` + pacchetto di aggiornamento (zip + `manifest.json`) |
 | `npm run release` | pubblica il pacchetto di aggiornamento come release GitHub `v<versione>` (GitHub CLI) |
 | `npm run mcp:build` | `mcp/dist/edimus-mcp.exe`: server MCP come eseguibile autonomo (Node SEA) |
+| `npm run kits` | controlla i kit forniti e rigenera `public/instruments/index.json` (dopo aver aggiunto o rifatto un kit) |
 | `npm run licenses` | rigenera `public/licenses.json` e `THIRD_PARTY_LICENSES.md` |
 | `npm run mcp:test` | collaudo del server MCP (con l'app aperta) |
 | `npm run mcp:test:midi` | collaudo degli strumenti MIDI (traccia, clip, pattern di batteria, di basso, di pianoforte e di tromba, export) con l'app aperta |

@@ -1,7 +1,17 @@
 {
+ "format": 1,
  "id": "iowa",
+ "version": "1.0.0",
  "instrument": "trumpet",
  "name": "Bb Trumpet (University of Iowa)",
+ "label": {
+  "it": "Tromba calda con vibrato · Bach Stradivarius",
+  "en": "Warm trumpet with vibrato · Bach Stradivarius"
+ },
+ "summary": {
+  "it": "Tromba solista (Bach Stradivarius) con un leggero vibrato: scura e calda",
+  "en": "Solo trumpet (Bach Stradivarius) with a light vibrato: dark and warm"
+ },
  "description": "Solo trumpet (Bach Stradivarius) with a light vibrato: dark, warm, full in the low and middle notes",
  "source": "University of Iowa Musical Instrument Samples, Bb Trumpet with vibrato (Aren Van Houzen, 2003)",
  "url": "https://theremin.music.uiowa.edu/MISBbtrumpet.html",

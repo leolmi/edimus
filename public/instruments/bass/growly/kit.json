@@ -1,7 +1,17 @@
 {
+ "format": 1,
  "id": "growly",
+ "version": "1.0.0",
  "instrument": "bass",
  "name": "Growlybass",
+ "label": {
+  "it": "Basso elettrico · Growlybass",
+  "en": "Electric bass · Growlybass"
+ },
+ "summary": {
+  "it": "Squier Jazz Bass suonato con le dita, in presa diretta",
+  "en": "Squier Jazz Bass, fingered, recorded direct"
+ },
  "description": "Squier Jazz Bass, fingered, recorded direct",
  "source": "Growlybass 1.002 by Karoryfer Samples (Karoryfer Lecolds)",
  "url": "https://github.com/sfzinstruments/karoryfer.growlybass",

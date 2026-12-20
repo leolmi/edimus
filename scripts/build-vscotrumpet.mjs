@@ -186,9 +186,13 @@ for (const { note, layers } of built) {
 }
 
 const kit = {
+  format: 1,
   id: ID,
+  version: '1.0.0',
   instrument: 'trumpet',
   name: 'Trumpet (VSCO 2 CE)',
+  label: { it: 'Tromba aperta senza vibrato · VSCO', en: 'Open trumpet without vibrato · VSCO' },
+  summary: { it: 'Tromba aperta senza vibrato, ripresa in sala: morbida, più piena nel forte', en: 'Open trumpet without vibrato, recorded in a room: soft and breathy, fuller when played loud' },
   description: 'Open trumpet without vibrato, recorded in a room: soft and breathy, fuller when played loud',
   source: 'VS Chamber Orchestra: Community Edition (Versilian Studios), Trumpet sustain without vibrato',
   url: 'https://github.com/sgossner/VSCO-2-CE',

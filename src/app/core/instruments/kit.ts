@@ -28,10 +28,19 @@ export interface KitPiece {
  * A pitched kit (bass, piano, trumpet) has the sampled notes only: the others play the nearest one at another speed, and the notes last `len`.
  */
 export interface DrumKit {
+  /** Version of the kit format (KIT_FORMAT): a newer one is refused. */
+  format: number;
+  /** [a-z0-9-], the name of the kit folder; written in the montage. */
   id: string;
-  /** Kind of instrument (absent: drums). */
+  /** Version of the kit (semver), for the updates from the catalog. */
+  version: string;
+  /** Kind of instrument, the name of the folder holding the kit folder (absent: drums, for old kits). */
   instrument?: InstrumentType;
   name: string;
+  /** Name shown in the interface (absent: name). */
+  label?: { it: string; en: string };
+  /** One line shown in the interface (absent: description). */
+  summary?: { it: string; en: string };
   description?: string;
   source?: string;
   url?: string;
@@ -55,18 +64,47 @@ export interface DrumKit {
 const KITS: Record<string, InstrumentType> = { virtuosity: 'drums', growly: 'bass', meatbass: 'bass', sneakybass: 'bass', steinway: 'piano', vsco: 'trumpet', iowa: 'trumpet' };
 export const DRUM_KITS = ['virtuosity'];
 export const DEFAULT_DRUM_KIT = 'virtuosity';
-export const BASS_KITS = ['growly', 'meatbass', 'sneakybass'];
-export const DEFAULT_BASS_KIT = 'growly';
+export const BASS_KITS = ['meatbass', 'growly', 'sneakybass'];
+export const DEFAULT_BASS_KIT = 'meatbass';
 export const PIANO_KITS = ['steinway'];
 export const TRUMPET_KITS = ['vsco', 'iowa'];
 /** Kits of each kind of instrument (the first is the default). */
 export const INSTRUMENT_KITS: Record<InstrumentType, readonly string[]> = { drums: DRUM_KITS, bass: BASS_KITS, piano: PIANO_KITS, trumpet: TRUMPET_KITS };
 
+/** Default kit of each kind of instrument: shipped with the app, so it is always there. */
+export const DEFAULT_KITS: Record<InstrumentType, string> = { drums: DEFAULT_DRUM_KIT, bass: DEFAULT_BASS_KIT, piano: 'steinway', trumpet: 'vsco' };
+
 /** Kind of instrument of a kit (drums when unknown). */
 export const kitType = (kit: string): InstrumentType => KITS[kit] ?? 'drums';
 
 /** The default instrument of a kind. */
-export const defaultInstrument = (type: InstrumentType): Instrument => ({ type, kit: INSTRUMENT_KITS[type][0] });
+export const defaultInstrument = (type: InstrumentType): Instrument => ({ type, kit: DEFAULT_KITS[type] });
+
+/** Newest kit format the app reads. */
+export const KIT_FORMAT = 1;
+
+/** Why a kit cannot be used (i18n `kitProblem.<code>`). */
+export type KitProblem = 'json' | 'format' | 'id' | 'type' | 'folder' | 'notes' | 'range';
+
+/**
+ * Checks a kit.json found in `<type>/<id>/`; undefined when it can be used. The sample files are not
+ * checked here: one missing when the kit loads only silences its layer.
+ */
+export function validateKit(kit: unknown, type: string, id: string): KitProblem | undefined {
+  if (!kit || typeof kit !== 'object' || Array.isArray(kit)) return 'json';
+  const k = kit as Partial<DrumKit>;
+  if (!Number.isInteger(k.format) || k.format! < 1 || k.format! > KIT_FORMAT) return 'format';
+  if (typeof k.id !== 'string' || !/^[a-z0-9-]+$/.test(k.id) || k.id !== id) return 'id';
+  // no import of the kinds at run time: the build script (scripts/kits.mjs) runs this file as is
+  const instrument = k.instrument ?? 'drums';
+  if (!Object.hasOwn(DEFAULT_KITS, instrument)) return 'type';
+  if (instrument !== type) return 'folder';
+  const notes = k.notes && typeof k.notes === 'object' ? Object.values(k.notes) : [];
+  const playable = notes.some((p) => Array.isArray(p?.layers) && p.layers.some((l) => Array.isArray(l?.samples) && l.samples.some((s) => typeof s === 'string' && s)));
+  if (!playable) return 'notes';
+  if (k.pitched && !(Number.isInteger(k.range?.lo) && Number.isInteger(k.range?.hi) && k.range!.lo <= k.range!.hi)) return 'range';
+  return undefined;
+}
 
 /** URL of a file of a kit. */
 export const drumKitUrl = (kit: string, file: string) => `instruments/${kitType(kit)}/${encodeURIComponent(kit)}/${encodeURIComponent(file)}`;

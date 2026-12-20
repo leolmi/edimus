@@ -1,0 +1,33 @@
+{
+ "format": 1,
+ "kits": [
+  {
+   "instrument": "drums",
+   "id": "virtuosity"
+  },
+  {
+   "instrument": "bass",
+   "id": "meatbass"
+  },
+  {
+   "instrument": "bass",
+   "id": "growly"
+  },
+  {
+   "instrument": "bass",
+   "id": "sneakybass"
+  },
+  {
+   "instrument": "piano",
+   "id": "steinway"
+  },
+  {
+   "instrument": "trumpet",
+   "id": "vsco"
+  },
+  {
+   "instrument": "trumpet",
+   "id": "iowa"
+  }
+ ]
+}

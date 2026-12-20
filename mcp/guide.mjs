@@ -149,8 +149,8 @@ stereo mix, which is rendered by \`export\`.
   start of the earliest clip).
 
 ## Bass: composing in words
-0. Kits: \`growly\` electric bass (default; rock, funk, pop), \`meatbass\` double bass, warm with a clear attack
-   (walking lines, swing), \`sneakybass\` double bass played very softly, dark and mellow (ballads, quiet jazz).
+0. Kits: \`meatbass\` double bass, warm with a clear attack (default; walking lines, swing), \`growly\` electric
+   bass (rock, funk, pop), \`sneakybass\` double bass played very softly, dark and mellow (ballads, quiet jazz).
    For jazz prefer a double bass.
 1. \`add_midi_track\` {instrument: "bass", kit}, then a clip with \`set_midi_clip\`: same start, bpm and meter
    as the drum clip it plays with (its bar lines must match).

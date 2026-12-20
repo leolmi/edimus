@@ -6,7 +6,8 @@ sullo stesso modello.
 
 Stato: fasi 2–4 fatte (modello, kit, riproduzione ed export, clip sulla timeline, strumenti
 MCP e guida, traccia di batteria dal "+" ed editor delle note); della fase 5 sono fatti
-il basso, il pianoforte con il suo pedale, la tromba e l'import/export `.mid` di tutti; da fare altri strumenti.
+il basso, il pianoforte con il suo pedale, la tromba e l'import/export `.mid` di tutti; da fare altri strumenti
+e i kit registrabili (vedi *Kit registrabili*, fatta la fase 1).
 
 ## Principi
 
@@ -120,7 +121,8 @@ triangolo smorzati.
 
 ```
 public/instruments/<tipo>/<kit>/        (tipo: drums, bass, piano, trumpet)
-  kit.json   { id, instrument?, name, description, source, url, license, mix, sampleRate,
+  index.json { format, kits: [{ instrument, id }] }   // generato da `npm run kits` (vedi *Kit registrabili*)
+  kit.json   { format, id, version, instrument?, name, label, summary, description, source, url, license, mix, sampleRate,
                notes: { "36": { name: 'kick', group?, chokes?, layers: [{ lo, hi, db, samples: [...] }] } },
                aliases: { "35": 36, ... },
                pitched?, polyphonic?, range?: { lo, hi }, release? }      // strumenti intonati (basso, pianoforte, tromba)
@@ -129,7 +131,7 @@ public/instruments/<tipo>/<kit>/        (tipo: drums, bass, piano, trumpet)
 ```
 
 - La cartella del kit dipende dal suo tipo (`KITS` in `core/instruments/kit.ts`: `virtuosity` →
-  `drums`, `growly`, `meatbass` e `sneakybass` → `bass`, `steinway` → `piano`, `vsco` e `iowa` → `trumpet`); i kit di ogni tipo sono in `INSTRUMENT_KITS` (il primo è il predefinito).
+  `drums`, `meatbass`, `growly` e `sneakybass` → `bass`, `steinway` → `piano`, `vsco` e `iowa` → `trumpet`); i kit di ogni tipo sono in `INSTRUMENT_KITS` (il primo è il predefinito).
   Il nome mostrato nell'interfaccia è `kit.<id>` in i18n.
 - **Kit intonati** (`pitched: true`): `notes` contiene solo le note campionate; ogni nota di `range`
   suona la campionata più vicina (a pari distanza quella sopra) a velocità `2^(semitoni/12)`
@@ -272,6 +274,177 @@ node scripts/build-vscotrumpet.mjs <cartella> [--max 10] [--bitrate 96]
   suonano la più vicina spostata (fino a un semitono e mezzo), con un timbro appena diverso. `release` 0,1 s. Risultato: 20 file, ~2,8 MB.
 - Scelta ascoltando la stessa frase con: Iowa senza vibrato (mf e pp), VSCO aperta piano e forte, con sordina straight e Harmon.
   Per una melodia più naturale: note un poco dopo il tempo, attacchi morbidi, un riverbero e un equalizzatore leggero sulla traccia.
+
+## Kit registrabili
+
+Specifica; fatta la fase 1 (vedi *Fasi*). Obiettivo: un kit nuovo non richiede nessuna modifica al codice. Basta che la sua
+cartella stia in una cartella di kit, messa lì a mano o scaricata dal catalogo del repository GitHub. I **tipi** di
+strumento restano nel codice (`InstrumentType`: editor, griglia, MCP, import `.mid` dipendono dal tipo): un kit può
+essere solo di un tipo che l'app conosce.
+
+### Il kit
+
+La cartella e il `kit.json` restano quelli di *Kit di campioni*, con qualche campo in più:
+
+```
+<tipo>/<id>/              la cartella si chiama come instrument e id del kit.json
+  kit.json
+  *.ogg                   i file citati in samples (Ogg Opus; anche wav e flac, decodificati dal browser)
+  LICENSE                 consigliato: licenza e attribuzione dei campioni
+```
+
+```ts
+kit.json {
+  format: 1;                         // versione del formato dei kit; l'app rifiuta quelli più nuovi del suo KIT_FORMAT
+  id: string;                        // [a-z0-9-], unico; è quello scritto nel montaggio
+  version: string;                   // versione del kit (semver: 1.0.0), per gli aggiornamenti dal catalogo
+  instrument: InstrumentType;        // obbligatorio nei kit nuovi (assente = drums, solo per compatibilità)
+  label?: { it: string; en: string } // nome nell'interfaccia; assente = name
+  summary?: { it: string; en: string } // una riga di descrizione nell'interfaccia; assente = description
+  ...                                // name, description, source, url, license, mix, sampleRate, notes, aliases,
+                                     // pitched, polyphonic, range, release: come oggi
+}
+```
+
+- I nomi dei kit escono da `i18n` (`kit.<id>`) e passano nel `kit.json` (`label`), anche per quelli forniti con l'app.
+- **Validazione** alla scoperta (`validateKit`, funzione pura in `core/instruments/kit.ts`): `format` supportato, `id` uguale
+  alla cartella e `instrument` uguale alla cartella del tipo, tipo conosciuto, almeno una nota con almeno uno strato e un campione;
+  per un kit intonato anche `range`. Un kit non valido non entra nei menu: compare nella finestra *Strumenti* con il motivo.
+  I file dei campioni non si controllano alla scoperta: uno che manca al caricamento fa tacere solo il suo strato, con un avviso.
+
+### Dove stanno
+
+| Origine | Neutralino | Web |
+|---|---|---|
+| **forniti** con l'app | `instruments/` tra gli asset (da `public/instruments/`) | uguale |
+| **utente** (scaricati o aggiunti) | cartella `kits/` accanto all'app (dai sorgenti `tools/kits/`, fuori da git, come yt-dlp) | Origin Private File System, cartella `kits/` |
+
+- I kit forniti sono elencati in `instruments/index.json`, generato in build (`npm run kits`, lanciato anche da `package`):
+  il browser non può elencare una cartella servita.
+- I kit utente si trovano scorrendo `kits/<tipo>/<id>/kit.json`. Una cartella senza `kit.json` è un download non finito:
+  si ignora e si cancella.
+- **Stesso id** in tutte e due: vince la versione più alta, a pari versione quello fornito. Così un aggiornamento dal
+  catalogo di un kit fornito non tocca la cartella dell'app.
+- Gli aggiornamenti dell'app non toccano `kits/`.
+
+### Porta `KitStore`
+
+Una porta nuova in `core/platform/` (implementata in `src/platform/neutralino/` e `src/platform/web/`); cade il principio
+"non serve una porta nuova" di *Principi*.
+
+```ts
+KitStore {
+  list(): Promise<KitEntry[]>;                       // kit forniti e utente, validati
+  read(entry: KitEntry, file: string): Promise<ArrayBuffer>;
+  install(type, id, files: AsyncIterable<{ name, data }>): Promise<void>; // scrive kit.json per ultimo
+  remove(entry: KitEntry): Promise<void>;            // solo kit utente
+  addFromFolder?(): Promise<KitEntry | null>;        // sceglie una cartella e la copia nei kit utente
+  reveal?(): Promise<void>;                          // apre la cartella kits/ (solo Neutralino)
+}
+KitEntry { kit: DrumKit; origin: 'builtin' | 'user'; size?: number; problem?: string }
+```
+
+- `InstrumentService` legge i file da `KitStore.read` invece che da `fetch(drumKitUrl(...))`. Per i kit forniti
+  l'implementazione continua a usare `fetch`.
+- Al posto di `KITS` e `INSTRUMENT_KITS` c'è un `KitRegistryService` con i kit disponibili (un signal). Si riempie
+  all'avvio, alla fine di un download, alla rimozione di un kit e con *Aggiorna* nella finestra *Strumenti*.
+- **Predefinito** di ogni tipo: resta nel codice (`DEFAULT_KITS: Record<InstrumentType, string>`) e deve essere un kit
+  fornito, così c'è sempre.
+- Ordine nei menu: i forniti nell'ordine di `index.json`, poi quelli utente per nome.
+
+### Catalogo
+
+- Il catalogo sta nel repository degli aggiornamenti (impostazione `updateRepo`, ramo `master`), in `kits/catalog.json`.
+  Lo genera `npm run kits` da tutti i kit del repository, forniti e no.
+- I kit solo scaricabili stanno in git in `kits/<tipo>/<id>/`. Quelli forniti restano in `public/instruments/`.
+- I file si scaricano uno per uno da `raw.githubusercontent.com`, che risponde con CORS: lo stesso codice funziona anche
+  nella versione web e non serve estrarre uno zip.
+
+```ts
+catalog.json {
+  format: 1;
+  kits: {
+    id, version, instrument, format, label, summary, license, source, url;
+    path: string;                          // cartella nel repository: public/instruments/piano/steinway
+    files: { name: string; size: number; sha256: string }[];   // kit.json compreso
+  }[]
+}
+```
+
+- **Download** (`KitCatalogService`, in `core/instruments/`):
+  - scarica i file e ne controlla dimensione e sha256;
+  - passa tutto a `KitStore.install`, che scrive `kit.json` per ultimo;
+  - un errore lascia la cartella senza `kit.json`, che sparirà alla scoperta successiva;
+  - mostra l'avanzamento in MB e si può annullare.
+- **Aggiornamenti**: un kit installato con una versione più vecchia di quella del catalogo mostra *Aggiorna*. Il catalogo
+  si legge all'apertura della finestra *Strumenti*, mai in automatico.
+- Un kit del catalogo con `format` più nuovo dell'app compare con *Richiede una versione più recente di edimus*.
+- Nel catalogo entrano solo kit con licenza compatibile (CC0, CC-BY, o comunque da poter redistribuire), come quelli forniti.
+
+### Montaggio con un kit che non c'è
+
+- `Instrument.kit` resta l'id scritto, anche quando il kit manca: oggi `sanitizeMidiClip` lo sostituisce con il predefinito,
+  e salvando lo perderebbe. Non serve cambiare la versione del formato del montaggio.
+- In riproduzione e nell'export la traccia suona con il kit predefinito del tipo.
+- La traccia mostra un avviso (icona sull'intestazione e riga nella scheda Info): *Kit «id» non installato*, con
+  *Scarica* se il kit è nel catalogo.
+- L'export avvisa prima di partire se una traccia usa un kit sostituito.
+
+### Licenze
+
+- `npm run licenses` continua a elencare i kit forniti.
+- I kit utente compaiono in *Info e licenze*, in una sezione *Kit installati*, con `source`, `url`, `license` e il testo di
+  `LICENSE` se c'è, letti a runtime.
+- I kit aggiunti a mano sono responsabilità di chi li aggiunge: l'app mostra la loro licenza e non la controlla.
+
+### Interfaccia
+
+- Finestra **Strumenti** (dialog Material), aperta dal menu *Strumento* della scheda Info (*Altri kit…*) e dall'Aiuto.
+  Mostra i kit per tipo:
+  - **installati**: nome, origine (fornito / scaricato / aggiunto), versione, dimensione, licenza, *Rimuovi* (solo kit utente).
+    Rimuovere un kit usato nel montaggio aperto lo chiede prima, con `AskService`.
+  - **nel catalogo**: quelli non installati, con dimensione e *Scarica*; quelli più nuovi di quello installato, con *Aggiorna*.
+  - **non validi**: cartella e motivo.
+  - In fondo: *Aggiungi da cartella…*, *Apri la cartella dei kit* (Neutralino) e *Aggiorna*.
+- Il menu *Strumento* della scheda Info elenca tutti i kit del tipo, forniti e utente.
+- Testi in `it.ts` ed `en.ts`; Guida e Come fare (*Aggiungere un kit*) in `help-content.ts`.
+
+### MCP
+
+- `list_instruments` riporta anche i kit utente, con `origin` e `version`; con `catalog: true` anche quelli scaricabili.
+- `install_kit { id }` scarica un kit dal catalogo. L'AI lo usa solo se l'utente lo chiede, perché scarica dalla rete.
+- `add_midi_track` e `set_track` accettano ogni kit installato del tipo.
+- La guida `mcp/guide.mjs` spiega che un kit mancante suona con il predefinito.
+
+### Come preparare un kit
+
+Gli script `build-*.mjs` restano il modo di ricavare un kit da una raccolta di campioni. Per un kit nuovo:
+
+1. Cartella `<tipo>/<id>/` con i campioni in Ogg Opus 48 kHz e il `kit.json` (i `db` si misurano come in *Kit di campioni*).
+2. Prova: si copia nella cartella `kits/` e si preme *Aggiorna* nella finestra *Strumenti*.
+3. Per pubblicarlo: si mette in `kits/` nel repository e si lancia `npm run kits`, che aggiorna `catalog.json`.
+
+### Kit forniti
+
+Con l'app c'è un kit per tipo, il predefinito: Virtuosity, Meatbass, Steinway e VSCO (~26 MB invece di ~41).
+Growly, Sneakybass e Iowa (~15 MB) passano da `public/instruments/` a `kits/` nel repository e si scaricano dal catalogo.
+Un montaggio che li usa li trova come kit mancanti (vedi sopra).
+
+### Scelte aperte
+
+- **Cartella dei kit utente nelle Impostazioni**, per esempio per tenerli fuori da un'app portabile su chiavetta. Proposta:
+  non subito, si aggiunge dopo se serve.
+
+### Fasi
+
+1. `format`, `version`, `label` e `summary` nei `kit.json` esistenti; `validateKit`; `index.json` e `npm run kits`. ✔
+   (`npm run kits` esegue `kit.ts` così com'è, quindi `validateKit` non importa valori a runtime; in più controlla che
+   ci siano i campioni, `version` x.y.z, `label` e `summary` in it ed en e il predefinito di ogni tipo. L'interfaccia
+   usa ancora `kit.<id>` di i18n: passa a `label` con il `KitRegistryService` della fase 2.)
+2. Porta `KitStore`, `KitRegistryService` al posto di `KITS`/`INSTRUMENT_KITS`, kit utente dalla cartella e kit mancante
+   conservato nel montaggio.
+3. Catalogo, download e finestra *Strumenti*; licenze dei kit installati; Growly, Sneakybass e Iowa spostati in `kits/`.
+4. MCP (`list_instruments`, `install_kit`) e guida; aiuto in linea.
 
 ## Riproduzione ed export
 
