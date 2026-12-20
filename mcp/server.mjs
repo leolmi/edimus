@@ -559,7 +559,7 @@ appTool(
     beatUnit: z.union([z.literal(4), z.literal(8)]).optional().describe('Note of the beat: 4 (x/4, default) or 8 (x/8: the beat is an eighth, bpm counts eighths, grid resolutions 8, 16, 24, 32, 48)'),
     bars: z.number().int().min(1).max(2000).optional(),
     swing: z.number().min(0).max(1).optional().describe('Delays the off-beat sixteenths (2nd and 4th of each quarter): 0 straight, 1 triplet position (eighth-note shuffle: write it with resolution 12)'),
-    humanize: z.number().min(0).max(1).optional().describe('Small deterministic variations of timing (up to ±12 ms) and velocity (±12) at 1'),
+    humanize: z.number().min(0).max(1).optional().describe('Small deterministic variations of timing (up to ±30 ms) and velocity (±12) at 1'),
   },
 );
 appTool(

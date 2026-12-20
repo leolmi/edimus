@@ -533,7 +533,7 @@ Un montaggio che li usa li trova come kit mancanti e all'apertura offre di scari
   si ferma lì; una nota ancora tenuta dalla sua `len` attraversa il cambio. Solo durata: i campioni sono senza
   pedale, quindi manca la risonanza delle altre corde; niente mezzo pedale.
 - Swing (`midiHits`): le semicrome in levare (la seconda di ogni croma) si spostano fino a
-  1/6 di croma a swing 1 (terzina), anche nei metri in ottavi. Humanize: fino a ±12 ms e ±12 di velocity a humanize 1,
+  1/6 di croma a swing 1 (terzina), anche nei metri in ottavi. Humanize: fino a ±30 ms e ±12 di velocity a humanize 1 (0,2-0,4: ±6-12 ms, un musicista vero),
   con un generatore pseudocasuale il cui seme è l'id della clip, quindi due ascolti suonano
   identici e l'export coincide con quello che si è sentito.
 - I colpi battuti poco prima del punto di partenza (entro la durata del campione più lungo)

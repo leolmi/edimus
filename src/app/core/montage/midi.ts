@@ -289,8 +289,8 @@ function noise(seed: number): number {
   return (((t ^ (t >>> 14)) >>> 0) / 4294967296) * 2 - 1;
 }
 
-/** Largest timing change of humanize at 1 (s) and of the velocity. */
-const HUMANIZE_TIME = 0.012;
+/** Largest timing change of humanize at 1 (s) and of the velocity: a player is a few ms off, ±12 ms was not heard at 0.2-0.4. */
+const HUMANIZE_TIME = 0.03;
 const HUMANIZE_VEL = 12;
 
 /** Beat where a note on `beat` plays with the swing of the clip: the off-beat sixteenths move up to the triplet position. */
