@@ -50,6 +50,8 @@ stereo mix, which is rendered by \`export\`.
   - \`locked\`: locked by the user (padlock on the clip): it keeps track, place, length and
     timing, and edits that would move, cut or remove it fail (envelope and effects still work);
     \`lock_clip\` locks or unlocks it, but ask the user before unlocking a clip they locked;
+  - \`muted\`: muted by the user (loudspeaker on the clip): it stays in place but is not heard in playback
+    or export; \`mute_clip\` mutes or unmutes an audio or MIDI clip (allowed also on a locked montage);
   - \`take\` (only on a take): \`{n, group, active}\`. Recording again over a passage of a track makes the
     **takes** of it: overlapping clips of one group, numbered from 1 for good (people say "take 3" to pick one);
     only the \`active\` one plays (mix, export, audible), the others are silent rows under it. \`choose_take\`

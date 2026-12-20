@@ -437,6 +437,13 @@ appTool(
   { clipId: z.string(), locked: z.boolean().optional() },
 );
 appTool(
+  'mute_clip',
+  'Mute clip',
+  'Mutes an audio or MIDI clip (muted true, default) or unmutes it (false): it stays in place but is not heard, in playback and ' +
+    'in the export (muted: true in get_state). Sections of the structure do not play. Like the mute of a track, allowed also on a locked montage.',
+  { clipId: z.string(), muted: z.boolean().optional() },
+);
+appTool(
   'choose_take',
   'Choose take',
   'Makes a take (a clip with take in get_state: one of the recordings of the same passage of a track) the one that plays; ' +

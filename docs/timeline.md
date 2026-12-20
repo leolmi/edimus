@@ -211,6 +211,15 @@ I pulsanti del trasporto *marker precedente* (⏮, Backspace, `EditService.previ
 estremi dell'intervallo selezionato e i marker del loop di clip); senza marker vanno all'inizio o alla fine. Servono
 anche a mettere il cursore dove partire con una registrazione.
 
+## Muto di una clip
+
+`Clip.muted` / `MidiClip.muted` (le sezioni non suonano: `canMute`). Sulla clip sotto il puntatore e su quelle
+silenziate compare, a sinistra del lucchetto, l'altoparlante (`volume_up` / `volume_off`, se la clip in vista ha
+spazio per entrambi); stessa voce nel menu della clip. `EditService.toggleClipMute` (`withClipMuted`) vale per tutte le
+clip selezionate se la cliccata è tra queste; è una modifica d'ascolto (`update(…, true)`), quindi anche a montaggio
+bloccato e su clip bloccate. La clip silenziata è disegnata sbiadita e il mix (ascolto, export, durata udibile) la
+salta. MCP: `mute_clip`, `muted` in `get_state`.
+
 ## Blocco del montaggio
 
 `MontageService.locked`, pulsante lucchetto accanto al titolo (grigio aperto, rosso chiuso) o

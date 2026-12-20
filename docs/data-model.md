@@ -5,7 +5,7 @@ Tipi in `src/app/core/montage/montage.model.ts`, `envelope.ts`, `src/app/core/au
 ## Montage
 
 ```ts
-Montage { version: 12; title?: string; channels: 1 | 2; sources: AudioSource[]; tracks: Track[]; markers?: Marker[]; master?: MasterChannel }
+Montage { version: 13; title?: string; channels: 1 | 2; sources: AudioSource[]; tracks: Track[]; markers?: Marker[]; master?: MasterChannel }
 Marker { id: string; time: number; name: string }
 MasterChannel { volume?: number; effects?: TrackEffect[] }
 ```
@@ -79,7 +79,7 @@ TrackEffect { id: string /* unico nella traccia */; type: 'eq' | 'compressor' | 
 ## Clip MIDI
 
 Note di uno strumento, in battiti, con un tempo costante della clip (`bpm`, `beatsPerBar`, `beatUnit?` 8 per i metri in ottavi, `bars`
-intere, `notes`, `swing?`, `humanize?`, `locked?`; `kind: 'midi'`). Campi, operazioni (sempre a
+intere, `notes`, `swing?`, `humanize?`, `locked?`, `muted?`; `kind: 'midi'`). Campi, operazioni (sempre a
 battute intere) e riproduzione in [instruments.md](instruments.md).
 
 ## Sezioni della struttura
@@ -99,6 +99,7 @@ annotazioni. Campi, invarianti e testo in [structure.md](structure.md).
 | `pitch?` | semitoni | trasposizione indipendente dalla velocità; default 0 |
 | `varispeed?` | | `true`: la velocità cambia anche il pitch (nastro), `pitch` si somma; `false`: stretch Rubber Band |
 | `envelope?` | s sorgente | inviluppo di volume della clip (dissolvenze), ordinato per tempo; assente = guadagno unitario |
+| `muted?` | | silenziata dall'utente: resta al suo posto ma non suona (`soundingClips`: ascolto ed export); anche sulle clip MIDI |
 | `take?` | | una delle riprese di un passaggio: `{ group, n, active? }` (vedi *Take*); assente = clip normale |
 
 Conversioni (usare sempre queste):
@@ -268,3 +269,5 @@ Migrazioni:
 - **10 → 11**: aggiunge solo le take (`Clip.take`), nulla da convertire: le versioni precedenti le suonerebbero tutte.
 - **11 → 12**: aggiunge solo il canale master (`Montage.master`), nulla da convertire: le versioni precedenti
   suonerebbero il mix senza i suoi effetti e il suo volume.
+- **12 → 13**: aggiunge solo il muto delle clip (`Clip.muted`, `MidiClip.muted`), nulla da convertire: le versioni
+  precedenti suonerebbero le clip silenziate.

@@ -12,7 +12,7 @@ import { anchorOf, barMeter, gridPoints, isVariable, meanBpm, pinBar } from '../
 import { type RhythmReport, type TrackOptions, UNCERTAIN_BAR } from '../audio/rhythm';
 import { EFFECTS, TrackEffect, sanitizeEffects, setTrackEffects } from '../effects/effects';
 import { applyCrossfade, findCrossfade } from '../montage/crossfade';
-import { copyClips, cropToRange, deleteRange, pasteClips, setClipTiming, splitAt, trimClip, withClipLocked } from '../montage/edits';
+import { copyClips, cropToRange, deleteRange, pasteClips, setClipTiming, splitAt, trimClip, withClipLocked, withClipMuted } from '../montage/edits';
 import { EnvelopePoint, clipGainAt, withFade } from '../montage/envelope';
 import {
   MONTAGE_EXTENSION,
@@ -48,6 +48,7 @@ import {
   MASTER_ID,
   masterVolume,
   withMasterVolume,
+  canMute,
 } from '../montage/montage.model';
 import { InstrumentService } from '../instruments/instrument.service';
 import { MidiFilesService } from '../midi-files.service';
@@ -944,6 +945,14 @@ export class AiCommandsService {
       return this.clipState(clip.id);
     },
 
+    // --- mute of a clip (like the mute of a track: allowed also on a locked montage)
+    mute_clip: async (p) => {
+      const { clip } = this.anyClip(String(p['clipId']));
+      if (!canMute(clip)) throw new Error('A section of the structure does not play: it cannot be muted');
+      this.montages.update((m) => withClipMuted(m, clip.id, p['muted'] !== false), true);
+      return this.clipState(clip.id);
+    },
+
     // --- takes
     choose_take: async (p) => {
       const { clip, track } = this.clip(String(p['clipId']));
@@ -1191,6 +1200,8 @@ export class AiCommandsService {
       mode: clip.varispeed ? 'varispeed' : 'stretch',
       // locked by the user: it keeps place, length and timing
       locked: !!clip.locked,
+      // muted by the user: not heard
+      muted: !!clip.muted,
       // one of the takes of a passage: its number, its group, and whether it is the one that plays
       ...(clip.take ? { take: { n: clip.take.n, group: clip.take.group, active: !!clip.take.active } } : {}),
       bpm: tempo ? round(meanBpm(tempo) * clipRate(clip), 2) : null,
@@ -1222,6 +1233,7 @@ export class AiCommandsService {
       ...(clip.swing ? { swing: clip.swing } : {}),
       ...(clip.humanize ? { humanize: clip.humanize } : {}),
       locked: !!clip.locked,
+      muted: !!clip.muted,
     };
   }
 

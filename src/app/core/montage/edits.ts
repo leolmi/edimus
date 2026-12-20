@@ -2,7 +2,7 @@ import type { Tempo } from '../audio/tempo';
 import { addChartClips, chartPortion, splitChart, trimChart } from './chart';
 import { midiPortion, splitMidiClip, trimMidiClip } from './midi';
 import { withTakes } from './takes';
-import { AudioSource, ChartClip, Montage, Track, TrackClip, clipKind, clipRate, copyName, isAudioClip, isChartClip, isMidiClip, trackKind } from './montage.model';
+import { AudioSource, ChartClip, canMute, Montage, Track, TrackClip, clipKind, clipRate, copyName, isAudioClip, isChartClip, isMidiClip, trackKind } from './montage.model';
 
 /** Length of a clip on the timeline (resolves `duration: 0` with the source length). */
 export type ClipLength = (clip: TrackClip) => number;
@@ -301,6 +301,11 @@ export function moveTrack(montage: Montage, trackId: string, index: number): Mon
 }
 
 /** Locks a clip against edits, or unlocks it. */
+/** Mutes or unmutes a clip that plays sound (audio or MIDI). */
+export function withClipMuted(montage: Montage, clipId: string, muted: boolean): Montage {
+  return mapClips(montage, (clip) => (clip.id !== clipId || !canMute(clip) || !!clip.muted === muted ? [clip] : [{ ...clip, muted: muted || undefined }]));
+}
+
 export function withClipLocked(montage: Montage, clipId: string, locked: boolean): Montage {
   return mapClips(montage, (clip) => (clip.id !== clipId || !!clip.locked === locked ? [clip] : [{ ...clip, locked: locked || undefined }]));
 }

@@ -10,9 +10,10 @@ export const BUNDLE_EXTENSION = 'edimuspack';
  * 2: volume envelopes on the clips (in source time) and a single volume per track; 3: effects per track; 4: markers,
  * track pan and locked clips; 5: audio input of a track; 6: MIDI tracks (instrument) and MIDI clips;
  * 7: structure track (chart clips); 8: piano, with its pedal; 9: trumpet; 10: sequences (route tracks), tracks in any order;
- * 11: takes (several recordings of a passage on a track, one heard); 12: master channel (volume and effects of the mix).
+ * 11: takes (several recordings of a passage on a track, one heard); 12: master channel (volume and effects of the mix);
+ * 13: muted clips.
  */
-export const MONTAGE_VERSION = 12;
+export const MONTAGE_VERSION = 13;
 
 export const AUDIO_EXTENSIONS = ['wav', 'mp3', 'flac', 'ogg', 'oga', 'opus', 'm4a', 'aac', 'aif', 'aiff', 'wma'];
 
@@ -61,6 +62,8 @@ export interface Clip {
    * track effects stay editable); an edit that would move, cut or remove it is refused.
    */
   locked?: boolean;
+  /** Muted by the user: it stays in place but is not heard (playback and export). */
+  muted?: boolean;
   /** One of the takes of the same passage, recorded again on the track (see takes.ts); none = a plain clip. */
   take?: ClipTake;
 }
@@ -145,6 +148,8 @@ export interface MidiClip {
   played?: { from: number; to: number };
   /** See `Clip.locked`. */
   locked?: boolean;
+  /** See `Clip.muted`. */
+  muted?: boolean;
 }
 
 /** A chord of a chart clip. */
@@ -210,6 +215,12 @@ export const isHeard = (clip: Clip) => !clip.take || !!clip.take.active;
 
 /** Audio clips of a track that play: the silent takes left out. */
 export const heardClips = (track: Track): Clip[] => audioClips(track).filter(isHeard);
+
+/** Audio clips of a track that sound: the heard ones not muted by the user. */
+export const soundingClips = (track: Track): Clip[] => heardClips(track).filter((c) => !c.muted);
+
+/** Clips that can be muted: those that play sound (audio and MIDI, not the sections of the structure). */
+export const canMute = (clip: TrackClip): clip is Clip | MidiClip => !isChartClip(clip);
 
 /** Denominator of the meter of a MIDI clip (or of a section). */
 export const beatUnit = (clip: { beatUnit?: 4 | 8 }): 4 | 8 => clip.beatUnit ?? 4;

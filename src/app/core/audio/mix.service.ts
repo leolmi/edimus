@@ -14,7 +14,7 @@ import {
   audioClips,
   clipRate,
   isAudioClip,
-  heardClips,
+  soundingClips,
   isMidiClip,
   isMidiTrack,
   isProcessed,
@@ -146,7 +146,7 @@ export interface ScheduledMix {
 function prepareHits(track: Track, kit: LoadedKit, from: number, until: number): PreparedHit[] {
   const hits: (PreparedHit & { note: number; duration?: number })[] = [];
   for (const clip of track.clips) {
-    if (!isMidiClip(clip)) continue;
+    if (!isMidiClip(clip) || clip.muted) continue;
     for (const hit of midiHits(clip, from, until, kit.kit.polyphonic)) {
       const voice = kitVoice(kit.kit, hit.note);
       if (!voice) continue;
@@ -246,7 +246,7 @@ export class MixService {
         if (kit) mix.midi.push({ input, hits: prepareHits(track, kit, from - longestSample(kit), until), next: 0, ringing: [] });
         continue;
       }
-      for (const clip of heardClips(track)) {
+      for (const clip of soundingClips(track)) {
         const buffer = this.bufferOf(clip);
         const length = this.timeline.clipLength(clip);
         if (!buffer || clip.start + length <= from || clip.start >= until) continue;
@@ -442,7 +442,7 @@ export class MixService {
         end = Math.max(end, lastSound(hits));
         continue;
       }
-      for (const clip of heardClips(track)) {
+      for (const clip of soundingClips(track)) {
         const buffer = this.bufferOf(clip);
         if (!buffer) return null;
         const length = this.timeline.clipLength(clip);
@@ -488,7 +488,7 @@ export class MixService {
       .tracks.every((t) =>
         isMidiTrack(t)
           ? !t.clips.length || !t.instrument || !!this.instruments.ready(t.instrument)
-          : heardClips(t).every((c) => this.bufferOf(c) !== undefined),
+          : soundingClips(t).every((c) => this.bufferOf(c) !== undefined),
       );
   }
 

@@ -585,6 +585,13 @@
         <mat-icon>{{ clip.locked ? 'lock_open' : 'lock' }}</mat-icon
         >{{ (clip.locked ? (clip.count > 1 ? 'clipLock.unlockMany' : 'clipLock.unlock') : clip.count > 1 ? 'clipLock.lockMany' : 'clipLock.lock') | t: { n: clip.count } }}
       </button>
+      @if (clip.muted !== null) {
+        <!-- like the mute of a track: also on a locked montage -->
+        <button mat-menu-item (click)="edits.toggleClipMute(clip.clipId)">
+          <mat-icon>{{ clip.muted ? 'volume_up' : 'volume_off' }}</mat-icon
+          >{{ (clip.muted ? (clip.count > 1 ? 'clipMute.unmuteMany' : 'clipMute.unmute') : clip.count > 1 ? 'clipMute.muteMany' : 'clipMute.mute') | t: { n: clip.count } }}
+        </button>
+      }
       <button mat-menu-item (click)="edits.copy()">
         <mat-icon>content_copy</mat-icon>{{ (clip.count > 1 ? 'clipMenu.copyMany' : 'clipMenu.copy') | t: { n: clip.count } }}
       </button>

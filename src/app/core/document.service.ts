@@ -271,7 +271,8 @@ export class DocumentService {
       yes: this.i18n.t('kits.download'),
       no: this.i18n.t('upgrade.later'),
     });
-    if (choice === 'yes') openKitsDialog(this.dialogs, { download: missing });
+    const first = this.montages.montage().tracks.find((t) => t.instrument?.kit === missing[0])?.instrument?.type;
+    if (choice === 'yes') openKitsDialog(this.dialogs, { download: missing, instrument: first });
   }
 
   /** Reopens a file of the recent list; one that is gone leaves the list, unless pinned. */

@@ -49,6 +49,7 @@ MidiClip {
   swing?: number;         // 0..1, ritarda le semicrome pari (0 = dritto)
   humanize?: number;      // 0..1, piccole variazioni di tempo e velocity (deterministiche)
   locked?: boolean;
+  muted?: boolean;        // silenziata: le sue note non suonano
 }
 
 MidiNote {
@@ -407,7 +408,7 @@ Quando Growly, Sneakybass e Iowa usciranno dall'app, i montaggi che li usano li 
 montaggio aperto su un altro PC, che non ha i kit utente di chi l'ha fatto.
 
 - **Non è una questione di formato.** Un kit mancante dipende da cosa c'è installato, non da quando è stato salvato il
-  file: la versione del formato resta 12 e `parseMontage` (pura, non conosce i kit installati) non tocca i kit. Scartata
+  file: la versione del formato non cambia per i kit e `parseMontage` (pura, non conosce i kit installati) non tocca i kit. Scartata
   l'idea di un formato 13 che sostituisce gli id dei kit tolti: perderebbe la scelta, mentre l'id conservato fa tornare il
   suono giusto appena il kit si installa.
 - **Il formato ha il suo meccanismo generale**, già fatto: un file di un formato più vecchio si apre aggiornato e risulta
@@ -435,7 +436,11 @@ montaggio aperto su un altro PC, che non ha i kit utente di chi l'ha fatto.
 ### Interfaccia
 
 - Finestra **Strumenti** (`features/kits/kits-dialog.component.ts`, `openKitsDialog`), aperta dal menu *Strumento* della scheda Info (*Altri kit…*), da *Scarica…* di un kit mancante, dalla domanda all'apertura di un montaggio e dall'Aiuto (scheda Info, *Strumenti…*).
-  Mostra i kit per tipo:
+  Mostra una categoria per volta, scelta in alto (una per tipo di strumento, con il numero di kit; *Non validi* solo se
+  ce ne sono). Aperta da una traccia o per scaricare kit mancanti parte dalla categoria di quello strumento
+  (`KitsDialogData.instrument`). Sotto le categorie una ricerca (parole tutte presenti in id, nome o descrizione, nelle
+  due lingue per il catalogo) e il filtro *Tutti* / *Installati* / *Da scaricare*. L'elenco ha altezza fissa e scorre;
+  avanzamento del download e messaggi restano sotto. Nella categoria:
   - **installati**: nome, origine (fornito / scaricato / aggiunto: un kit utente risulta scaricato se il catalogo ha la stessa versione), versione, dimensione, licenza, *Rimuovi* (solo kit utente).
     Rimuovere un kit usato nel montaggio aperto lo chiede prima, con `AskService`.
   - **nel catalogo**: quelli non installati, con dimensione e *Scarica*; quelli più nuovi di quello installato, con *Aggiorna*.

@@ -13,7 +13,7 @@ import { formatDuration } from '../../core/format';
 import { KitRegistryService } from '../../core/instruments/kit-registry.service';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../core/i18n/translate.pipe';
-import { Track, audioClips, isChartTrack, isMidiTrack, isRouteTrack } from '../../core/montage/montage.model';
+import { Instrument, Track, audioClips, isChartTrack, isMidiTrack, isRouteTrack } from '../../core/montage/montage.model';
 import { MontageService } from '../../core/montage/montage.service';
 import { RouteService } from '../../core/route.service';
 import { SettingsService } from '../../core/settings.service';
@@ -69,7 +69,7 @@ const MORE_KITS = ':more';
         </app-field>
         @if (track.instrument && kitRegistry.missing(track.instrument)) {
           <p class="hint error">{{ 'kit.missingHint' | t: { id: track.instrument.kit } }}</p>
-          <button mat-stroked-button class="files" (click)="downloadKit(track.instrument.kit)">
+          <button mat-stroked-button class="files" (click)="downloadKit(track.instrument)">
             <mat-icon>cloud_download</mat-icon>
             {{ 'kit.download' | t }}
           </button>
@@ -444,11 +444,11 @@ export class TrackInfoPanelComponent {
     }
     // the menu shows the kit of the track again: the window is not a choice
     select.writeValue(track.instrument?.kit);
-    openKitsDialog(this.dialogs);
+    openKitsDialog(this.dialogs, { instrument: track.instrument?.type });
   }
 
-  protected downloadKit(id: string): void {
-    openKitsDialog(this.dialogs, { download: [id] });
+  protected downloadKit(instrument: Instrument): void {
+    openKitsDialog(this.dialogs, { download: [instrument.kit], instrument: instrument.type });
   }
 
   protected rename(track: Track, input: HTMLInputElement): void {

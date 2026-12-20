@@ -18,6 +18,7 @@ import {
   isMidiClip,
   isMidiTrack,
   isHeard,
+  canMute,
   isProcessed,
   midiClipLength,
   toSource,
@@ -78,6 +79,8 @@ const CHANNEL_GAP = 2;
 /** Size (px) of the padlock of a clip, and narrowest clip (in view) showing it. */
 const LOCK_SIZE = 20;
 const LOCK_ROOM = 32;
+/** Opacity of a muted clip (on top of that of the lane). */
+const MUTED_ALPHA = 0.35;
 /** Dash of the border of a locked clip. */
 const LOCKED_DASH = [6, 3];
 
@@ -117,12 +120,29 @@ const BAR_NUMBER_Y = 24;
       <div
         class="clip-name"
         [class.section]="name.section"
+        [class.muted]="name.muted"
         [style.left.px]="name.left"
         [style.width.px]="name.width"
         [style.bottom.px]="name.section ? null : takeRoom() + 3"
       >
         <span [matTooltip]="name.summary" matTooltipShowDelay="400">{{ name.text }}</span>
       </div>
+    }
+    @for (mute of mutes(); track mute.id) {
+      <!-- the loudspeaker left of the padlock: crossed out on a muted clip, plain on the clip under the pointer -->
+      <button
+        mat-icon-button
+        class="clip-lock"
+        [class.locked]="mute.muted"
+        [style.left.px]="mute.x"
+        [matTooltip]="(mute.muted ? 'clipMute.muted' : 'clipMute.unmuted') | t"
+        matTooltipShowDelay="400"
+        (pointerdown)="$event.stopPropagation()"
+        (dblclick)="$event.stopPropagation()"
+        (click)="edits.toggleClipMute(mute.id)"
+      >
+        <mat-icon>{{ mute.muted ? 'volume_off' : 'volume_up' }}</mat-icon>
+      </button>
     }
     @for (lock of locks(); track lock.id) {
       <!-- the padlock in the top right corner, kept in view: closed on a locked clip, open on the clip under the pointer -->
@@ -196,7 +216,8 @@ const BAR_NUMBER_Y = 24;
         --mat-icon-button-icon-color: var(--mat-sys-error);
       }
     }
-    :host(.silent) .clip-name {
+    :host(.silent) .clip-name,
+    .clip-name.muted {
       opacity: 0.5;
     }
   `,
@@ -236,7 +257,7 @@ export class TrackLaneComponent {
   }
 
   /** Name of the file of each clip in view (only of the clips whose audio is there). */
-  protected readonly names = computed<{ id: string; left: number; width: number; text: string; summary: string; section?: boolean }[]>(() => {
+  protected readonly names = computed<{ id: string; left: number; width: number; text: string; summary: string; section?: boolean; muted?: boolean }[]>(() => {
     const width = this.size().width;
     const sources = this.montages.montage().sources;
     return this.track().clips.flatMap((clip) => {
@@ -246,7 +267,7 @@ export class TrackLaneComponent {
         const left = Math.max(span.x0, -NAME_ROOM);
         const right = Math.min(span.x1, width + NAME_ROOM);
         const text = this.i18n.t('midi.clipLabel', { bpm: Math.round(clip.bpm * 10) / 10, meter: meterLabel(clip), bars: clip.bars });
-        return [{ id: clip.id, left, width: right - left, text, summary: text }];
+        return [{ id: clip.id, left, width: right - left, text, summary: text, muted: clip.muted }];
       }
       if (isChartClip(clip)) {
         const span = this.clipSpan(clip);
@@ -259,7 +280,7 @@ export class TrackLaneComponent {
           meter: meterLabel(clip),
           bars: clip.bars,
         });
-        return [{ id: clip.id, left, width: right - left, text, summary: `${text} · ${label}`, section: true }];
+        return [{ id: clip.id, left, width: right - left, text, summary: `${text} · ${label}`, section: true, muted: false }];
       }
       // the silent takes have their number in their own row
       if (!this.library.ready(clip.sourceId) || !isHeard(clip)) return [];
@@ -270,7 +291,7 @@ export class TrackLaneComponent {
       const path = sources.find((s) => s.id === clip.sourceId)?.path ?? '';
       // the number of the take first: the one people remember
       const text = clip.take ? `${this.i18n.t('take.label', { n: clip.take.n })} · ${fileName(path)}` : fileName(path);
-      return [{ id: clip.id, left, width: right - left, text, summary: this.summaries.summary(clip.sourceId) ?? '' }];
+      return [{ id: clip.id, left, width: right - left, text, summary: this.summaries.summary(clip.sourceId) ?? '', muted: clip.muted }];
     });
   });
 
@@ -286,6 +307,23 @@ export class TrackLaneComponent {
       // too narrow (or out of view): no room for it
       if (x1 - x0 < LOCK_ROOM) return [];
       return [{ id: clip.id, locked: !!clip.locked, x: x1 - LOCK_SIZE - 4 }];
+    });
+  });
+
+  /**
+   * Loudspeakers shown: of the muted clips and of the clip under the pointer (not on the sections, which do not
+   * play), left of the padlock, when the clip in view has room for both.
+   */
+  protected readonly mutes = computed(() => {
+    const width = this.size().width;
+    const hovered = this.hovered();
+    return this.stacked().flatMap((clip) => {
+      if (!canMute(clip) || (!clip.muted && clip.id !== hovered)) return [];
+      const span = this.clipSpan(clip);
+      const x0 = Math.max(span.x0, 0);
+      const x1 = Math.min(span.x1, width);
+      if (x1 - x0 < LOCK_ROOM + LOCK_SIZE + 2) return [];
+      return [{ id: clip.id, muted: !!clip.muted, x: x1 - 2 * LOCK_SIZE - 6 }];
     });
   });
 
@@ -532,9 +570,11 @@ export class TrackLaneComponent {
     // the clips that play above, the silent takes in their rows below
     const size = { width: full.width, height: this.mainHeight() };
     const selection = this.timeline.selectedClips();
-    ctx.globalAlpha = this.silent() ? 0.35 : 1;
+    const base = this.silent() ? 0.35 : 1;
     for (const clip of this.stacked()) {
       const selected = selection.has(clip.id);
+      // a muted clip is drawn faded, like a silent track
+      ctx.globalAlpha = canMute(clip) && clip.muted ? base * MUTED_ALPHA : base;
       if (isMidiClip(clip)) {
         this.drawMidiClip(ctx, colors, clip, selected, size);
         continue;
@@ -608,6 +648,7 @@ export class TrackLaneComponent {
         });
       }
     }
+    ctx.globalAlpha = base;
     this.drawTakes(ctx, colors, size);
     ctx.globalAlpha = 1;
     // a section shows its bars already

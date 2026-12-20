@@ -21,13 +21,13 @@ import { AlignClip, AlignDialogData, AlignTempoDialogComponent } from '../featur
 import { AlignContext, AlignOptions, alignTempo } from './montage/tempo-align';
 import { PlaybackService } from './audio/playback.service';
 import { applyCrossfade, findCrossfade } from './montage/crossfade';
-import { CopiedClips, copyClips, cropToRange, deleteRange, moveClips, pasteClips, removeClips, setClipTiming, splitAt, withClipLocked } from './montage/edits';
+import { CopiedClips, copyClips, cropToRange, deleteRange, moveClips, pasteClips, removeClips, setClipTiming, splitAt, withClipLocked, withClipMuted } from './montage/edits';
 import type { CopiedNotes } from './montage/midi';
 import { addMarker, removeMarker, renameMarker, sortedMarkers, withMarkers } from './montage/markers';
 import { formatDuration } from './format';
 import { EffectPreset, EffectType, EffectValue, addEffect, applyPreset, moveEffect, newEffect, removeEffect, setEffectBypass, setEffectParams } from './effects/effects';
 import { KitRegistryService } from './instruments/kit-registry.service';
-import { Clip, MASTER_ID, Marker, Montage, TrackClip, TrackInput, audioClips, baseName, withMasterVolume, beatUnit, clipRate, fileName, isAudioClip, isChartClip, isMidiClip, toSource, toTimeline } from './montage/montage.model';
+import { Clip, MASTER_ID, Marker, Montage, TrackClip, TrackInput, audioClips, baseName, canMute, withMasterVolume, beatUnit, clipRate, fileName, isAudioClip, isChartClip, isMidiClip, toSource, toTimeline } from './montage/montage.model';
 import { nextAnchorShift } from './timeline/edge-snap';
 import { flattenRoute, toMontageTime, toRouteTime } from './montage/route';
 import { RouteService } from './route.service';
@@ -301,6 +301,18 @@ export class EditService {
     const selected = this.timeline.selectedClips();
     const ids = selected.has(clipId) ? [...selected] : [clipId];
     this.montages.update((m) => ids.reduce((acc, id) => withClipLocked(acc, id, locked), m), true);
+  }
+
+  /**
+   * Mutes a clip that plays sound (audio or MIDI), or unmutes it: the selected clips with it when it is among them.
+   * Like the mute of a track it changes only what is heard: allowed on a locked clip and on a locked montage.
+   */
+  toggleClipMute(clipId: string): void {
+    const clips = this.montages.montage().tracks.flatMap((t) => t.clips).filter(canMute);
+    const muted = !clips.find((c) => c.id === clipId)?.muted;
+    const selected = this.timeline.selectedClips();
+    const ids = selected.has(clipId) ? [...selected] : [clipId];
+    this.montages.update((m) => ids.reduce((acc, id) => withClipMuted(acc, id, muted), m), true);
   }
 
   /** Clips copied or cut, for Paste (inside this window). */

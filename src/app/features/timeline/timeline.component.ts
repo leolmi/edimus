@@ -65,6 +65,7 @@ import {
   toSource,
   trackPan,
   trackVolume,
+  canMute,
 } from '../../core/montage/montage.model';
 import { MontageService } from '../../core/montage/montage.service';
 import { barLength, newMidiClip } from '../../core/montage/midi';
@@ -197,7 +198,7 @@ export class TimelineComponent {
          * On a clip: `locked` the clip itself, `stuck` some clip of the selection it is in (they do not move nor go);
          * `take` its number when it is the take that plays of a passage.
          */
-        clip: { clipId: string; track: Track; count: number; atPlayhead: boolean; locked: boolean; stuck: boolean; take: number | null } | null;
+        clip: { clipId: string; track: Track; count: number; atPlayhead: boolean; locked: boolean; muted: boolean | null; stuck: boolean; take: number | null } | null;
         /** On a track: where Paste here puts the copied clips. */
         at?: { time: number; trackId: string };
       }
@@ -676,6 +677,8 @@ export class TimelineComponent {
         count: this.timeline.selectedClipIds().length,
         atPlayhead: position > hit.clip.start && position < hit.clip.start + this.length(hit.clip),
         locked: !!hit.clip.locked,
+        // null on a section: it does not play
+        muted: canMute(hit.clip) ? !!hit.clip.muted : null,
         stuck: this.montages.montage().tracks.some((t) => t.clips.some((c) => c.locked && this.timeline.selectedClips().has(c.id))),
         take: isAudioClip(hit.clip) ? (hit.clip.take?.n ?? null) : null,
       },
