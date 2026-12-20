@@ -65,6 +65,7 @@ export function sanitizeMidiClip(raw: unknown): MidiClip | null {
   if (typeof c.swing === 'number' && c.swing > 0) clip.swing = clamp(c.swing, 0, 1);
   if (typeof c.humanize === 'number' && c.humanize > 0) clip.humanize = clamp(c.humanize, 0, 1);
   if (c.locked) clip.locked = true;
+  if (c.muted) clip.muted = true;
   const pedal = (Array.isArray(c.pedal) ? c.pedal : []).filter((s) => Number.isFinite(s?.beat) && Number.isFinite(s.len));
   return withPedal(clip, pedal);
 }
