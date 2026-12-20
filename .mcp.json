@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "edimus": {
+      "type": "stdio",
+      "command": "node",
+      "args": ["mcp/server.mjs"]
+    }
+  }
+}
