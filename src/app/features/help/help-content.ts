@@ -279,9 +279,9 @@ const IT: HelpContent = {
           text: [
             'Il pulsante Spartito, a sinistra di Esporta audio, compare quando c’è la struttura (nelle finestre strette è nel menu …): mostra il pezzo scritto come nel Real Book, quattro battute per riga, con le sezioni, gli accordi, le annotazioni e la melodia del tema.',
             'La melodia è quella di una traccia MIDI, una nota alla volta; le crome swing si scrivono dritte. Le sezioni senza melodia hanno le barre di ritmo. Scegliendo una sequenza ogni sezione è scritta una volta, con il ritornello se si ripete subito, e sotto il titolo si legge tutta la forma.',
-            'In Da controllare ci sono le note spostate, tolte o fuori dalle sezioni e le sigle non riconosciute. ',
+            'In Da controllare ci sono le note spostate, tolte o fuori dalle sezioni e le sigle non riconosciute. Un clic su una voce chiude lo spartito, tenendone le scelte, e porta a quel punto della timeline.',
             'Le parti sono quattro: Do, Si♭ (tromba, sax tenore, clarinetto), Mi♭ (sax contralto e baritono) e Basso, in chiave di basso. Cambiano trasporto, chiave e ottava, il resto è uguale; le schede sopra l’anteprima le mostrano una per una. Spunta quelle che servono e premi Salva PDF…: ognuna ha il suo file.',
-            'La tonalità è ricavata dagli accordi: se non è quella giusta scrivila (Bb, F#, Gm). Se una sezione è in un’altra tonalità, scrivila nel campo Tonalità del pannello dei suoi accordi: lì lo spartito cambia armatura. Le scelte restano nel montaggio quando salvi il PDF o con Salva impostazioni.',
+            'La tonalità è ricavata dagli accordi: se non è quella giusta scrivila (Bb, F#, Gm). Se una sezione è in un’altra tonalità, scrivila nel campo Tonalità del pannello dei suoi accordi: lì lo spartito cambia armatura. Le scelte restano nel montaggio quando salvi il PDF o con Salva impostazioni. Anche l’assistente AI può leggere lo spartito e salvarne i PDF.',
           ],
         },
         {
@@ -1037,9 +1037,9 @@ const EN: HelpContent = {
           text: [
             'The Lead sheet button, to the left of Export audio, appears when there is a structure (in narrow windows it is in the … menu): it shows the piece written as in the Real Book, four bars a line, with the sections, the chords, the remarks and the melody of the theme.',
             'The melody is the one of a MIDI track, one note at a time; swung eighths are written straight. The sections without melody have rhythm slashes. With a sequence every section is written once, with a repeat when it plays again right away, and the whole form is under the title.',
-            'To check lists the notes moved, left out or outside the sections and the chord symbols not recognized. ',
+            'To check lists the notes moved, left out or outside the sections and the chord symbols not recognized. A click on one closes the lead sheet, keeping its choices, and goes to that point of the timeline.',
             'There are four parts: C, B♭ (trumpet, tenor sax, clarinet), E♭ (alto and baritone sax) and Bass, in bass clef. Transposition, clef and octave change, the rest is the same; the tabs above the preview show them one by one. Tick the ones you need and press Save PDF…: each has its own file.',
-            'The key is worked out from the chords: if it is not the right one write it (Bb, F#, Gm). If a section is in another key, write it in the Key field of the panel of its chords: the lead sheet changes signature there. The choices stay in the montage when you save the PDF or with Save settings.',
+            'The key is worked out from the chords: if it is not the right one write it (Bb, F#, Gm). If a section is in another key, write it in the Key field of the panel of its chords: the lead sheet changes signature there. The choices stay in the montage when you save the PDF or with Save settings. The AI assistant can read the lead sheet and save its PDFs too.',
           ],
         },
         {

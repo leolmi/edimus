@@ -1,7 +1,9 @@
-// End-to-end check of the structure tools (get_chart, set_chart) against a running edimus: it starts with a new montage,
+// End-to-end check of the structure tools (get_chart, set_chart), of the sequences and of the lead sheet against a running edimus: it starts with a new montage,
 // discarding the one open. `node test-chart.mjs --instance <id>`, or `--instance web` for the one connected from the browser.
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -134,6 +136,41 @@ const kept = (await callTool('get_state')).tracks[0];
 check('a structure written anew keeps the sequence', kept.route === 'A A P B | A A P | A2 B' && near(kept.duration, 54), kept);
 await callTool('play', { mode: 'normal' });
 await callTool('stop');
+
+// the lead sheet: the same pieces of structure with a theme
+await callTool('new_montage', { discard: true });
+await fails('a lead sheet without a structure', 'get_leadsheet', {});
+await callTool('set_chart', { sections: [{ name: 'A', start: 0, bpm: 120, beatsPerBar: 4, bars: 4, text: 'Dm7 | G7 | Cmaj7 | %' }, { name: 'B', text: 'Fm7 | Ciao | Eb | C7 "solo"' }] });
+const theme = await callTool('add_midi_track', { instrument: 'trumpet' });
+const themeId = theme.trackId ?? theme.track?.id ?? theme.id;
+const horn = await callTool('set_midi_clip', { trackId: themeId, start: 0, bpm: 120, bars: 8 });
+const hornId = horn.clipId ?? horn.clip?.id ?? horn.id;
+await callTool('set_pattern', { clipId: hornId, events: [{ bar: 1, beat: 1, note: 'D4', len: 2 }, { bar: 1, beat: 3.12, note: 'F4', len: 1 }, { bar: 5, beat: 1, note: 'C5', len: 4 }] });
+const form = await callTool('set_route', { route: 'AABA' });
+const sheet = await callTool('get_leadsheet', { parts: ['C', 'Bb'], routeTrackId: form.id });
+check('the theme is found by itself, the form written', sheet.settings?.melodyTrackId === themeId && sheet.form === 'AABA' && sheet.guessedKey === 'C', sheet);
+check('a part in C and one a tone higher', /^K:C clef/m.test(sheet.abc?.C) && /^K:D clef/m.test(sheet.abc?.Bb) && sheet.abc.C.includes('"Dm7"D4') && sheet.abc.Bb.includes('"Em7"E4') && Object.keys(sheet.abc).length === 2, sheet.abc);
+const issue = (kind) => sheet.issues?.find((i) => i.kind === kind);
+check('a note off the grid and a symbol not recognized', issue('grid')?.section === 'A' && issue('grid').bar === 1 && issue('grid').beat === 3 && issue('chord')?.text === 'Ciao' && near(issue('chord').time, 10) && issue('chord').section === 'B', sheet.issues);
+await fails('the melody on the drums or nowhere', 'get_leadsheet', { melodyTrackId: form.id });
+await fails('a key that is not one', 'get_leadsheet', { key: 'H' });
+if (wanted !== 'web') {
+  const folder = mkdtempSync(join(tmpdir(), 'edimus-leadsheet-'));
+  try {
+    const done = await callTool('export_leadsheet', { path: folder, parts: ['bass', 'C'], composer: 'Test', key: 'Dm' });
+    check('two PDFs, in the order of the parts', done.exported?.length === 2 && done.settings.parts.join() === 'C,bass' && done.exported.every((f) => existsSync(f) && readFileSync(f).subarray(0, 5).toString() === '%PDF-'), done);
+    const kept = await callTool('get_leadsheet');
+    check('the choices stay in the montage', kept.settings?.composer === 'Test' && kept.settings.key === 'Dm' && Object.keys(kept.abc).join() === 'C,bass', kept.settings);
+    await fails('files already there', 'export_leadsheet', { path: folder });
+    await fails('a folder that is not there', 'export_leadsheet', { path: join(folder, 'no') });
+    const one = await callTool('export_leadsheet', { path: join(folder, 'mine.pdf'), parts: ['Eb'], key: '' });
+    check('one part in a file of its own, the key taken away', one.exported?.length === 1 && existsSync(join(folder, 'mine.pdf')) && !('key' in one.settings), one);
+    await callTool('undo');
+    check('one undo step for the choices', (await callTool('get_leadsheet')).settings?.key === 'Dm');
+  } finally {
+    rmSync(folder, { recursive: true, force: true });
+  }
+}
 
 console.log(`\n${failures ? `${failures} FAILURE(S)` : 'all checks passed'}`);
 await client.close();

@@ -4,8 +4,8 @@ Obiettivo: dare a ogni musicista lo spartito del pezzo nello stile del Real Book
 tema, scritto nella chiave e nel trasporto del suo strumento. Non si tratta della partitura esatta di ogni parte:
 i musicisti sono jazzisti e suonano dall'armonia.
 
-Stato: fase 3 fatta. Il pulsante *Spartito* apre il dialogo con l'anteprima delle quattro parti, il PDF e le impostazioni
-salvate nel montaggio. Mancano gli strumenti MCP e le segnalazioni cliccabili (fase 4).
+Stato: fase 4 fatta. Il pulsante *Spartito* apre il dialogo con l'anteprima delle quattro parti, il PDF, le impostazioni
+salvate nel montaggio e le segnalazioni cliccabili; l'AI legge ed esporta lo spartito con gli strumenti MCP.
 
 ## Principi
 
@@ -153,19 +153,22 @@ testo ABC. `engraver.ts` carica abcjs quando serve e disegna; `score-pdf.ts` imp
     montaggio*);
   - parti da produrre (caselle Do, Si♭, Mi♭, Basso);
   - anteprima della parte scelta (schede, una per parte), disegnata con abcjs e aggiornata a ogni cambio;
-  - segnalazioni: per ora un elenco; nella fase 4 ogni voce porterà alla sezione e alla battuta sulla timeline;
+  - segnalazioni: un clic seleziona la sezione e porta la testina sul punto della timeline. Il dialogo, che la copre, si
+    chiude e le sue scelte restano nel montaggio come con *Salva impostazioni*;
   - **Salva PDF…**: un file per parte, `«titolo» (Sib).pdf`. Sul desktop si sceglie il primo file e gli altri
     vanno nella stessa cartella, chiedendo prima di sostituire; nel web più parti sono un solo zip.
-- Le scelte del dialogo vanno in `Montage.leadSheet` con un passo di annulla, quando si salva il PDF o si
-  chiude con *Salva impostazioni*.
+- Le scelte del dialogo vanno in `Montage.leadSheet` con un passo di annulla, quando si salva il PDF, si
+  chiude con *Salva impostazioni* o si segue una segnalazione.
 - Si stampa aprendo il PDF: non c'è una stampa diretta.
 
 ## Strumenti MCP
 
 | Strumento | Uso |
 |---|---|
-| `get_leadsheet` | impostazioni attuali (con la tonalità ricavata), testo ABC di ogni parte richiesta e segnalazioni (battuta, battito e motivo) |
-| `export_leadsheet` | salva i PDF: `path` (cartella o file della prima parte) e `parts`; i campi di `LeadSheet` passati vengono salvati nel montaggio (un passo di annulla) |
+| `get_leadsheet` | impostazioni attuali (con la tonalità ricavata), testo ABC di ogni parte richiesta e segnalazioni (sezione, battuta, battito, secondi e motivo); i campi di `LeadSheet` passati si provano senza salvarli |
+| `export_leadsheet` | salva i PDF: `path` (cartella esistente o file `.pdf` della prima parte) e `parts`; i file già presenti si sostituiscono solo con `overwrite`; i campi di `LeadSheet` passati vengono salvati nel montaggio (un passo di annulla). A montaggio bloccato esporta con le scelte che ci sono. Nel web più parti sono un solo zip |
+
+Una stringa vuota toglie un campo (`key: ""` torna alla tonalità ricavata, `melodyTrackId: ""` lascia solo gli accordi).
 
 Leggendo l'ABC l'AI può controllare la trascrizione e correggere la melodia con `set_pattern` prima di esportare.
 La guida (`mcp/guide.mjs`) spiega che il tema è una traccia MIDI monofonica, di solito tromba o pianoforte.
@@ -181,11 +184,9 @@ standard di jsPDF non hanno ♭ e ♯. Le figure musicali di abcjs sono tracciat
 
 1. Questa specifica. ✔
 2. Prototipo: `leadsheet.ts` e `abc.ts` per la sola parte in Do, anteprima nel dialogo. Serve a verificare su
-   abcjs barre di ritmo, lettere di prova, quattro battute per riga. ✔ Provato nella versione web; resta da guardare
-   nella finestra di Neutralino.
-3. Trasporti, scelta dell'ottava, tonalità ricavata e per sezione, PDF, impostazioni salvate (versione 15). ✔ Provata
-   nella versione web; resta da guardare nella finestra di Neutralino.
-4. Strumenti MCP, guida, segnalazioni cliccabili nel dialogo.
+   abcjs barre di ritmo, lettere di prova, quattro battute per riga. ✔
+3. Trasporti, scelta dell'ottava, tonalità ricavata e per sezione, PDF, impostazioni salvate (versione 15). ✔
+4. Strumenti MCP, guida, segnalazioni cliccabili nel dialogo. ✔ (collaudo: `npm run mcp:test:chart`)
 5. Volte e D.S./coda ricavati dalla sequenza, grafia delle alterazioni secondo
    l'accordo.
 

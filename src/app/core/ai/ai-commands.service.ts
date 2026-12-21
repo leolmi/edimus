@@ -50,7 +50,10 @@ import {
   masterVolume,
   withMasterVolume,
   canMute,
+  LEAD_SHEET_PARTS,
+  type LeadSheet,
 } from '../montage/montage.model';
+import { LeadSheetService } from '../leadsheet.service';
 import { InstrumentService } from '../instruments/instrument.service';
 import { MidiFilesService } from '../midi-files.service';
 import { DEFAULT_KITS, DrumKit, defaultInstrument, kitNotes, noteName } from '../instruments/kit';
@@ -140,7 +143,7 @@ const LOCKED_COMMANDS = new Set([
 ]);
 
 /** Other commands that change the montage or write it: with the ones above, they wait for the end of a gesture of the user. */
-const WRITING_COMMANDS = new Set(['new_montage', 'open', 'save', 'lock_clip', 'mute_clip', 'set_markers']);
+const WRITING_COMMANDS = new Set(['new_montage', 'open', 'save', 'lock_clip', 'mute_clip', 'set_markers', 'export_leadsheet']);
 
 /** set_track changing only mute and solo: how the montage is heard, allowed while locked. */
 const onlyListening = (p: Params) =>
@@ -175,6 +178,7 @@ export class AiCommandsService {
   private readonly settings = inject(SettingsService);
   private readonly midiFiles = inject(MidiFilesService);
   private readonly charts = inject(ChartService);
+  private readonly leadSheets = inject(LeadSheetService);
   private readonly routes = inject(RouteService);
   private readonly exporter = inject(ExportService);
   private readonly devices = inject(AudioDevicesService);
@@ -702,6 +706,25 @@ export class AiCommandsService {
       if (!this.routes.plan(track.id)) throw new Error('The sequence plays no section: nothing to unroll');
       if (!this.edits.unrollRoute(track.id)) throw new Error('Not unrolled: a locked clip would move (unlock it with lock_clip)');
       return this.state();
+    },
+
+    // --- lead sheet
+    get_leadsheet: async (p) => {
+      const settings = this.leadSheetSettings(p);
+      return { ...this.leadSheetState(settings), abc: Object.fromEntries(settings.parts.map((part) => [part, this.leadSheets.abc(this.score(settings), part)])) };
+    },
+    // allowed on a locked montage too, with the choices it has
+    export_leadsheet: async (p) => {
+      const settings = this.leadSheetSettings(p);
+      const given = ['composer', 'style', 'key', 'melodyTrackId', 'routeTrackId'].filter((k) => p[k] !== undefined);
+      if (given.length && this.montages.locked()) throw new Error(`The montage is locked against edits by the user: ${given.join(', ')} cannot be saved in it`);
+      const exported = await this.leadSheets.exportPdf(settings, String(p['path']), !!p['overwrite']);
+      if (given.length || p['parts'] !== undefined) {
+        // a drag may have begun meanwhile
+        await this.gestures.ended();
+        this.leadSheets.save(settings);
+      }
+      return { exported, ...this.leadSheetState(settings) };
     },
 
     // --- volume
@@ -1303,6 +1326,58 @@ export class AiCommandsService {
             ...(overlaps.length ? { overlaps } : {}),
           };
         }),
+    };
+  }
+
+  /** The choices of the lead sheet with the ones given by the AI ("" takes one away). */
+  private leadSheetSettings(p: Params): LeadSheet {
+    const settings: LeadSheet = { ...this.leadSheets.settings() };
+    const set = (field: Exclude<keyof LeadSheet, 'parts'>, read: (text: string) => string) => {
+      if (p[field] === undefined) return;
+      const text = String(p[field] ?? '').trim();
+      if (text) settings[field] = read(text);
+      else delete settings[field];
+    };
+    set('composer', (text) => text);
+    set('style', (text) => text);
+    set('key', (text) => {
+      const key = normalizeKey(text);
+      if (!key) throw new Error(`"${text}" is not a key: write it like Bb, F# or Gm`);
+      return key;
+    });
+    set('melodyTrackId', (id) => {
+      const tracks = this.leadSheets.melodyTracks();
+      if (!tracks.some((t) => t.id === id)) {
+        throw new Error(`Track ${id} cannot hold the melody: it takes a MIDI track, not of drums. Tracks: ${tracks.map((t) => `${t.id} (${t.name})`).join(', ') || 'none'}`);
+      }
+      return id;
+    });
+    set('routeTrackId', (id) => this.routeTrack(id).id);
+    if (p['parts'] !== undefined) {
+      const parts = this.strings(p, 'parts');
+      const unknown = parts.find((part) => !LEAD_SHEET_PARTS.some((known) => known === part));
+      if (unknown !== undefined) throw new Error(`No part "${unknown}": ${LEAD_SHEET_PARTS.join(', ')}`);
+      settings.parts = LEAD_SHEET_PARTS.filter((part) => parts.includes(part));
+    }
+    return settings;
+  }
+
+  private score(settings: LeadSheet) {
+    const score = this.leadSheets.score(settings);
+    if (!score) throw new Error('No structure in this montage: write it with set_chart');
+    return score;
+  }
+
+  private leadSheetState(settings: LeadSheet) {
+    const { title, form, guessedKey, issues } = this.score(settings);
+    const names = new Map(this.routes.sections().map((s) => [s.id, s.name]));
+    return {
+      title,
+      settings,
+      // the key of the sections without one of their own, when settings has none
+      guessedKey,
+      ...(form ? { form } : {}),
+      issues: issues.map(({ time, sectionId, ...issue }) => ({ ...issue, time: round(time), ...(sectionId ? { sectionId, section: names.get(sectionId) } : {}) })),
     };
   }
 

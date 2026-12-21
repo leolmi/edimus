@@ -67,50 +67,102 @@ export class LeadSheetService {
   }
 
   /**
-   * Saves the parts chosen as PDF files, one each: the user chooses the first, the others go beside it. The browser
-   * has no folders to write in: there more parts are one zip file. Undefined when cancelled.
+   * Saves the parts chosen as PDF files, one each: the user chooses the first, the others go beside it. Undefined
+   * when cancelled.
    */
   async savePdf(settings: LeadSheet): Promise<StatusMessage | undefined> {
     const score = this.score(settings);
     const { parts } = settings;
     if (!score || !parts.length) return undefined;
-    const zip = parts.length > 1 && this.platform.kind === 'web';
-    const extension = zip ? 'zip' : 'pdf';
-    // plain letters in the names of the files
-    const suffix = (part: LeadSheetPart) => ` (${this.partName(part).replace('♭', 'b')})`;
-    const title = score.title.replace(/[\\/:*?"<>|]/g, '-');
+    const extension = this.extension(parts);
     const base = this.montages.path() ?? this.montages.montage().sources[0]?.path;
-    const name = `${title}${zip ? '' : suffix(parts[0])}.${extension}`;
+    const name = this.fileName(score, parts);
     let path = await this.files.showSaveDialog(this.i18n.t('leadsheet.saveTitle'), [{ name: extension.toUpperCase(), extensions: [extension] }], base ? `${dirName(base)}/${name}` : name);
     if (!path) return undefined;
     if (!path.toLowerCase().endsWith(`.${extension}`)) path = `${path}.${extension}`;
-    const pdf = (part: LeadSheetPart) => scorePdf(this.abc(score, part), score.title, this.partName(part));
     try {
-      if (zip) {
-        const entries: Record<string, Uint8Array> = {};
-        for (const part of parts) entries[`${title}${suffix(part)}.pdf`] = new Uint8Array(await pdf(part));
-        const data = zipSync(entries, { level: 0 });
-        await this.files.writeBinary(path, data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength) as ArrayBuffer);
-        return { key: 'leadsheet.saved', params: { n: parts.length, path } };
-      }
-      const chosen = baseName(path);
-      const stem = chosen.endsWith(suffix(parts[0])) ? chosen.slice(0, -suffix(parts[0]).length) : chosen;
-      const paths = parts.map((part, i) => (i ? `${dirName(path!)}/${stem}${suffix(part)}.pdf` : path!));
+      const paths = this.pathsOf(parts, path);
       // the dialog asked only about the first
-      const taken: string[] = [];
-      for (const other of paths.slice(1)) if (await this.files.exists(other)) taken.push(baseName(other));
+      const taken = await this.taken(paths.slice(1));
       if (taken.length) {
-        const choice = await this.asks.ask(this.i18n.t('leadsheet.saveTitle'), this.i18n.t('leadsheet.overwrite', { names: taken.join(', ') }), {
+        const choice = await this.asks.ask(this.i18n.t('leadsheet.saveTitle'), this.i18n.t('leadsheet.overwrite', { names: taken.map(baseName).join(', ') }), {
           yes: this.i18n.t('leadsheet.overwriteYes'),
           no: this.i18n.t('common.cancel'),
           danger: true,
         });
         if (choice !== 'yes') return undefined;
       }
-      for (const [i, part] of parts.entries()) await this.files.writeBinary(paths[i], await pdf(part));
-      return parts.length > 1 ? { key: 'leadsheet.saved', params: { n: parts.length, path: dirName(path) } } : { key: 'leadsheet.savedOne', params: { path } };
+      await this.write(score, parts, paths);
+      if (parts.length === 1) return { key: 'leadsheet.savedOne', params: { path } };
+      return { key: 'leadsheet.saved', params: { n: parts.length, path: paths.length > 1 ? dirName(path) : path } };
     } catch (err) {
       return { key: 'leadsheet.saveError', params: { message: String((err as { message?: string })?.message ?? err) } };
     }
+  }
+
+  /**
+   * Saves the parts for the AI, without questions: `target` is the file of the first part, or a folder for files named
+   * after the piece. Existing files are an error unless `overwrite`. Returns the files written.
+   */
+  async exportPdf(settings: LeadSheet, target: string, overwrite: boolean): Promise<string[]> {
+    const score = this.score(settings);
+    if (!score) throw new Error('No structure in this montage: write it with set_chart');
+    const { parts } = settings;
+    const path = target.replace(/\\/g, '/').replace(/\/+$/, '');
+    const isFile = /\.(pdf|zip)$/i.test(path);
+    const paths = this.pathsOf(parts, isFile ? path.replace(/\.\w+$/, `.${this.extension(parts)}`) : `${path}/${this.fileName(score, parts)}`);
+    // the browser downloads: it has no folders
+    if (this.platform.kind !== 'web' && !(await this.files.exists(dirName(paths[0])))) throw new Error(`No folder ${dirName(paths[0])}`);
+    const taken = await this.taken(paths);
+    if (taken.length && !overwrite) throw new Error(`${taken.join(', ')} exists: pass overwrite true to replace it`);
+    await this.write(score, parts, paths);
+    return paths;
+  }
+
+  /** The browser has no folders to write in: there more parts are one zip file. */
+  private extension(parts: readonly LeadSheetPart[]): 'pdf' | 'zip' {
+    return parts.length > 1 && this.platform.kind === 'web' ? 'zip' : 'pdf';
+  }
+
+  /** Part in the name of a file, in plain letters. */
+  private suffix(part: LeadSheetPart): string {
+    return ` (${this.partName(part).replace('♭', 'b')})`;
+  }
+
+  private stem(score: Score): string {
+    return score.title.replace(/[\\/:*?"<>|]/g, '-');
+  }
+
+  /** Name of the first file, when nobody gives another. */
+  private fileName(score: Score, parts: readonly LeadSheetPart[]): string {
+    const extension = this.extension(parts);
+    return `${this.stem(score)}${extension === 'zip' ? '' : this.suffix(parts[0])}.${extension}`;
+  }
+
+  /** The files of the parts, from the one of the first. */
+  private pathsOf(parts: readonly LeadSheetPart[], path: string): string[] {
+    if (this.extension(parts) === 'zip') return [path];
+    const chosen = baseName(path);
+    const first = this.suffix(parts[0]);
+    const stem = chosen.endsWith(first) ? chosen.slice(0, -first.length) : chosen;
+    return parts.map((part, i) => (i ? `${dirName(path)}/${stem}${this.suffix(part)}.pdf` : path));
+  }
+
+  private async taken(paths: readonly string[]): Promise<string[]> {
+    const taken: string[] = [];
+    for (const path of paths) if (await this.files.exists(path)) taken.push(path);
+    return taken;
+  }
+
+  private async write(score: Score, parts: readonly LeadSheetPart[], paths: readonly string[]): Promise<void> {
+    const pdf = (part: LeadSheetPart) => scorePdf(this.abc(score, part), score.title, this.partName(part));
+    if (this.extension(parts) === 'pdf') {
+      for (const [i, part] of parts.entries()) await this.files.writeBinary(paths[i], await pdf(part));
+      return;
+    }
+    const entries: Record<string, Uint8Array> = {};
+    for (const part of parts) entries[`${this.stem(score)}${this.suffix(part)}.pdf`] = new Uint8Array(await pdf(part));
+    const data = zipSync(entries, { level: 0 });
+    await this.files.writeBinary(paths[0], data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength) as ArrayBuffer);
   }
 }

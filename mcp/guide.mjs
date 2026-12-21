@@ -120,6 +120,17 @@ stereo mix, which is rendered by \`export\`.
 - No recording while a sequence is followed (a take has one place in the montage, a section plays more than once):
   \`unroll_route\` {trackId} lays the piece out in a straight line first, every pass a copy of its own; every sequence is removed (undoable).
 
+## Lead sheet: the piece on paper for the musicians
+- \`get_leadsheet\` gives the piece as in the Real Book, as ABC text: the sections of the structure with chords and remarks, and
+  the theme, the notes of **one MIDI track** (usually trumpet or piano, one note at a time: of notes together only the highest
+  is written). A sequence gives the form: every section is written once. Without a structure there is no lead sheet.
+- Check it before exporting: the melody bar by bar, the key (\`guessedKey\` comes from the chords: pass \`key\` when it is
+  wrong, or \`set_chart\` {key} for a section in another one) and the \`issues\`. Fix them at the source: \`set_pattern\` for a note off the grid or over
+  another, \`set_chart\` for a symbol not recognized or a section missing under the notes. Swung eighths are written
+  straight and swing and humanize are not written: they are no mistakes.
+- \`export_leadsheet\` {path, parts} writes the PDFs: \`C\`, \`Bb\` (trumpet, tenor sax, clarinet), \`Eb\` (alto and baritone sax), \`bass\`
+  (bass clef; trombone too). Ask which instruments are needed; composer and style only as the user tells them.
+
 ## Drums: composing in words
 1. \`list_instruments\` once: piece names (kick, snare, hh, hhopen, ride, crash, tomhi, tomlo, rim, …).
 2. \`add_midi_track\`, then \`set_midi_clip\` {trackId, start, bpm, bars}. To play along a song, take

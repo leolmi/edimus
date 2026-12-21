@@ -4,6 +4,8 @@ import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { MatSelectModule } from '@angular/material/select';
+import { MatTooltipModule } from '@angular/material/tooltip';
+import { PlaybackService } from '../../core/audio/playback.service';
 import type { StatusMessage } from '../../core/document.service';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../core/i18n/translate.pipe';
@@ -14,12 +16,13 @@ import { normalizeKey } from '../../core/montage/keys';
 import { LEAD_SHEET_PARTS, LeadSheet, LeadSheetPart } from '../../core/montage/montage.model';
 import { MontageService } from '../../core/montage/montage.service';
 import { RouteService } from '../../core/route.service';
+import { TimelineService } from '../../core/timeline/timeline.service';
 import { FieldComponent } from '../../shared/controls/field.component';
 
 /** Lead sheet of the montage (see docs/leadsheet.md): what the montage does not know, the preview of each part and the PDFs. */
 @Component({
   selector: 'app-leadsheet-dialog',
-  imports: [FieldComponent, MatButtonModule, MatButtonToggleModule, MatCheckboxModule, MatDialogModule, MatSelectModule, TranslatePipe],
+  imports: [FieldComponent, MatButtonModule, MatButtonToggleModule, MatCheckboxModule, MatDialogModule, MatSelectModule, MatTooltipModule, TranslatePipe],
   template: `
     <h2 mat-dialog-title>{{ 'leadsheet.title' | t }}</h2>
     <mat-dialog-content class="content">
@@ -72,7 +75,9 @@ import { FieldComponent } from '../../shared/controls/field.component';
             <span>{{ 'leadsheet.issues' | t: { n: issues().length } }}</span>
             <ul>
               @for (issue of issues(); track $index) {
-                <li>{{ issue }}</li>
+                <li>
+                  <button type="button" [matTooltip]="'leadsheet.goTo' | t" (click)="goTo(issue)">{{ issueText(issue) }}</button>
+                </li>
               }
             </ul>
           </div>
@@ -151,7 +156,22 @@ import { FieldComponent } from '../../shared/controls/field.component';
       color: var(--mat-sys-on-surface-variant);
       ul {
         margin: 4px 0 0;
-        padding-left: 18px;
+        padding: 0;
+        list-style: none;
+      }
+      button {
+        padding: 3px 0;
+        border: none;
+        background: none;
+        color: inherit;
+        font: inherit;
+        text-align: left;
+        cursor: pointer;
+        &:hover,
+        &:focus-visible {
+          color: var(--mat-sys-primary);
+          text-decoration: underline;
+        }
       }
     }
     .message {
@@ -174,6 +194,8 @@ export class LeadSheetDialogComponent {
   private readonly dialog = inject(MatDialogRef<LeadSheetDialogComponent>);
   private readonly sheets = inject(LeadSheetService);
   private readonly i18n = inject(I18nService);
+  private readonly playback = inject(PlaybackService);
+  private readonly timeline = inject(TimelineService);
   protected readonly montages = inject(MontageService);
   protected readonly routes = inject(RouteService);
 
@@ -202,7 +224,7 @@ export class LeadSheetDialogComponent {
     return { ...Object.fromEntries(Object.entries(texts).filter(([, value]) => value)), parts: this.parts() };
   });
   protected readonly score = computed(() => this.sheets.score(this.settings()));
-  protected readonly issues = computed(() => (this.score()?.issues ?? []).map((i) => this.issueText(i)));
+  protected readonly issues = computed(() => this.score()?.issues ?? []);
 
   protected readonly engraver = resource({ loader: loadEngraver });
 
@@ -224,6 +246,15 @@ export class LeadSheetDialogComponent {
     this.dialog.close();
   }
 
+  /** Shows on the timeline what is to be checked: the dialog covers it, so its choices are kept and it closes. */
+  protected goTo(issue: ScoreIssue): void {
+    if (this.saving()) return;
+    this.keep();
+    this.timeline.selectClip(issue.sectionId ?? null);
+    this.playback.seek(issue.time);
+    this.timeline.centerOn(issue.time);
+  }
+
   protected async savePdf(): Promise<void> {
     if (this.saving()) return;
     const settings = this.settings();
@@ -239,7 +270,7 @@ export class LeadSheetDialogComponent {
     }
   }
 
-  private issueText(issue: ScoreIssue): string {
+  protected issueText(issue: ScoreIssue): string {
     const section = this.routes.sections().find((s) => s.id === issue.sectionId);
     const place = section
       ? this.i18n.t('leadsheet.place', { name: section.name || this.i18n.t('chart.unnamed'), bar: issue.bar ?? 0, beat: issue.beat ?? 0 })

@@ -15,7 +15,7 @@ e vanno lette prima di toccare l'area corrispondente:
 | [docs/effects.md](docs/effects.md) | effetti di traccia: pannello, controlli, elenco degli effetti con parametri e preset (va aggiornato con `EFFECTS`) |
 | [docs/instruments.md](docs/instruments.md) | tracce MIDI e strumenti virtuali (batteria, basso, pianoforte, tromba, trombone e sax tenore: modello, kit, riproduzione, strumenti MCP, editor delle note, import/export `.mid`; mancano altri strumenti): modello, kit di campioni, griglia, strumenti MCP, interfaccia; kit registrabili: cartella dei kit utente, catalogo GitHub con download, finestra Strumenti |
 | [docs/structure.md](docs/structure.md) | struttura del pezzo (traccia delle sezioni con accordi e annotazioni, non suona): modello, griglia copiata, testo degli accordi, pannello, strumenti MCP; sequenze (l'ordine in cui suonare le sezioni) |
-| [docs/leadsheet.md](docs/leadsheet.md) | spartito in stile Real Book per ogni musicista (forma, accordi, melodia del tema, trasporti Do/Si♭/Mi♭/basso, PDF): mancano gli strumenti MCP |
+| [docs/leadsheet.md](docs/leadsheet.md) | spartito in stile Real Book per ogni musicista (forma, accordi, melodia del tema, trasporti Do/Si♭/Mi♭/basso, PDF) e strumenti MCP |
 | [mcp/README.md](mcp/README.md) | server MCP che permette a un'AI di pilotare l'app aperta |
 | [WISHLIST.md](WISHLIST.md) | idee valutate e rimandate (non implementarle senza richiesta) |
 
@@ -43,7 +43,7 @@ e vanno lette prima di toccare l'area corrispondente:
 | `npm run licenses` | rigenera `public/licenses.json` e `THIRD_PARTY_LICENSES.md` |
 | `npm run mcp:test` | collaudo del server MCP (con l'app aperta) |
 | `npm run mcp:test:midi` | collaudo degli strumenti MIDI (traccia, clip, pattern di batteria, di basso, di pianoforte, di tromba, di trombone e di sax, export) con l'app aperta |
-| `npm run mcp:test:chart` | collaudo della struttura del pezzo (`-- --instance <id>`: scarta il montaggio aperto lì) |
+| `npm run mcp:test:chart` | collaudo della struttura del pezzo, delle sequenze e dello spartito (`-- --instance <id>`: scarta il montaggio aperto lì) |
 
 ffmpeg non è nel repository: va messo in `tools/ffmpeg/bin/` (vedi README). yt-dlp (import da
 link) lo scarica l'app su richiesta in `tools/yt-dlp/` (dai sorgenti) o nella sua cartella.

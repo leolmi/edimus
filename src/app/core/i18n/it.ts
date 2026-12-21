@@ -395,6 +395,7 @@ export const it = {
   'leadsheet.keyInvalid': 'Tonalità non riconosciuta: es. Bb, F#, Gm',
   'leadsheet.error': 'Impossibile caricare il disegno dello spartito',
   'leadsheet.issues': 'Da controllare: {n}',
+  'leadsheet.goTo': 'Mostra sulla timeline (chiude lo spartito e ne tiene le scelte)',
   'leadsheet.place': '{name}, battuta {bar}, battito {beat}',
   'leadsheet.issue.grid': 'nota spostata sulla griglia',
   'leadsheet.issue.overlap': 'note insieme, scritta la più alta',

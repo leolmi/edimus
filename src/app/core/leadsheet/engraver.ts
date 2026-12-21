@@ -20,6 +20,12 @@ const FORMAT = {
   measurefont: `${SCORE_FONT} 11 italic`,
 };
 
+/**
+ * Under a second title (the form) abcjs also leaves the room between two staves (46 pt), as if a staff were above:
+ * taken away here, from the space over the music (5.67 pt).
+ */
+const spaced = (abc: string) => (/^T:.*\nT:/m.test(abc) ? abc.replace('\n', '\n%%musicspace -40\n') : abc);
+
 export interface Engraver {
   /** Draws on the page, as wide as `target`. */
   show(target: HTMLElement, abc: string): void;
@@ -40,9 +46,9 @@ async function load(): Promise<Engraver> {
   ]);
   const abcjs = module.default ?? module;
   return {
-    show: (target, abc) => void abcjs.renderAbc(target, abc, { staffwidth: STAFF_WIDTH, responsive: 'resize', add_classes: true, format: FORMAT }),
+    show: (target, abc) => void abcjs.renderAbc(target, spaced(abc), { staffwidth: STAFF_WIDTH, responsive: 'resize', add_classes: true, format: FORMAT }),
     pieces: (target, abc) => {
-      abcjs.renderAbc(target, abc, {
+      abcjs.renderAbc(target, spaced(abc), {
         staffwidth: STAFF_WIDTH,
         oneSvgPerLine: true,
         foregroundColor: '#000000',

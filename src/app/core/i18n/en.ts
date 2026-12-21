@@ -397,6 +397,7 @@ export const en: Record<TranslationKey, string> = {
   'leadsheet.keyInvalid': 'Key not recognized: e.g. Bb, F#, Gm',
   'leadsheet.error': 'Cannot load the drawing of the lead sheet',
   'leadsheet.issues': 'To check: {n}',
+  'leadsheet.goTo': 'Show on the timeline (closes the lead sheet and keeps its choices)',
   'leadsheet.place': '{name}, bar {bar}, beat {beat}',
   'leadsheet.issue.grid': 'note moved to the grid',
   'leadsheet.issue.overlap': 'notes together, the highest is written',

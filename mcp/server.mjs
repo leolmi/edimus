@@ -627,6 +627,36 @@ appTool(
   { trackId: z.string().describe('The sequence to unroll') },
   { destructiveHint: true },
 );
+const leadSheetFields = {
+  composer: z.string().optional().describe('Written at the top right; "" removes it'),
+  style: z.string().optional().describe('Like Medium Swing, at the top left; "" removes it'),
+  key: z.string().optional().describe('Key in concert pitch, like Bb, F# or Gm, for the sections without one of their own (set_chart key); "" goes back to the one worked out from the chords'),
+  melodyTrackId: z.string().optional().describe('MIDI track with the melody of the theme (not drums); "" for chords only'),
+  routeTrackId: z.string().optional().describe('Sequence giving the form (see set_route); "" for the sections in time order'),
+};
+const leadSheetParts = z.array(z.enum(['C', 'Bb', 'Eb', 'bass'])).min(1).optional();
+appTool(
+  'get_leadsheet',
+  'Read the lead sheet',
+  'The lead sheet of the piece, in the style of the Real Book: sections, chords and remarks of the structure and the melody of a MIDI track, as ABC text for each part ' +
+    '(C concert pitch, Bb trumpet, tenor sax and clarinet, Eb alto and baritone sax, bass in bass clef; the text is already transposed). Returns also the choices in use, the key worked out from the chords and ' +
+    'the issues of the transcription, with section, bar and beat (from 1) and seconds: grid (a note moved to the grid), overlap (notes together, only the highest is written), outside (a note in no section, ' +
+    'left out), chord (a symbol not recognized, written as it is and not transposed). Read it before export_leadsheet. The other fields try choices without saving them.',
+  { parts: leadSheetParts.describe('Parts to return; default the ones chosen in the montage'), ...leadSheetFields },
+  { readOnlyHint: true },
+);
+appTool(
+  'export_leadsheet',
+  'Export the lead sheet',
+  'Writes the lead sheet as PDF files (A4), one for each part, and returns them with the issues of the transcription (see get_leadsheet). The choices given are saved in the montage, as one undo step; ' +
+    'the others stay as they are. Existing files are overwritten only with overwrite true. With no choices given allowed also on a locked montage.',
+  {
+    path: z.string().describe('An existing folder, for files named after the piece and the part, or the .pdf file of the first part (the others go beside it)'),
+    parts: leadSheetParts.describe('Default the ones chosen in the montage'),
+    ...leadSheetFields,
+    overwrite: z.boolean().optional(),
+  },
+);
 appTool(
   'import_midi',
   'Import a MIDI file',
