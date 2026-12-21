@@ -193,6 +193,9 @@ stereo mix, which is rendered by \`export\`.
    The bass plays **one note at a time**: a note stops the one before. In \`replace\` mode a grid
    replaces the whole bass line of the bars it covers. Events take note names (\`E1\`, \`F#1\`, \`Bb1\`)
    and \`len\` in beats (default 1).
+3. A note held over into the next clip (bass, piano, horns): write it in both clips, up to the end of the first and from beat 1
+   of the second, and give the first one \`tie: true\` (events only). They sound as one note, with no new attack, wherever that
+   clip is followed by one beginning with the same note; elsewhere the note just ends with its clip.
 - Musical choices: lock the bass with the kick (notes where the kick hits), root of the chord on the
   1, fifth and octave to move, a chromatic or scale approach note on the last step before a chord
   change; short notes (one step, or \`x=\`) for a tight groove, long ones (\`x===\`) for sustained parts;

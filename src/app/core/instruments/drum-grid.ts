@@ -225,6 +225,9 @@ export function formatPattern(clip: MidiClip, kit: DrumKit, from: number, to: nu
       lines.push(`#   ${PEDAL_ROW} bar ${e.bar} beat ${e.beat} len ${e.len}`);
     }
   }
+  const tied = notes.filter((n) => n.tie).map((n) => toEvent(clip, kit, n));
+  // the grid has no symbol for it: a row written again loses the tie
+  if (tied.length) lines.push(`# tied to the next clip (tie of the events): ${tied.map((e) => `${e.name} bar ${e.bar} beat ${e.beat}`).join(', ')}`);
   lines.push(`# ${gridLegend(kit)}`);
   return lines.join('\n');
 }

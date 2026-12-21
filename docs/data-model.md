@@ -273,6 +273,6 @@ Migrazioni:
   precedenti suonerebbero le clip silenziate.
 - **13 → 14**: aggiunge solo il trombone e il sax (tipi di strumento `trombone` e `sax`), nulla da convertire: le versioni
   precedenti li suonerebbero con la batteria.
-- **14 → 15**: aggiunge solo le impostazioni dello spartito (`Montage.leadSheet`, vedi [leadsheet.md](leadsheet.md)) e la tonalità
+- **14 → 15**: aggiunge solo le legature tra clip (`MidiNote.tie`, vedi [instruments.md](instruments.md)), le impostazioni dello spartito (`Montage.leadSheet`, vedi [leadsheet.md](leadsheet.md)) e la tonalità
   delle sezioni (`ChartClip.key`), nulla da convertire (stesso motivo dell'incremento). La lettura scarta le tonalità
   che non riconosce.

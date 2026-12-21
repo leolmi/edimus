@@ -57,6 +57,7 @@ MidiNote {
   note: number;      // numero di nota MIDI; per la batteria la mappa General MIDI
   vel: number;       // velocity 1..127
   len?: number;      // durata in battiti; la batteria la ignora (i colpi suonano per intero)
+  tie?: boolean;     // legata alla clip successiva (solo con `len`, vedi *Legature tra clip*)
 }
 
 PedalSpan { beat: number; len: number }   // pedale giù, in battiti dall'inizio della clip
@@ -528,6 +529,12 @@ Un montaggio che li usa li trova come kit mancanti e all'apertura offre di scari
   sfuma linearmente in `release`. Senza `len` suona fino alla nota dopo o alla fine del campione.
   Con `polyphonic` (pianoforte) ogni nota dura la sua `len` qualunque cosa suoni intorno; la ferma prima
   solo la stessa nota ribattuta sulla stessa traccia.
+- **Legature tra clip** (`resolveTies`, solo kit intonati): una nota con `tie` che dura fino alla fine della sua clip continua
+  nella clip della stessa traccia che comincia proprio lì, se questa inizia con la stessa nota: un attacco solo, fino alla
+  fine della seconda (anche attraverso più clip). Altrimenti la legatura non ha effetto e la nota finisce con la clip. Si
+  decide a ogni riproduzione sulle clip come si susseguono, anche lungo una sequenza: la stessa clip si lega solo dove il
+  seguito lo permette. Le clip mute non contano. Vale per l'export audio e per i file `.mid` (una nota sola); lo spartito
+  non la scrive ancora.
 - **Pedale** (solo kit `polyphonic`, `pedaledEnd` usata da `midiHits`): una nota rilasciata mentre il pedale è giù
   suona finché si alza, al massimo fino alla fine della clip. Una nota che finisce proprio dove il pedale si preme o si cambia
   si ferma lì; una nota ancora tenuta dalla sua `len` attraversa il cambio. Solo durata: i campioni sono senza
@@ -612,7 +619,7 @@ hh:     x>x> x>x> x>x> x>x> | x>x> x>x> x>x> x>o.
   charleston chiuso e aperto insieme) sono elencate a parte con la posizione esatta.
 - Una clip vuota mostra le righe `kick`, `snare` e `hh` da riempire. Le righe seguono l'ordine
   della notazione: cassa, rullante, tom, charleston, ride, piatti, poi le percussioni.
-- Per i dettagli fini (velocity precise, durate) ci sono gli eventi: `{bar, beat, note, vel, len?}`
+- Per i dettagli fini (velocity precise, durate) ci sono gli eventi: `{bar, beat, note, vel, len?, tie?}`
   con battuta e battito da 1 (`beat` 2.5 = il "e" del 2), `note` nome breve o numero MIDI.
 
 ### Basso, pianoforte e fiati
@@ -724,7 +731,8 @@ richieste musicali (sincopi, ghost note, fill, swing) in modifiche.
   - **Proprietà** (`NotePropertiesComponent`, a destra della griglia, come gli effetti di una traccia): con una
     nota selezionata tutti i suoi valori in campi numerici, battuta e battito (anche fuori griglia, es. 1,12), nota
     (nome come G#4 o numero MIDI, nell'estensione del kit; per la batteria il pezzo da un elenco), velocity e durata in
-    battiti (solo kit intonati). Con più note i campi con lo stesso valore su tutte lo mostrano, gli altri restano vuoti
+    battiti (solo kit intonati). Per le note che arrivano alla fine della clip la casella *Lega alla clip successiva* (`tie`);
+    una nota legata ha un segno a tutta altezza sul bordo della clip. Con più note i campi con lo stesso valore su tutte lo mostrano, gli altri restano vuoti
     (*diversi*); un valore scritto va uguale su tutte: la battuta sposta ogni nota in quella battuta tenendo il suo battito,
     il battito le mette tutte allo stesso battito della loro battuta. Sotto, lo strato di campioni che la velocity suona
     (*Campione 2 di 3, velocity 59–90*, l'ultimo in evidenza), quando le note lo condividono: si vede quando una nota passa
