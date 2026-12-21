@@ -10,6 +10,7 @@ import { TempoService } from '../audio/tempo.service';
 import { beatsPerBar } from '../audio/tempo';
 import { anchorOf, barMeter, gridPoints, isVariable, meanBpm, pinBar } from '../audio/tempo-map';
 import { type RhythmReport, type TrackOptions, UNCERTAIN_BAR } from '../audio/rhythm';
+import { GestureService } from '../gesture.service';
 import { EFFECTS, TrackEffect, sanitizeEffects, setTrackEffects } from '../effects/effects';
 import { applyCrossfade, findCrossfade } from '../montage/crossfade';
 import { copyClips, cropToRange, deleteRange, pasteClips, setClipTiming, splitAt, trimClip, withClipLocked, withClipMuted } from '../montage/edits';
@@ -137,6 +138,9 @@ const LOCKED_COMMANDS = new Set([
   'choose_take',
 ]);
 
+/** Other commands that change the montage or write it: with the ones above, they wait for the end of a gesture of the user. */
+const WRITING_COMMANDS = new Set(['new_montage', 'open', 'save', 'lock_clip', 'mute_clip', 'set_markers']);
+
 /** set_track changing only mute and solo: how the montage is heard, allowed while locked. */
 const onlyListening = (p: Params) =>
   p['name'] === undefined && p['volumeDb'] === undefined && p['pan'] === undefined && p['input'] === undefined && p['kit'] === undefined;
@@ -156,6 +160,7 @@ export class AiCommandsService {
   private readonly files = inject(FileSystemPort);
   private readonly sourceFiles = inject(SourceFilesService);
   private readonly edits = inject(EditService);
+  private readonly gestures = inject(GestureService);
   private readonly timeline = inject(TimelineService);
   private readonly library = inject(AudioLibraryService);
   private readonly processed = inject(ProcessedAudioService);
@@ -193,6 +198,8 @@ export class AiCommandsService {
       const montagePath = paths.find(isMontageFile);
       // files of missing sources relink them, as in the window
       const relinked = montagePath ? [] : await this.sourceFiles.relink(paths);
+      // here also from import_link, after its download
+      await this.gestures.ended();
       paths = paths.filter((path) => !relinked.includes(path));
       if (montagePath) {
         this.ensureDiscardable(p);
@@ -211,6 +218,7 @@ export class AiCommandsService {
       }
       await this.waitReady();
       await this.waitTempo();
+      await this.gestures.ended();
       if (p['trackId'] !== undefined && !montagePath && paths.length) this.placeInSequence(String(p['trackId']), Number(p['start'] ?? 0), paths.length);
       return this.state();
     },
@@ -641,6 +649,7 @@ export class AiCommandsService {
       const given = (p['sections'] as Params[] | undefined) ?? [];
       if (!Array.isArray(given) || (!given.length && !p['replace'])) throw new Error('sections must be a non-empty list');
       await this.waitTempo();
+      await this.gestures.ended();
       const montage = this.montages.montage();
       // the sections as they become, one after the other: a new one goes on from those before it
       let clips = p['replace'] ? [] : chartClips(montage);
@@ -744,6 +753,7 @@ export class AiCommandsService {
       else if (p['length'] !== undefined) rate = (this.length(clip) * clipRate(clip)) / Number(p['length']);
       else if (p['bpm'] !== undefined) {
         await this.waitTempo([clip.sourceId]);
+        await this.gestures.ended();
         const tempo = this.tempos.sourceTempo(clip.sourceId);
         if (!tempo) throw new Error('The tempo of this clip is unknown: set it with set_tempo first');
         rate = Number(p['bpm']) / meanBpm(tempo);
@@ -759,6 +769,7 @@ export class AiCommandsService {
     set_tempo: async (p) => {
       const { clip } = this.clip(String(p['clipId']));
       await this.waitTempo([clip.sourceId]);
+      await this.gestures.ended();
       if (p['reset']) {
         this.montages.setSourceTempo(clip.sourceId, null);
       } else {
@@ -781,6 +792,7 @@ export class AiCommandsService {
         alignBars: p['alignBars'] !== false,
       };
       await this.waitTempo();
+      await this.gestures.ended();
       for (const id of [options.referenceId, ...options.targetIds]) {
         const { clip } = this.anyClip(id);
         if (isChartClip(clip)) throw new Error(`Clip ${id} is a section of the structure: put it on the bars of a clip with set_chart {sections: [{clipId, gridFrom}]}`);
@@ -894,6 +906,7 @@ export class AiCommandsService {
     set_bar_map: async (p) => {
       const { clip } = this.clip(String(p['clipId']));
       await this.waitTempo([clip.sourceId]);
+      await this.gestures.ended();
       const tempo = this.tempos.sourceTempo(clip.sourceId);
       if (!tempo) throw new Error('The tempo of this clip is unknown: set it with set_tempo first');
       const bar = p['bar'] !== undefined ? Math.round(Number(p['bar'])) - 1 : undefined;
@@ -979,6 +992,8 @@ export class AiCommandsService {
   async execute(method: string, params: Params): Promise<unknown> {
     const handler = this.handlers[method];
     if (!handler) throw new Error(`Unknown command ${method}`);
+    // a drag in progress would overwrite the edit at its next step
+    if (LOCKED_COMMANDS.has(method) || WRITING_COMMANDS.has(method)) await this.gestures.ended();
     // locked by the user: only reading, listening and mute / solo
     if (this.montages.locked() && LOCKED_COMMANDS.has(method) && !(method === 'set_track' && onlyListening(params ?? {}))) {
       throw new Error('The montage is locked against edits by the user (lock button in the toolbar): ask the user to unlock it');

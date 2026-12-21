@@ -239,6 +239,10 @@ AI ──stdio──▶ edimus-mcp.exe | node mcp/server.mjs ──WebSocket 127
   vanno in fila (`App.startup`): ffmpeg mancante, assistente AI, controllo aggiornamenti.
 - `AiCommandsService` esegue ogni comando con gli stessi servizi della UI: ogni modifica è un
   passo di annulla visibile nella finestra.
+- Un comando che modifica o scrive il montaggio aspetta la fine del gesto dell'utente (`GestureService.ended`: nessun
+  pulsante del puntatore premuto nella finestra), anche dopo un'attesa sua (analisi, download). Un trascinamento
+  ricalcola infatti ogni passo dal montaggio su cui è cominciato, e cancellerebbe la modifica. Dopo 60 secondi
+  il comando risponde con un errore, senza cambiare nulla. I comandi di sola lettura e di ascolto non aspettano.
 - Aggiungere una funzione per l'AI significa toccare: `ai-commands.service.ts` (esecuzione),
   `mcp/server.mjs` (strumento e schema), `mcp/guide.mjs` (se cambia il modello o l'uso),
   `mcp/README.md` (tabella strumenti).

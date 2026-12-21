@@ -76,6 +76,7 @@ src/app/
     edit.service.ts     comandi di editing per UI e AI (selezione, playhead, dialoghi tempo/velocità)
     document.service.ts nuovo/apri/salva/esporta/chiudi con controllo modifiche non salvate
     route.service.ts    modo di ascolto e sequenze
+    gesture.service.ts  trascinamento in corso: le modifiche dell'AI ne aspettano la fine
     chart.service.ts    sezioni nuove e loro griglia, aggancio alle battute
     midi-files.service.ts import/export dei file .mid (MCP import_midi, export_midi)
     ai/                 bridge WebSocket verso mcp/server.mjs ed esecuzione dei comandi; proposta di collegamento al primo avvio (AiOfferService)

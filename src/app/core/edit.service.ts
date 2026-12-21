@@ -37,6 +37,7 @@ import { TimelineService, TrackPanelTab } from './timeline/timeline.service';
 import { I18nService } from './i18n/i18n.service';
 import { FileSystemPort } from './platform/file-system.port';
 import { DocumentService } from './document.service';
+import { GestureService } from './gesture.service';
 
 /** Seconds within which a 1 put by hand lands on an attack (the tracking looks further anyway). */
 const MARK_ONSET_SNAP = 0.07;
@@ -53,6 +54,7 @@ const NUDGE_PAUSE = 800;
 @Injectable({ providedIn: 'root' })
 export class EditService {
   private readonly montages = inject(MontageService);
+  private readonly gestures = inject(GestureService);
   private readonly kits = inject(KitRegistryService);
   private readonly timeline = inject(TimelineService);
   private readonly playback = inject(PlaybackService);
@@ -758,6 +760,8 @@ export class EditService {
   async trackBars(sourceId: string, options: TrackOptions = {}): Promise<RhythmReport | null> {
     const result = await this.analyzeBars(sourceId, options);
     if (!result) return null;
+    // the analysis takes a while: the user may be dragging something by now
+    await this.gestures.ended();
     this.montages.setSourceTempo(sourceId, result.tempo);
     this.timeline.beatGrid.set(true);
     return result.report;
