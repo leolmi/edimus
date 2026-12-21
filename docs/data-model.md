@@ -5,7 +5,7 @@ Tipi in `src/app/core/montage/montage.model.ts`, `envelope.ts`, `src/app/core/au
 ## Montage
 
 ```ts
-Montage { version: 14; title?: string; channels: 1 | 2; sources: AudioSource[]; tracks: Track[]; markers?: Marker[]; master?: MasterChannel }
+Montage { version: 15; title?: string; channels: 1 | 2; sources: AudioSource[]; tracks: Track[]; markers?: Marker[]; master?: MasterChannel; leadSheet?: LeadSheet }
 Marker { id: string; time: number; name: string }
 MasterChannel { volume?: number; effects?: TrackEffect[] }
 ```
@@ -84,8 +84,8 @@ battute intere) e riproduzione in [instruments.md](instruments.md).
 
 ## Sezioni della struttura
 
-`ChartClip` (`kind: 'chart'`): nome, battute con tempo e metro propri (anche variabile, `barStarts`), accordi e
-annotazioni. Campi, invarianti e testo in [structure.md](structure.md).
+`ChartClip` (`kind: 'chart'`): nome, battute con tempo e metro propri (anche variabile, `barStarts`), accordi,
+annotazioni e tonalità (`key?`). Campi, invarianti e testo in [structure.md](structure.md).
 
 ## Clip
 
@@ -273,3 +273,6 @@ Migrazioni:
   precedenti suonerebbero le clip silenziate.
 - **13 → 14**: aggiunge solo il trombone e il sax (tipi di strumento `trombone` e `sax`), nulla da convertire: le versioni
   precedenti li suonerebbero con la batteria.
+- **14 → 15**: aggiunge solo le impostazioni dello spartito (`Montage.leadSheet`, vedi [leadsheet.md](leadsheet.md)) e la tonalità
+  delle sezioni (`ChartClip.key`), nulla da convertire (stesso motivo dell'incremento). La lettura scarta le tonalità
+  che non riconosce.

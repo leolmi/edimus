@@ -275,6 +275,16 @@ const IT: HelpContent = {
           ],
         },
         {
+          title: 'Spartito',
+          text: [
+            'Il pulsante Spartito, a sinistra di Esporta audio, compare quando c’è la struttura (nelle finestre strette è nel menu …): mostra il pezzo scritto come nel Real Book, quattro battute per riga, con le sezioni, gli accordi, le annotazioni e la melodia del tema.',
+            'La melodia è quella di una traccia MIDI, una nota alla volta; le crome swing si scrivono dritte. Le sezioni senza melodia hanno le barre di ritmo. Scegliendo una sequenza ogni sezione è scritta una volta, con il ritornello se si ripete subito, e sotto il titolo si legge tutta la forma.',
+            'In Da controllare ci sono le note spostate, tolte o fuori dalle sezioni e le sigle non riconosciute. ',
+            'Le parti sono quattro: Do, Si♭ (tromba, sax tenore, clarinetto), Mi♭ (sax contralto e baritono) e Basso, in chiave di basso. Cambiano trasporto, chiave e ottava, il resto è uguale; le schede sopra l’anteprima le mostrano una per una. Spunta quelle che servono e premi Salva PDF…: ognuna ha il suo file.',
+            'La tonalità è ricavata dagli accordi: se non è quella giusta scrivila (Bb, F#, Gm). Se una sezione è in un’altra tonalità, scrivila nel campo Tonalità del pannello dei suoi accordi: lì lo spartito cambia armatura. Le scelte restano nel montaggio quando salvi il PDF o con Salva impostazioni.',
+          ],
+        },
+        {
           title: 'Menu contestuali',
           keys: ['clic destro'],
           text: [
@@ -1020,6 +1030,16 @@ const EN: HelpContent = {
             'To listen to it choose the sequence from the play mode button, at the bottom right (Normal, Repeat the selected range, the sequences). Parts follow each other without gaps and without cutting cymbals and reverbs. At the bottom you read the pass and the time from the beginning of the route; the large clock is still the point of the montage. What comes before the first section (the count-in) plays only at the beginning.',
             'In Export audio you choose what to export: the montage as it is or a sequence.',
             'No recording while a sequence is followed: a take has one place in the montage, while a section plays more than once. To play over the whole piece use Unroll (the button under the route, in the header of the sequence; a confirmation tells what happens before going on): every pass becomes a copy of its clips and of its sections, in a row in the montage, and every sequence of the montage is removed. First, the montage with its sequences is saved in a copy beside its file (“name (with sequence)”; without a file yet, it asks where).',
+          ],
+        },
+        {
+          title: 'Lead sheet',
+          text: [
+            'The Lead sheet button, to the left of Export audio, appears when there is a structure (in narrow windows it is in the … menu): it shows the piece written as in the Real Book, four bars a line, with the sections, the chords, the remarks and the melody of the theme.',
+            'The melody is the one of a MIDI track, one note at a time; swung eighths are written straight. The sections without melody have rhythm slashes. With a sequence every section is written once, with a repeat when it plays again right away, and the whole form is under the title.',
+            'To check lists the notes moved, left out or outside the sections and the chord symbols not recognized. ',
+            'There are four parts: C, B♭ (trumpet, tenor sax, clarinet), E♭ (alto and baritone sax) and Bass, in bass clef. Transposition, clef and octave change, the rest is the same; the tabs above the preview show them one by one. Tick the ones you need and press Save PDF…: each has its own file.',
+            'The key is worked out from the chords: if it is not the right one write it (Bb, F#, Gm). If a section is in another key, write it in the Key field of the panel of its chords: the lead sheet changes signature there. The choices stay in the montage when you save the PDF or with Save settings.',
           ],
         },
         {

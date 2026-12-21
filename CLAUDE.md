@@ -15,7 +15,7 @@ e vanno lette prima di toccare l'area corrispondente:
 | [docs/effects.md](docs/effects.md) | effetti di traccia: pannello, controlli, elenco degli effetti con parametri e preset (va aggiornato con `EFFECTS`) |
 | [docs/instruments.md](docs/instruments.md) | tracce MIDI e strumenti virtuali (batteria, basso, pianoforte, tromba, trombone e sax tenore: modello, kit, riproduzione, strumenti MCP, editor delle note, import/export `.mid`; mancano altri strumenti): modello, kit di campioni, griglia, strumenti MCP, interfaccia; kit registrabili: cartella dei kit utente, catalogo GitHub con download, finestra Strumenti |
 | [docs/structure.md](docs/structure.md) | struttura del pezzo (traccia delle sezioni con accordi e annotazioni, non suona): modello, griglia copiata, testo degli accordi, pannello, strumenti MCP; sequenze (l'ordine in cui suonare le sezioni) |
-| [docs/leadsheet.md](docs/leadsheet.md) | spartito in stile Real Book per ogni musicista (forma, accordi, melodia del tema, trasporti Do/Si♭/Mi♭/basso, PDF): specifica, non ancora realizzata |
+| [docs/leadsheet.md](docs/leadsheet.md) | spartito in stile Real Book per ogni musicista (forma, accordi, melodia del tema, trasporti Do/Si♭/Mi♭/basso, PDF): mancano gli strumenti MCP |
 | [mcp/README.md](mcp/README.md) | server MCP che permette a un'AI di pilotare l'app aperta |
 | [WISHLIST.md](WISHLIST.md) | idee valutate e rimandate (non implementarle senza richiesta) |
 
@@ -60,6 +60,7 @@ src/app/
       pedal.ts            pedale del pianoforte: pressioni in battiti, cambio, note tenute
       chart.ts            struttura del pezzo: sezioni, griglia copiata, taglio a battute
       route.ts            sequenze: percorso tra le sezioni disteso nel tempo, montaggio srotolato, testo
+      keys.ts             tonalità: scrittura, armatura, ricavata dagli accordi
       chart-text.ts       accordi come testo: lettura con segnalazioni, scrittura
       midi-file.ts        file .mid: lettura, divisione in clip per tempo e metro, scrittura
       montage.service.ts  stato corrente immutabile + undo/redo, dirty, path
@@ -69,6 +70,8 @@ src/app/
       tempo-align.ts      allineamento del tempo tra clip
       montage-file.ts     lettura/scrittura .edimus (percorsi relativi)
     audio/              libreria buffer, picchi, tempo e ritmo (rhythm.ts: tracciamento delle battute; bar-doubts.ts: dubbi da decidere), render processato, mix, playback, export
+    leadsheet.service.ts spartito: impostazioni salvate nel montaggio, parti, PDF
+    leadsheet/          spartito: dal montaggio a battute e note (leadsheet.ts), trasporto e grafia (transpose.ts), testo ABC (abc.ts), disegno con abcjs (engraver.ts), PDF (score-pdf.ts)
     instruments/        strumenti virtuali: kit di campioni (kit.ts: tipi, strati di velocity, validateKit, DEFAULT_KITS), kit disponibili (KitRegistryService, dalla porta KitStore: forniti e utente in kits/), catalogo e download (KitCatalogService), caricamento (InstrumentService) e griglia testuale per l'MCP (drum-grid.ts; righe di note con `=` per basso, pianoforte e tromba)
     effects/            effetti di traccia: schede descrittive e operazioni pure (effects.ts), nodi Web Audio (effect-nodes.ts)
     platform/           porte verso la piattaforma: file system, motore audio, impostazioni, shell, kit degli strumenti, capacità
@@ -82,7 +85,7 @@ src/app/
     ai/                 bridge WebSocket verso mcp/server.mjs ed esecuzione dei comandi; proposta di collegamento al primo avvio (AiOfferService)
     i18n/               it.ts / en.ts + pipe `t`
     settings, theme-colors, instance, drop-target, ...
-  features/             componenti UI: timeline (lane, ruler, clip-bar, dialoghi, pannello "Segna gli 1"), track-panel (pannello laterale della traccia: schede Info ed Effetti), effects (scheda degli effetti), midi-editor (editor delle note della batteria e del basso, sotto le tracce), kits (finestra Strumenti: kit installati, catalogo, download), chart-editor (editor degli accordi della struttura, stesso posto), route (sequenze: binario e dialogo del percorso), export, rename, settings,
+  features/             componenti UI: timeline (lane, ruler, clip-bar, dialoghi, pannello "Segna gli 1"), track-panel (pannello laterale della traccia: schede Info ed Effetti), effects (scheda degli effetti), midi-editor (editor delle note della batteria e del basso, sotto le tracce), kits (finestra Strumenti: kit installati, catalogo, download), chart-editor (editor degli accordi della struttura, stesso posto), route (sequenze: binario e dialogo del percorso), leadsheet (dialogo Spartito con l'anteprima, disegnata da abcjs), export, rename, settings,
                         help (Aiuto: guida, come fare, assistente AI, info e licenze)
   shared/               componenti riusabili (scale-slider; controls/: manopola, fader, interruttore, selettore, indicatore)
 src/platform/           implementazioni delle porte: neutralino/ (ffmpeg, dialoghi, drop, reveal);
@@ -91,6 +94,7 @@ src/platform/           implementazioni delle porte: neutralino/ (ffmpeg, dialog
 mcp/                    server MCP (Node, stdio), guida per l'AI (guide.mjs), build dell'exe (build-exe.mjs)
 scripts/                licenses.mjs, package.mjs, build-drumkit.mjs (kit di batteria da Virtuosity Drums), build-basskit.mjs (basso da Growlybass), build-uprightkit.mjs (contrabbassi da Meatbass e Sneakybass), build-pianokit.mjs (pianoforte Steinway B da VCSL), build-trumpetkit.mjs (tromba dai campioni dell'Università dell'Iowa), build-vscotrumpet.mjs (tromba senza vibrato da VSCO 2 CE), build-hornkit.mjs (trombone da VSCO 2 CE e sax tenore da VCSL)
 public/instruments/     kit di campioni forniti con l'app, uno per tipo (drums/, bass/, piano/, trumpet/, trombone/, sax/; kit.json + Ogg Opus)
+public/fonts/           DejaVu Sans, per le scritte dello spartito (♭ e ♯ anche nel PDF)
 kits/                   kit solo scaricabili (stessa struttura) e catalog.json di tutti i kit, letto dall'app da GitHub
 ```
 

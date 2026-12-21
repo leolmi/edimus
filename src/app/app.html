@@ -129,6 +129,11 @@
     <span class="divider"></span>
   }
 
+  @if (routes.sections().length && level < 3) {
+    <button mat-icon-button (click)="showLeadSheet()" [matTooltip]="'leadsheet.open' | t">
+      <mat-icon>library_music</mat-icon>
+    </button>
+  }
   <!-- the goal of the work: set apart and labelled so it is found at a glance (only the icon when narrow) -->
   @if (level < 2) {
     <button matButton="tonal" class="export" (click)="documents.exportDialog()" [disabled]="montages.isEmpty() || !!exporter.progress()" [matTooltip]="'action.export' | t">
@@ -158,6 +163,11 @@
     <button mat-menu-item (click)="documents.saveAs()" [disabled]="montages.isEmpty()">
       <mat-icon>save_as</mat-icon>{{ 'action.saveAs' | t }}
     </button>
+    @if (routes.sections().length) {
+      <button mat-menu-item (click)="showLeadSheet()">
+        <mat-icon>library_music</mat-icon>{{ 'leadsheet.menu' | t }}
+      </button>
+    }
   }
   @if (level >= 4) {
     <button mat-menu-item (click)="montages.undo()" [disabled]="!montages.canUndo()">

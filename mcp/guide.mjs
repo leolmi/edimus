@@ -99,6 +99,7 @@ stereo mix, which is rendered by \`export\`.
 - The grid of a section is a **copy** of the one of a clip (\`gridFrom\`), variable tempo included: when the
   tempo or the bar map of that clip changes, or the section is moved along a variable tempo, copy it again
   with \`set_chart\` {sections: [{clipId, gridFrom}]}. Nothing else moves the sections.
+- A section in another key than the rest of the piece says it with \`key\` (\`Bb\`, \`F#m\`): the lead sheet writes the new signature there.
 - Composing on it: give the MIDI clips the same start, bpm and meter as the sections, so that bar and beat
   of a chord are the ones of the pattern (a section starting later than the clip: add the bars before it).
   Bass: root (or the note after the slash) when the chord changes, chord tones on the strong beats,

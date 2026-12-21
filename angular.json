@@ -57,7 +57,17 @@
               "src/styles.scss"
             ],
             "allowedCommonJsDependencies": [
-              "@neutralinojs/lib"
+              "@neutralinojs/lib",
+              "abcjs",
+              "svg2pdf.js",
+              "cssesc",
+              "font-family-papandreou",
+              "svgpath"
+            ],
+            "externalDependencies": [
+              "canvg",
+              "dompurify",
+              "html2canvas"
             ],
             "outputPath": "build/web"
           },

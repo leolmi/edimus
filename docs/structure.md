@@ -23,6 +23,7 @@ pan, effetti, mute, solo né ingresso. Le sue clip sono `ChartClip`, una per sez
 | `barStarts?` | tempo variabile: inizio di ogni battuta in secondi dall'inizio della sezione (il primo è 0); può proseguire oltre `bars`, così allungando la sezione, o aggiungendone una dopo, le battute seguono ancora l'audio. Con questo campo `bpm` è il tempo medio |
 | `chords` | `{ beat, symbol }`: battito intero dall'inizio della sezione, in ordine |
 | `notes?` | `{ bar, text }`: annotazione di una battuta |
+| `key?` | tonalità della sezione per lo spartito, se non è quella del pezzo (`Bb`, `F#m`); non cambia gli accordi |
 | `locked?` | come le altre clip |
 
 Invarianti (`sanitizeChartClip`, anche alla lettura del file): una battuta è vuota o ha un accordo sul
@@ -77,15 +78,15 @@ non si applica finché non sono corretti. Una sigla non riconosciuta (`isKnownCh
   lo 0 è un punto d'aggancio: altrimenti una sezione non potrebbe mai arrivare all'inizio.
 - **Pannello** (`ChartEditorComponent`, doppio clic o *Scrivi gli accordi…*): al posto dell'editor delle
   note (uno chiude l'altro), segue la sezione selezionata. Il testo valido va sulla timeline a ogni pausa;
-  una sessione di scrittura è un solo passo di annulla. Da lì anche nome, tempo e metro (dialogo delle
-  clip MIDI) e griglia.
+  una sessione di scrittura è un solo passo di annulla. Da lì anche nome, tonalità (vuota: quella del pezzo;
+  si applica quando è riconosciuta), tempo e metro (dialogo delle clip MIDI) e griglia.
 
 ## Strumenti MCP
 
 | Strumento | Uso |
 |---|---|
 | `get_chart` | le sezioni: testo e, per ogni accordo, battuta e battito (da 1), durata in battiti e secondi sulla timeline; sigle non riconosciute e sovrapposizioni |
-| `set_chart` | crea (senza `clipId`) o cambia sezioni in un solo passo di annulla: `name`, `text`, `bars`, `start`, `gridFrom`, tempo e metro; `replace` riscrive tutta la struttura |
+| `set_chart` | crea (senza `clipId`) o cambia sezioni in un solo passo di annulla: `name`, `text`, `bars`, `start`, `gridFrom`, `key`, tempo e metro; `replace` riscrive tutta la struttura |
 
 Spostare, dividere, duplicare, bloccare ed eliminare: gli strumenti delle clip. Di `set_track` vale solo
 `name`. Collaudo: `npm run mcp:test:chart -- --instance <id>` (apre un montaggio nuovo e **scarta** quello

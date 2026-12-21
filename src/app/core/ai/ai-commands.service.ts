@@ -76,6 +76,7 @@ import {
 import { MAX_MIDI_BPM, MIN_MIDI_BPM, sanitizeMidiClip, withMidiClip } from '../montage/midi';
 import { addChartClips, chartBarTime, chartBeatTime, chartClips, chartOverlaps, chartTrack, newChartClip, retimeChart, withChartGrid } from '../montage/chart';
 import { type ChartIssue, formatChart, isKnownChord, parseChart, withChartText } from '../montage/chart-text';
+import { normalizeKey } from '../montage/keys';
 import { ChartService } from '../chart.service';
 import { I18nService } from '../i18n/i18n.service';
 import { chooseTake, takesOf } from '../montage/takes';
@@ -1269,6 +1270,7 @@ export class AiCommandsService {
       beatsPerBar: clip.beatsPerBar,
       beatUnit: beatUnit(clip),
       bars: clip.bars,
+      ...(clip.key ? { key: clip.key } : {}),
       text: formatChart(clip, Infinity),
       locked: !!clip.locked,
     };
@@ -1339,6 +1341,13 @@ export class AiCommandsService {
     }
     clip = retimeChart(clip, { bpm, beatsPerBar, beatUnit: unit, bars });
     if (s['name'] !== undefined) clip = { ...clip, name: String(s['name']) };
+    if (s['key'] !== undefined) {
+      const text = String(s['key']);
+      const key = normalizeKey(text);
+      if (!key && text.trim()) throw new Error(`Section ${index}: key "${text}" not recognized: write it like Bb, F# or Gm ("" for the key of the piece)`);
+      const { key: _, ...rest } = clip;
+      clip = key ? { ...rest, key } : rest;
+    }
     if (s['text'] === undefined) return clip;
     const text = parseChart(String(s['text']), clip.beatsPerBar);
     if (text.issues.length) throw new Error(`Section ${index} not written: ${text.issues.map((i) => this.chartIssue(i, clip.beatsPerBar)).join('; ')}`);

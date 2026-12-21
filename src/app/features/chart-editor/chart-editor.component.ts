@@ -11,6 +11,7 @@ import { I18nService } from '../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../core/i18n/translate.pipe';
 import { chartClips, chartOverlaps, editChart } from '../../core/montage/chart';
 import { formatChart, isKnownChord, parseChart, withChartText } from '../../core/montage/chart-text';
+import { normalizeKey } from '../../core/montage/keys';
 import { ChartClip, Montage, meterLabel } from '../../core/montage/montage.model';
 import { MontageService } from '../../core/montage/montage.service';
 import { TimelineService } from '../../core/timeline/timeline.service';
@@ -42,6 +43,21 @@ const TYPING_PAUSE = 400;
           (blur)="endSession()"
           (keydown.enter)="text.focus()"
           (keydown.escape)="name.blur()"
+        />
+        <input
+          #key
+          class="name key"
+          maxlength="5"
+          [class.wrong]="keyWrong()"
+          [value]="clip.key ?? ''"
+          [disabled]="locked"
+          [placeholder]="'chart.key' | t"
+          [attr.aria-label]="'chart.key' | t"
+          [matTooltip]="'chart.keyHint' | t"
+          (input)="setKey(key.value)"
+          (blur)="leaveKey(key)"
+          (keydown.enter)="text.focus()"
+          (keydown.escape)="key.blur()"
         />
         <button mat-button class="tool" [disabled]="locked || clip.locked" (click)="edits.editMidiClip(clip.id)" [matTooltip]="'midiClip.edit' | t">
           {{ (clip.barStarts ? 'chart.labelVariable' : 'midi.clipLabel') | t: { bpm: bpmLabel(clip), meter: meter(clip), bars: clip.bars } }}
@@ -132,6 +148,12 @@ const TYPING_PAUSE = 400;
       &:focus {
         border-color: color-mix(in srgb, var(--mat-sys-primary) 45%, transparent);
       }
+    }
+    .key {
+      width: 84px;
+    }
+    .wrong {
+      color: var(--mat-sys-error);
     }
     .tool {
       flex: none;
@@ -294,6 +316,28 @@ export class ChartEditorComponent {
   protected rename(name: string): void {
     const id = this.target()?.id;
     if (id) this.write(id, (clip) => (clip.name === name ? clip : { ...clip, name }));
+  }
+
+  /** The key being typed is not one (yet): the section keeps the one it had. */
+  protected readonly keyWrong = signal(false);
+
+  protected setKey(text: string): void {
+    const id = this.target()?.id;
+    const key = normalizeKey(text);
+    this.keyWrong.set(!key && !!text.trim());
+    if (!id || this.keyWrong()) return;
+    this.write(id, (clip) => {
+      if ((clip.key ?? null) === key) return clip;
+      const { key: _, ...rest } = clip;
+      return key ? { ...rest, key } : rest;
+    });
+  }
+
+  /** The field shows the key of the section, written the usual way. */
+  protected leaveKey(input: HTMLInputElement): void {
+    input.value = this.target()?.key ?? '';
+    this.keyWrong.set(false);
+    this.endSession();
   }
 
   protected endSession(): void {

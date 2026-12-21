@@ -116,6 +116,14 @@ const ffmpegLibraries = section
 
 const notes = [
   {
+    name: 'DejaVu Sans (font)',
+    version: '2.37',
+    license: 'Bitstream Vera License (DejaVu changes in the public domain)',
+    url: 'https://dejavu-fonts.github.io',
+    usage: 'Texts of the lead sheet, on the page and in the PDFs',
+    text: read('public/fonts/LICENSE.txt').trim(),
+  },
+  {
     name: 'Material Symbols (icons, app icon)',
     version: npm.get('material-symbols')?.version ?? '',
     license: 'Apache-2.0',

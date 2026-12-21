@@ -40,10 +40,13 @@
     "@angular/platform-browser": "^22.2.0",
     "@angular/router": "^22.2.0",
     "@neutralinojs/lib": "^6.10.0",
+    "abcjs": "^6.7.3",
     "fflate": "^0.8.2",
+    "jspdf": "^4.2.1",
     "material-symbols": "^0.48.0",
     "rubberband-wasm": "^3.3.0",
     "rxjs": "~7.8.0",
+    "svg2pdf.js": "^2.9.0",
     "tslib": "^2.3.0",
     "wasm-media-encoders": "^0.7.0"
   },

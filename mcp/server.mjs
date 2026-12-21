@@ -586,6 +586,7 @@ appTool(
           clipId: z.string().optional().describe('Section to change; without it a new one'),
           name: z.string().optional().describe('Like Intro, A, Bridge'),
           text: z.string().optional().describe('The chords (see above), replacing the ones there'),
+          key: z.string().optional().describe('Key of the section when it is not the one of the piece, in concert pitch, like Bb, F# or Gm (used by the lead sheet); "" removes it'),
           bars: z.number().int().min(1).max(2000).optional().describe('Length of a section without text (default 4)'),
           start: z
             .number()

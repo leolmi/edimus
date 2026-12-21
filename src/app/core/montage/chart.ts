@@ -1,5 +1,6 @@
 import { type Tempo, beatsPerBar } from '../audio/tempo';
 import { barAt, barTime, isVariable, meanBpm } from '../audio/tempo-map';
+import { normalizeKey } from './keys';
 import { MAX_MIDI_BARS, MAX_MIDI_BPM, MIN_MIDI_BPM, midiTempo } from './midi';
 import {
   ChartChord,
@@ -167,6 +168,8 @@ export function sanitizeChartClip(raw: unknown): ChartClip | null {
   if (Number(c.beatUnit) === 8) clip.beatUnit = 8;
   const starts = c.barStarts;
   if (Array.isArray(starts) && starts.length > 1 && starts[0] === 0 && starts.every((t, i) => Number.isFinite(t) && (!i || t > starts[i - 1]))) clip.barStarts = starts;
+  const key = typeof c.key === 'string' && normalizeKey(c.key);
+  if (key) clip.key = key;
   if (texts.size) clip.notes = [...texts.values()].sort((a, b) => a.bar - b.bar);
   if (c.locked) clip.locked = true;
   return clip;

@@ -30,6 +30,7 @@ import { BarMarkingPanelComponent } from './features/timeline/bar-marking-panel.
 import { ChartEditorComponent } from './features/chart-editor/chart-editor.component';
 import { DrumEditorComponent } from './features/midi-editor/drum-editor.component';
 import { HelpDialogComponent, HelpTab } from './features/help/help-dialog.component';
+import { LeadSheetDialogComponent } from './features/leadsheet/leadsheet-dialog.component';
 import { SettingsDialogComponent } from './features/settings/settings-dialog.component';
 import { TimelineComponent } from './features/timeline/timeline.component';
 import { MasterStripComponent } from './features/master/master-strip.component';
@@ -172,6 +173,11 @@ export class App {
   protected showSettings(): void {
     if (this.dialogs.openDialogs.some((d) => d.componentInstance instanceof SettingsDialogComponent)) return;
     this.dialogs.open(SettingsDialogComponent, { autoFocus: 'dialog', maxWidth: '95vw' });
+  }
+
+  protected showLeadSheet(): void {
+    if (this.dialogs.openDialogs.some((d) => d.componentInstance instanceof LeadSheetDialogComponent)) return;
+    this.dialogs.open(LeadSheetDialogComponent, { autoFocus: 'dialog', maxWidth: '95vw' });
   }
 
   protected showHelp(tab: HelpTab = 'guide'): void {

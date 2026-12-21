@@ -11,9 +11,9 @@ export const BUNDLE_EXTENSION = 'edimuspack';
  * track pan and locked clips; 5: audio input of a track; 6: MIDI tracks (instrument) and MIDI clips;
  * 7: structure track (chart clips); 8: piano, with its pedal; 9: trumpet; 10: sequences (route tracks), tracks in any order;
  * 11: takes (several recordings of a passage on a track, one heard); 12: master channel (volume and effects of the mix);
- * 13: muted clips; 14: trombone and sax.
+ * 13: muted clips; 14: trombone and sax; 15: lead sheet and key of the sections.
  */
-export const MONTAGE_VERSION = 14;
+export const MONTAGE_VERSION = 15;
 
 export const AUDIO_EXTENSIONS = ['wav', 'mp3', 'flac', 'ogg', 'oga', 'opus', 'm4a', 'aac', 'aif', 'aiff', 'wma'];
 
@@ -190,6 +190,8 @@ export interface ChartClip {
    * that a section made longer, or the one after it, still follows the same grid; past them the last bar repeats.
    */
   barStarts?: number[];
+  /** Key of its own (`Bb`, `F#m`, see keys.ts), for the lead sheet; absent: the one of the piece. */
+  key?: string;
   /** Sorted by beat, one per beat. A bar has no chords or a chord on its first beat. */
   chords: ChartChord[];
   /** Remarks, sorted by bar. */
@@ -327,6 +329,26 @@ export interface Montage {
   markers?: Marker[];
   /** Master channel: the sum of the tracks goes through it (none = unity gain, no effects). */
   master?: MasterChannel;
+  /** Choices for the lead sheet (none = never made). */
+  leadSheet?: LeadSheet;
+}
+
+/** Parts of the lead sheet: in concert pitch, for the instruments in B♭ and in E♭, in bass clef. */
+export type LeadSheetPart = 'C' | 'Bb' | 'Eb' | 'bass';
+export const LEAD_SHEET_PARTS: readonly LeadSheetPart[] = ['C', 'Bb', 'Eb', 'bass'];
+
+/** What the montage does not know of its lead sheet (see docs/leadsheet.md). A track no longer there counts as absent. */
+export interface LeadSheet {
+  composer?: string;
+  style?: string;
+  /** Key of the sections without one of their own (`Bb`, `Gm`), in concert pitch; absent: worked out from the chords. */
+  key?: string;
+  /** MIDI track of the melody; absent: chords only. */
+  melodyTrackId?: string;
+  /** Sequence giving the form; absent: the sections in time order. */
+  routeTrackId?: string;
+  /** Parts to save, at least one. */
+  parts: LeadSheetPart[];
 }
 
 /** Master channel: effects applied in order to the sum of the tracks, then the volume, before the listening volume. */

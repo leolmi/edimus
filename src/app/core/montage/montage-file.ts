@@ -5,7 +5,8 @@ import { sanitizeEffects } from '../effects/effects';
 import { fileFingerprint } from './fingerprint';
 import { sanitizeChartClip } from './chart';
 import { sanitizeMidiClip } from './midi';
-import { INSTRUMENT_TYPES, ChartClip, InstrumentType, MONTAGE_VERSION, MidiClip, Montage, Track, audioClips, withMaster, dirName, fileName, isBundleFile, isChartTrack, isRouteTrack, toSource } from './montage.model';
+import { normalizeKey } from './keys';
+import { INSTRUMENT_TYPES, ChartClip, InstrumentType, LEAD_SHEET_PARTS, LeadSheet, MONTAGE_VERSION, MidiClip, Montage, Track, audioClips, withMaster, dirName, fileName, isBundleFile, isChartTrack, isRouteTrack, toSource } from './montage.model';
 import { defaultInstrument } from '../instruments/kit';
 
 /** Track of a version 1 montage: one volume envelope over the timeline. */
@@ -59,10 +60,11 @@ function parseMontage(text: string, path: string): ReadMontage {
   // 7 → 8 the piano and its pedal, 8 → 9 the trumpet (the versions before would play them with the drums),
   // 9 → 10 the sequences, 10 → 11 the takes (the versions before would play them all), 11 → 12 the master channel,
   // 12 → 13 the muted clips (the versions before would play them), 13 → 14 the trombone and the sax (the versions before
-  // would play them with the drums): nothing to convert
+  // would play them with the drums), 14 → 15 the lead sheet and the key of the sections (the versions before would lose
+  // them): nothing to convert
   if (montage.version >= 2 && montage.version < MONTAGE_VERSION) montage = { ...montage, version: MONTAGE_VERSION };
   if (montage.version !== MONTAGE_VERSION) throw new Error(`Unsupported montage format: ${path}`);
-  return { montage: withValidTitle(withValidMarkers(withValidChart(withValidEffects(withValidMidi(montage))))), fileVersion };
+  return { montage: withValidLeadSheet(withValidTitle(withValidMarkers(withValidChart(withValidEffects(withValidMidi(montage)))))), fileVersion };
 }
 
 /** The title as a text with something in it, or none. */
@@ -70,6 +72,22 @@ function withValidTitle(montage: Montage): Montage {
   const { title, ...rest } = montage;
   const valid = typeof title === 'string' ? title.trim() : '';
   return valid ? { ...rest, title: valid } : rest;
+}
+
+/** The choices for the lead sheet with texts and known parts only. */
+function withValidLeadSheet(montage: Montage): Montage {
+  const { leadSheet, ...rest } = montage;
+  if (!leadSheet || typeof leadSheet !== 'object') return rest;
+  const text = (value: unknown) => (typeof value === 'string' && value.trim() ? value.trim() : undefined);
+  const parts = LEAD_SHEET_PARTS.filter((p) => Array.isArray(leadSheet.parts) && leadSheet.parts.includes(p));
+  const valid: LeadSheet = { parts: parts.length ? parts : ['C'] };
+  for (const field of ['composer', 'style', 'melodyTrackId', 'routeTrackId'] as const) {
+    const value = text(leadSheet[field]);
+    if (value) valid[field] = value;
+  }
+  const key = normalizeKey(text(leadSheet.key) ?? '');
+  if (key) valid.key = key;
+  return { ...rest, leadSheet: valid };
 }
 
 /** Markers with a time and a name only (a hand-edited file may hold anything). */
