@@ -15,10 +15,11 @@ const PARTS: Record<LeadSheetPart, { semitones: number; letters: number; fifths:
   // as played, on two staves
   piano: { semitones: 0, letters: 0, fifths: 0, clef: 'treble' },
   drums: { semitones: 0, letters: 0, fifths: 0, clef: 'perc' },
+  slashes: { semitones: 0, letters: 0, fifths: 0, clef: 'perc' },
 };
 
-/** Clefs of the staves of a part. */
-export const clefsOf = (part: LeadSheetPart) => (part === 'piano' ? ['treble', 'bass'] : [PARTS[part].clef]);
+/** Clefs of the staves of a part; the hands and the feet of the drums count as two. */
+export const clefsOf = (part: LeadSheetPart) => (part === 'piano' ? ['treble', 'bass'] : part === 'drums' ? ['perc', 'perc'] : [PARTS[part].clef]);
 
 /** Lowest and highest line of a staff, in steps of the scale from C0. */
 const STAVES = { treble: [30, 38], bass: [18, 26], perc: [30, 38] } as const;
@@ -56,10 +57,12 @@ export function scoreFor(score: Score, part: LeadSheetPart): Score {
     const other = fifths > 0 && signature > 6;
     if (other) signature -= 12;
     // no signature on the staff of the drums
-    const key = part === 'drums' ? 'C' : fifths ? keyOf(signature, isMinorKey(section.key)) : section.key;
+    const key = clef === 'perc' ? 'C' : fifths ? keyOf(signature, isMinorKey(section.key)) : section.key;
     const chord = (symbol: string) => transposeChord(symbol, letters + (other ? 1 : 0), semitones);
     return { ...section, key, bars: section.bars.map((bar) => ({ ...bar, chords: bar.chords.map((c) => ({ ...c, symbol: chord(c.symbol) })) })) };
   });
+  // the hits have their places (see drums.ts)
+  if (clef === 'perc') return { ...score, part, sections };
   const inBar = (change: (event: ScoreEvent) => ScoreEvent) => (bar: ScoreBar): ScoreBar => ({ ...bar, staves: bar.staves.map((voices) => voices.map((events) => events.map(change))) });
   const move = inBar((event) => ({ ...event, notes: event.notes.map((n) => n + semitones) }));
   const moved = {

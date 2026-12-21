@@ -163,10 +163,10 @@ const kitTrack = await callTool('add_midi_track', { instrument: 'drums' });
 const kitId = kitTrack.trackId ?? kitTrack.track?.id ?? kitTrack.id;
 const groove = await callTool('set_midi_clip', { trackId: kitId, start: 0, bpm: 120, bars: 8 });
 await callTool('set_pattern', { clipId: groove.clipId ?? groove.clip?.id ?? groove.id, pattern: 'kick: x... x... x... x...', repeat: 8 });
-const band = await callTool('get_leadsheet', { sheets: [{ trackId: themeId }, { trackId: bassId }, { trackId: kitId }, {}] });
+const band = await callTool('get_leadsheet', { sheets: [{ trackId: themeId }, { trackId: bassId }, { trackId: kitId, part: 'slashes' }, {}] });
 const [hornSheet, bassSheet, drumSheet, chordSheet] = band.sheets ?? [];
 check('every player has its own notes and clef', bassSheet?.part === 'bass' && /clef=bass/.test(bassSheet.abc) && bassSheet.abc.includes('"Dm7"D,8') && !hornSheet.abc.includes('"Em7"E8'), band);
-check('the drums: form, chords and slashes, no signature', drumSheet?.part === 'drums' && /^K:C clef=perc/m.test(drumSheet.abc) && drumSheet.abc.includes('"Dm7"!style=rhythm!z2'), drumSheet);
+check('the drums without hits: form, chords and slashes, no signature', drumSheet?.part === 'slashes' && /^K:C clef=perc/m.test(drumSheet.abc) && drumSheet.abc.includes('"Dm7"!style=rhythm!z2'), drumSheet);
 check('chords only, without a track', chordSheet?.part === 'C' && !('trackId' in chordSheet) && chordSheet.abc.includes('"Dm7"!style=rhythm!z2'), chordSheet);
 const keys = await callTool('add_midi_track', { instrument: 'piano' });
 const keysId = keys.trackId ?? keys.track?.id ?? keys.id;
@@ -192,6 +192,30 @@ check('the same track for one instrument: the highest notes', treble?.part === '
 await fails('two staves for a trumpet', 'get_leadsheet', { sheets: [{ trackId: themeId, part: 'piano' }] });
 await fails('a lead sheet of a sequence', 'get_leadsheet', { sheets: [{ trackId: form.id }] });
 check('nothing to check on the drums', drumSheet?.issues.every((i) => i.kind === 'chord'), drumSheet?.issues);
+// the hits: hands and feet, heads, ghost notes, open hi-hat, a bar repeated, a triplet, a swung beat, a flam
+await callTool('set_pattern', {
+  clipId: groove.clipId ?? groove.clip?.id ?? groove.id,
+  mode: 'overwrite',
+  pattern: 'kick: x... .... x.x. .... | x... .... x.x. .... | x... .... .... .... | .... .... .... ....\nsnare: .... x..g .... x... | .... x..g .... x... | .... .... .... .... | .... .... .... ....\nhh: x.x. x.x. x.x. x.o. | x.x. x.x. x.x. x.o. | .... .... .... .... | .... .... .... ....',
+});
+await callTool('set_pattern', {
+  clipId: groove.clipId ?? groove.clip?.id ?? groove.id,
+  events: [
+    ...[1, 1 + 1 / 3, 1 + 2 / 3].map((beat) => ({ bar: 5, beat, note: 'snare' })),
+    ...[2, 2 + 2 / 3].map((beat) => ({ bar: 5, beat, note: 'ride' })),
+    { bar: 5, beat: 1 + 2 / 3, note: 'kick' },
+    { bar: 5, beat: 3, note: 'cowbell' },
+    { bar: 5, beat: 3.96, note: 'snare', vel: 60 },
+    { bar: 5, beat: 4, note: 'snare' },
+  ],
+});
+const [hits] = (await callTool('get_leadsheet', { sheets: [{ trackId: kitId }] })).sheets ?? [];
+const drumLine = (n) => (hits?.abc ?? '').split('\n').filter((l) => l.startsWith(`[V:${n}] `)).join('\n').replace(/"@0,-?\d+\u00a0"/g, '');
+check('the hits of the drums, hands and feet on one staff', hits?.part === 'drums' && hits.abc.includes('%%score (1 2)') && hits.abc.includes('%%percmap ^g 38 x') && drumLine(1).includes('"Dm7"^g^g [c^g]^g/2"@-7,-15(""@10,-15)"c/2 ^g^g [c^g]!open!^g') && drumLine(2).includes('F2 x2 FF x2'), hits);
+check('a bar like the one before, one with the kick only, a silent one', drumLine(2).includes('| "@0,0[simile]"z8 | F2') && drumLine(1).includes('"Cmaj7"x2 z2 z4') && drumLine(2).includes('| z8 :|'), hits);
+check('a triplet, a swung beat, the name of an unusual piece', drumLine(1).includes('(3ccc ^f^f') && drumLine(1).includes('=e2') && /"\^(Campanaccio|Cowbell)"/.test(drumLine(1)) && drumLine(2).includes('(3:2:2z2F'), hits);
+check('a flam told as a hit left out', hits?.issues.some((i) => i.kind === 'close' && i.bar === 1 && i.section === 'B'), hits?.issues);
+await fails('slashes for a trumpet', 'get_leadsheet', { sheets: [{ trackId: themeId, part: 'slashes' }] });
 await fails('the drums in B flat', 'get_leadsheet', { sheets: [{ trackId: kitId, part: 'Bb' }] });
 await fails('a key that is not one', 'get_leadsheet', { key: 'H' });
 

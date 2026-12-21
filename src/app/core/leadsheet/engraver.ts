@@ -1,4 +1,4 @@
-import { JUMP_TEXT } from './abc';
+import { BAR_REPEAT, DRUM_STAFF, JUMP_TEXT } from './abc';
 
 /** Drawing of a lead sheet from its ABC text, on the page and for the PDF: abcjs and the font of the texts, loaded only when needed. */
 
@@ -29,6 +29,9 @@ const FORMAT = {
  */
 const spaced = (abc: string) => (/^T:.*\nT:/m.test(abc) ? abc.replace('\n', '\n%%musicspace -40\n') : abc);
 
+/** Between two lines of a staff, as abcjs draws it. */
+const SPACE = 7.75;
+
 /** The jumps as abcjs writes them. */
 const JUMPS = /^(FINE|D\.[CS]\.( al (coda|fine))?)$/;
 
@@ -39,9 +42,38 @@ function writeJumps(target: HTMLElement, abc: string): void {
     const was = text.textContent?.trim() ?? '';
     if (!JUMPS.test(was)) continue;
     text.setAttribute('text-anchor', 'end');
+    // over the beams of the hands
+    if (abc.includes(DRUM_STAFF)) text.setAttribute('transform', `translate(0 ${-4.5 * SPACE})`);
     const line = text.querySelector('tspan') ?? text;
     if (was === 'FINE') line.textContent = 'Fine';
     else if (words) line.textContent = words;
+  }
+}
+
+/** The sign of a bar repeated: a slash with two dots, two spaces high, around its center. */
+function repeatSign(x: number, y: number): string {
+  const dot = (cx: number, cy: number) => `M ${cx - 1.9} ${cy} a 1.9 1.9 0 1 0 3.8 0 a 1.9 1.9 0 1 0 -3.8 0 z`;
+  const slash = `M ${x - 9} ${y + SPACE} l 13 ${-2 * SPACE} l 5 0 l -13 ${2 * SPACE} z`;
+  return `${slash} ${dot(x - 6.5, y - SPACE / 2)} ${dot(x + 6.5, y + SPACE / 2)}`;
+}
+
+/**
+ * The staff of the drums: the bars repeated get their sign, and the slashes and the rests of a whole bar, which abcjs
+ * moves out of the way of the other voice, go back to the middle.
+ */
+function writeDrums(target: HTMLElement, abc: string): void {
+  if (!abc.includes(DRUM_STAFF)) return;
+  for (const path of target.querySelectorAll('path[data-name="noteheads.slash.quarter"]')) path.setAttribute('transform', `translate(0 ${2 * SPACE})`);
+  for (const rest of target.querySelectorAll('path[data-name="rests.whole"]')) {
+    const mark = [...(rest.parentElement?.querySelectorAll('text') ?? [])].find((t) => t.textContent?.trim() === BAR_REPEAT);
+    if (!mark) {
+      rest.setAttribute('transform', `translate(0 ${-2 * SPACE})`);
+      continue;
+    }
+    mark.remove();
+    // from the corner of the rest, on the line under the middle one
+    const [, x, y] = /^M\s*([\d.-]+)[\s,]+([\d.-]+)/.exec(rest.getAttribute('d') ?? '') ?? [];
+    rest.setAttribute('d', repeatSign(Number(x) + 5.6, Number(y) - SPACE));
   }
 }
 
@@ -66,8 +98,9 @@ async function load(): Promise<Engraver> {
   const abcjs = module.default ?? module;
   return {
     show: (target, abc) => {
-      abcjs.renderAbc(target, spaced(abc), { staffwidth: STAFF_WIDTH, responsive: 'resize', add_classes: true, format: FORMAT });
+      abcjs.renderAbc(target, spaced(abc), { staffwidth: STAFF_WIDTH, responsive: 'resize', add_classes: true, accentAbove: true, format: FORMAT });
       writeJumps(target, abc);
+      writeDrums(target, abc);
     },
     pieces: (target, abc) => {
       abcjs.renderAbc(target, spaced(abc), {
@@ -79,9 +112,11 @@ async function load(): Promise<Engraver> {
         paddingright: 3,
         paddingtop: 0,
         paddingbottom: 0,
+        accentAbove: true,
         format: FORMAT,
       });
       writeJumps(target, abc);
+      writeDrums(target, abc);
       const pieces = [...target.querySelectorAll('svg')];
       for (const svg of pieces) {
         // the pieces are cut along the shapes, through the lines drawn around them

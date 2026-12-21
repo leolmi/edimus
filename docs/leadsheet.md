@@ -2,7 +2,7 @@
 
 Obiettivo: dare a ogni musicista del gruppo la sua parte nello stile del Real Book, con forma, accordi e le note della
 sua traccia, scritta nella chiave e nel trasporto del suo strumento: al trombettista il tema, al bassista la linea di
-basso, al pianista gli accordi su due righi, al batterista forma e accordi.
+basso, al pianista gli accordi su due righi, al batterista i suoi colpi (o solo forma e accordi).
 
 Stato: tutte le fasi sono fatte. Il pulsante *Spartito* apre il dialogo con l'anteprima dello spartito di ogni traccia, l'elenco degli
 spartiti da salvare in PDF, le impostazioni salvate nel montaggio e le segnalazioni cliccabili; l'AI legge ed esporta lo
@@ -15,7 +15,7 @@ spartito con gli strumenti MCP.
   scrive qui solo quello che il montaggio non sa, cioè titolo, autore, stile, tonalità e spartiti da produrre.
 - **Ogni traccia ha il suo spartito.** Forma, accordi e annotazioni sono gli stessi, le note sono quelle della traccia.
   Trasporto e chiave sono quelli naturali del suo strumento e si possono cambiare (il tema in Mi♭ per un sax contralto);
-  la batteria ha solo la sua e i due righi sono solo per il pianoforte.
+  la batteria ha solo le sue due (con i colpi o senza) e i due righi sono solo per il pianoforte.
 - **Scrittura in ABC, disegno con abcjs.** Funzioni pure trasformano il montaggio in un testo
   [ABC](https://abcnotation.com/wiki/abc:standard:v2.1), che la libreria **abcjs** (MIT) disegna in SVG. L'SVG
   diventa PDF con **jsPDF** e **svg2pdf.js** (MIT). Funziona allo stesso modo su desktop e nel web e non serve una
@@ -43,7 +43,7 @@ LeadSheetItem {
   part: LeadSheetPart;
 }
 
-LeadSheetPart = 'piano' | 'C' | 'Bb' | 'Eb' | 'bass' | 'drums';
+LeadSheetPart = 'piano' | 'C' | 'Bb' | 'Eb' | 'bass' | 'drums' | 'slashes';
 
 ChartClip { ...; key?: string }   // tonalità di una sezione, se diversa da quella del pezzo
 ```
@@ -51,13 +51,14 @@ ChartClip { ...; key?: string }   // tonalità di una sezione, se diversa da que
 - Il titolo è `MontageService.title` (titolo del montaggio o nome del file).
 - Una sequenza che non esiste più vale come assente; lo spartito di una traccia che non esiste più esce dall'elenco.
 - Formato del file: **versione 15** (la 14 è quella di trombone e sax). Si aggiungono solo `leadSheet` e `ChartClip.key` e non c'è niente da convertire; le versioni
-  precedenti rifiutano il file invece di perdere il campo al salvataggio.
+  precedenti rifiutano il file invece di perdere il campo al salvataggio. La parte `slashes` (1.22.25) non ha cambiato la
+  versione: la 1.22.23 e la 1.22.24 aprono il file e tolgono solo quello spartito dall'elenco.
 
 ## Dal montaggio allo spartito
 
 Codice: `core/leadsheet/` con funzioni pure. `leadsheet.ts` costruisce lo spartito: righe, battute, accordi e
 note in durate intere (12 tick per semiminima). `roadmap.ts` ricava dal percorso ritornelli, volte, segno e coda.
-`piano.ts` divide le note del pianoforte tra le mani e le voci. `transpose.ts` traspone note e sigle; `spelling.ts` sceglie come scrivere le alterazioni. `abc.ts` produce il testo ABC. `engraver.ts` carica abcjs quando serve e disegna; `score-pdf.ts` impagina il PDF. La tonalità sta in
+`piano.ts` divide le note del pianoforte tra le mani e le voci. `drums.ts` dà a ogni pezzo della batteria posto e testa sul rigo. `transpose.ts` traspone note e sigle; `spelling.ts` sceglie come scrivere le alterazioni. `abc.ts` produce il testo ABC. `engraver.ts` carica abcjs quando serve e disegna; `score-pdf.ts` impagina il PDF. La tonalità sta in
 `core/montage/keys.ts`. Il servizio è `core/leadsheet.service.ts`.
 
 ### Forma
@@ -125,7 +126,7 @@ Codice: `roadmap.ts`. La regola è una sola: **i salti si scrivono solo se, segu
   battuta valgono le regole comuni: in 4/4 non si attraversa la metà della battuta, salvo note che partono sul
   battere della battuta; nei metri composti si raggruppa per gruppi di tre crome. Le crome sono travate per battito
   (per gruppo nei metri composti).
-- **Battute di soli accordi** (sezioni senza note, e tutta la parte della batteria: i suoi colpi non si scrivono): barre di ritmo senza gambo, una per battito (per gruppo nei
+- **Battute di soli accordi** (sezioni senza note, e tutta la parte `slashes` della batteria): barre di ritmo senza gambo, una per battito (per gruppo nei
   metri composti), con le sigle sopra. In abcjs sono pause con `!style=rhythm!`.
 - **Accordo che cambia sotto una nota tenuta**: le sigle di quella battuta vanno su una voce invisibile (`&` con
   un `x` per battito: con pause più lunghe le sigle si toccano), così la nota non si spezza.
@@ -147,6 +148,36 @@ Codice: `piano.ts`. La parte `piano` scrive tutte le note, all'ottava in cui son
   durata sola, la più lunga: oltre, le note si accorciano.
 - Le sigle, le lettere e i segni della forma stanno sopra il rigo di sopra. Il pedale non si scrive.
 
+### Batteria
+
+Codice: `drums.ts` (posti, teste, accenti), `drumBar` in `leadsheet.ts` (pause), `abc.ts` e `writeDrums` in `engraver.ts`. La parte `drums`
+scrive i colpi della traccia, su un rigo solo con due voci: mani con i gambi in su, piedi con i gambi in giù.
+
+| Pezzo | Posto (come in chiave di violino) | Testa |
+|---|---|---|
+| cassa / charleston a pedale | Fa4 / Re4, voce dei piedi | normale / × |
+| rullante e rimshot / cerchio | Do5 | normale / × |
+| tom basso, medio, alto | La4, Re5, Mi5 | normale |
+| charleston chiuso e aperto (`o` sopra) | Sol5 | × |
+| ride e ride piatto / campana | Fa5 | × / rombo |
+| crash; sizzle e splash; china | La5; Si5; Do6 | × |
+| bonghi e conghe | dal La4 al Mi5 | rombo |
+| tamburello, campanaccio, cabasa, shaker, claves, triangolo | da Do5 a Si5 | triangolo |
+
+- I pezzi senza un posto che ogni batterista conosce (piatti particolari e percussioni) hanno il nome scritto la prima volta che
+  suonano, nella lingua dell'app.
+- **Durate**: un colpo dura fino al successivo della sua voce o alla fine del battito (del gruppo nei metri composti), mai legato. Un
+  battito è letto dai colpi di mani e piedi insieme: lo swing si scrive in crome dritte, come nelle altre parti.
+- **Pause**: dove suonano solo i piedi sono le loro, altrove quelle delle mani; una battuta vuota ha una pausa intera.
+- **Ghost note** tra parentesi: rullante e tom con velocity fino a 50. **Accenti**: colpi delle mani da 105 in su, almeno 15 sopra il
+  colpo abituale (la mediana) di quel pezzo, così un rullante suonato sempre forte non ne ha.
+- **Battute uguali**: lungo una riga, la battuta uguale alla precedente nella sezione diventa il segno di ripetizione; ogni riga
+  ricomincia con i colpi scritti. In ABC è una pausa intera con la scritta `[simile]`, che il disegno sostituisce.
+- **Righe**: due battute invece di quattro nelle sezioni con più di 9 attacchi per battuta in media (un groove in sedicesimi).
+- Due colpi dello stesso pezzo sullo stesso posto della griglia (flam, trentaduesimi) sono uno, e l'altro viene segnalato.
+- **In ABC** la testa è scelta con `%%percmap` e il pezzo si distingue con l'alterazione (`^` ×, `_` rombo, `=` triangolo), che sul rigo
+  di percussioni non si disegna. Un'annotazione vuota all'inizio della riga fa posto alle travature sotto le sigle.
+
 ### Tempo, metro e tonalità
 
 - In alto, sopra la prima battuta: il metro e il tempo (♩ = bpm della prima sezione, arrotondato; nei metri in
@@ -165,7 +196,7 @@ Codice: `piano.ts`. La parte `piano` scrive tutte le note, all'ottava in cui son
 | `Eb` | +9 semitoni (sax contralto e baritono) | violino |
 | `bass` | nessuno (basso, trombone) | basso |
 | `piano` | nessuno | violino e basso |
-| `drums` | nessuno, senza armatura | percussioni |
+| `drums`, `slashes` | nessuno, senza armatura | percussioni |
 
 - Le note, le sigle (fondamentale e basso dopo `/`) e l'armatura si traspongono dello stesso intervallo, nome della nota
   compreso. Un'armatura con più di sei diesis passa ai bemolli equivalenti (Fa♯ → Mi♭ invece di Re♯ per gli strumenti
@@ -205,7 +236,7 @@ Codice: `piano.ts`. La parte `piano` scrive tutte le note, all'ottava in cui son
   - traccia (le tracce MIDI, oppure *Nessuna*: solo accordi) e forma (le sequenze, oppure *Ordine del montaggio*);
   - anteprima dello spartito della traccia, disegnata con abcjs e aggiornata a ogni cambio. Scegliendo la traccia si passa alla
     chiave del suo strumento (basso e trombone → *Basso*, tromba e sax → *Si♭*, pianoforte → *Pianoforte*, o *Do* per una
-    melodia, batteria → *Batteria*); le schede sopra l'anteprima la cambiano, tranne che per la batteria;
+    melodia, batteria → *Batteria*); le schede sopra l'anteprima la cambiano; la batteria ha *Batteria* (i colpi) e *Forma e accordi*;
   - **Aggiungi al salvataggio**, a destra delle schede: mette lo spartito mostrato nell'elenco;
   - **Spartiti da salvare**, sotto i campi: ognuno con la sua traccia e la sua chiave (clic: lo mostra; ×: lo toglie). Forma,
     autore, stile e tonalità valgono per tutti. In fondo *Salva PDF…*, attivo se ce n'è almeno uno;
@@ -248,6 +279,6 @@ standard di jsPDF non hanno ♭ e ♯. Le figure musicali di abcjs sono tracciat
 
 ## Domande aperte
 
-- Batteria: scrivere anche i colpi, o almeno gli obbligati.
+- Batteria: flam e rulli (oggi il colpo in più è solo segnalato), ripetizione di gruppi di due battute.
 - Se il tema passa da uno strumento all'altro (strofa alla tromba, bridge al piano), una sola traccia non basta:
   si potrebbe scegliere la traccia per sezione.

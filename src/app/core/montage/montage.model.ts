@@ -338,9 +338,9 @@ export interface Montage {
   leadSheet?: LeadSheet;
 }
 
-/** Parts of the lead sheet: in concert pitch, for the instruments in B♭ and in E♭, in bass clef, for the piano (all its notes, on two staves), for the drums (form and chords, without notes). */
-export type LeadSheetPart = 'piano' | 'C' | 'Bb' | 'Eb' | 'bass' | 'drums';
-export const LEAD_SHEET_PARTS: readonly LeadSheetPart[] = ['piano', 'C', 'Bb', 'Eb', 'bass', 'drums'];
+/** Parts of the lead sheet: in concert pitch, for the instruments in B♭ and in E♭, in bass clef, for the piano (all its notes, on two staves), for the drums (their hits, or form and chords only with rhythm slashes). */
+export type LeadSheetPart = 'piano' | 'C' | 'Bb' | 'Eb' | 'bass' | 'drums' | 'slashes';
+export const LEAD_SHEET_PARTS: readonly LeadSheetPart[] = ['piano', 'C', 'Bb', 'Eb', 'bass', 'drums', 'slashes'];
 
 /** What the montage does not know of its lead sheet (see docs/leadsheet.md). A track no longer there counts as absent. */
 export interface LeadSheet {

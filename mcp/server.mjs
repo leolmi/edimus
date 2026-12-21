@@ -637,7 +637,7 @@ const leadSheets = z
   .array(
     z.object({
       trackId: z.string().optional().describe('MIDI track of the player; without it, or "", chords only'),
-      part: z.enum(['piano', 'C', 'Bb', 'Eb', 'bass', 'drums']).optional().describe('Default the one of the instrument of the track; piano (two staves) only for a piano track, drums only for drums'),
+      part: z.enum(['piano', 'C', 'Bb', 'Eb', 'bass', 'drums', 'slashes']).optional().describe('Default the one of the instrument of the track; piano (two staves) only for a piano track; drums (the hits) and slashes (form and chords only) only for drums'),
     }),
   )
   .min(1)
@@ -646,10 +646,10 @@ const leadSheets = z
 appTool(
   'get_leadsheet',
   'Read the lead sheets',
-  'The lead sheets of the piece, one for each track, in the style of the Real Book: sections, chords and remarks of the structure and the notes of a MIDI track, one at a time (all of them, on two staves, for a piano), as ABC text in the part of its ' +
+  'The lead sheets of the piece, one for each track, in the style of the Real Book: sections, chords and remarks of the structure and the notes of a MIDI track, one at a time (all of them for a piano, on two staves, and for the drums), as ABC text in the part of its ' +
     'instrument (sections written once, with repeats, endings, D.C./D.S. and coda taken from the sequence; piano on two staves, C concert pitch for a melody, Bb trumpet, tenor sax and clarinet, Eb alto and baritone sax, bass in ' +
-    'bass clef for bass and trombone, drums only form, chords and rhythm slashes; the text is already transposed). Returns also the choices in use, the key worked out from the chords and for each one ' +
-    'the issues of the transcription, with section, bar and beat (from 1) and seconds: grid (a note moved to the grid), overlap (notes together, only the highest is written; not in the piano part), outside (a note in no section, ' +
+    'bass clef for bass and trombone, drums the hits in drum notation, slashes a drummer with form, chords and rhythm slashes only; the text is already transposed). Returns also the choices in use, the key worked out from the chords and for each one ' +
+    'the issues of the transcription, with section, bar and beat (from 1) and seconds: grid (a note moved to the grid), overlap (notes together, only the highest is written; not in the piano part), close (a drum hit too close to another of the same piece, like a flam, left out), outside (a note in no section, ' +
     'left out), chord (a symbol not recognized, written as it is and not transposed). Read it before export_leadsheet. The other fields try choices without saving them.',
   { sheets: leadSheets, ...leadSheetFields },
   { readOnlyHint: true },

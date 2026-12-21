@@ -3,6 +3,7 @@ import { zipSync } from 'fflate';
 import { AskService } from './ask.service';
 import { DocumentService, StatusMessage } from './document.service';
 import { I18nService } from './i18n/i18n.service';
+import type { TranslationKey } from './i18n/it';
 import { scoreToAbc } from './leadsheet/abc';
 import { Score, buildScore } from './leadsheet/leadsheet';
 import { needsTwoStaves } from './leadsheet/piano';
@@ -77,17 +78,23 @@ export class LeadSheetService {
 
   /** A lead sheet (without one, of the chords only) in concert pitch; null without a structure. */
   score(settings: LeadSheet, item?: LeadSheetItem): Score | null {
-    return buildScore(this.montages.montage(), this.documents.title(), settings, item?.trackId, item?.part === 'piano');
+    const part = item?.part;
+    return buildScore(this.montages.montage(), this.documents.title(), settings, item?.trackId, part === 'piano' || part === 'drums' ? part : 'melody');
   }
 
   abc(score: Score, part: LeadSheetPart): string {
-    return scoreToAbc(scoreFor(score, part), this.i18n.t('leadsheet.formLabel'));
+    const pieceName = (name: string) => {
+      const key = `drum.${name}`;
+      const label = this.i18n.t(key as TranslationKey);
+      return label === key ? name : label;
+    };
+    return scoreToAbc(scoreFor(score, part), this.i18n.t('leadsheet.formLabel'), pieceName);
   }
 
-  /** Parts a track can be written in: the drums have theirs only, and two staves are for a piano. */
+  /** Parts a track can be written in: the drums have only theirs, with the hits or without, and two staves are for a piano. */
   partsOf(trackId: string | undefined): readonly LeadSheetPart[] {
     const type = this.track(trackId)?.instrument?.type;
-    return LEAD_SHEET_PARTS.filter((p) => (p === 'drums') === (type === 'drums') && (p !== 'piano' || type === 'piano'));
+    return LEAD_SHEET_PARTS.filter((p) => (p === 'drums' || p === 'slashes') === (type === 'drums') && (p !== 'piano' || type === 'piano'));
   }
 
   /** Name of a lead sheet: `Tromba (Si♭)`; an instrument with a clef of its own needs only the name of the track. */
