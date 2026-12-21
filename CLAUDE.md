@@ -15,7 +15,7 @@ e vanno lette prima di toccare l'area corrispondente:
 | [docs/effects.md](docs/effects.md) | effetti di traccia: pannello, controlli, elenco degli effetti con parametri e preset (va aggiornato con `EFFECTS`) |
 | [docs/instruments.md](docs/instruments.md) | tracce MIDI e strumenti virtuali (batteria, basso, pianoforte, tromba, trombone e sax tenore: modello, kit, riproduzione, strumenti MCP, editor delle note, import/export `.mid`; mancano altri strumenti): modello, kit di campioni, griglia, strumenti MCP, interfaccia; kit registrabili: cartella dei kit utente, catalogo GitHub con download, finestra Strumenti |
 | [docs/structure.md](docs/structure.md) | struttura del pezzo (traccia delle sezioni con accordi e annotazioni, non suona): modello, griglia copiata, testo degli accordi, pannello, strumenti MCP; sequenze (l'ordine in cui suonare le sezioni) |
-| [docs/leadsheet.md](docs/leadsheet.md) | spartito in stile Real Book per ogni musicista (forma, accordi, melodia del tema, trasporti Do/Si♭/Mi♭/basso, PDF) e strumenti MCP |
+| [docs/leadsheet.md](docs/leadsheet.md) | spartito in stile Real Book per ogni musicista (uno per traccia: forma, accordi, note, trasporti Do/Si♭/Mi♭/basso/batteria, pianoforte su due righi, PDF) e strumenti MCP |
 | [mcp/README.md](mcp/README.md) | server MCP che permette a un'AI di pilotare l'app aperta |
 | [WISHLIST.md](WISHLIST.md) | idee valutate e rimandate (non implementarle senza richiesta) |
 
@@ -70,8 +70,8 @@ src/app/
       tempo-align.ts      allineamento del tempo tra clip
       montage-file.ts     lettura/scrittura .edimus (percorsi relativi)
     audio/              libreria buffer, picchi, tempo e ritmo (rhythm.ts: tracciamento delle battute; bar-doubts.ts: dubbi da decidere), render processato, mix, playback, export
-    leadsheet.service.ts spartito: impostazioni salvate nel montaggio, parti, PDF
-    leadsheet/          spartito: dal montaggio a battute e note (leadsheet.ts), trasporto e grafia (transpose.ts), testo ABC (abc.ts), disegno con abcjs (engraver.ts), PDF (score-pdf.ts)
+    leadsheet.service.ts spartito: impostazioni salvate nel montaggio, uno per traccia, PDF
+    leadsheet/          spartito: dal montaggio a battute e note (leadsheet.ts), ritornelli, volte, D.S. e coda dal percorso (roadmap.ts), mani e voci del pianoforte (piano.ts), trasporto (transpose.ts), grafia delle alterazioni (spelling.ts), testo ABC (abc.ts), disegno con abcjs (engraver.ts), PDF (score-pdf.ts)
     instruments/        strumenti virtuali: kit di campioni (kit.ts: tipi, strati di velocity, validateKit, DEFAULT_KITS), kit disponibili (KitRegistryService, dalla porta KitStore: forniti e utente in kits/), catalogo e download (KitCatalogService), caricamento (InstrumentService) e griglia testuale per l'MCP (drum-grid.ts; righe di note con `=` per basso, pianoforte e tromba)
     effects/            effetti di traccia: schede descrittive e operazioni pure (effects.ts), nodi Web Audio (effect-nodes.ts)
     platform/           porte verso la piattaforma: file system, motore audio, impostazioni, shell, kit degli strumenti, capacità

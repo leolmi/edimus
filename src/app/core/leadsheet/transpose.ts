@@ -1,57 +1,30 @@
 import { isKnownChord } from '../montage/chart-text';
-import { FIFTHS, isMinorKey, keyFifths, keyOf, pitchOf } from '../montage/keys';
+import { isMinorKey, keyFifths, keyOf, pitchOf } from '../montage/keys';
 import type { LeadSheetPart } from '../montage/montage.model';
-import type { Score } from './leadsheet';
+import type { Score, ScoreBar, ScoreEvent } from './leadsheet';
+import { FLAT_NAMES, LETTERS, SHARP_NAMES, type Spelled, spellNotes } from './spelling';
 
-/** The parts of a lead sheet: how the same music is written for each, and how notes are spelled in a key. */
-
-const LETTERS = 'CDEFGAB';
-const FLAT_NAMES = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];
-const SHARP_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
-
-/** Accidental of a letter in a signature: 1 sharp, -1 flat. */
-export function signatureOf(letter: string, fifths: number): number {
-  const place = FIFTHS.indexOf(letter);
-  if (fifths > 0) return place < fifths ? 1 : 0;
-  return 6 - place < -fifths ? -1 : 0;
-}
-
-/** A written note: letter, accidental (1 sharp, -1 flat) and octave (4 holds the middle C). */
-export interface Spelled {
-  letter: string;
-  accidental: number;
-  octave: number;
-}
-
-/** Spells a MIDI note: as in the signature when it belongs to it, else flat in C and the flat keys, sharp in the others. */
-export function spell(note: number, fifths: number): Spelled {
-  const pitch = ((note % 12) + 12) % 12;
-  let letter = [...LETTERS].find((l) => (pitchOf(l) + signatureOf(l, fifths) + 12) % 12 === pitch);
-  let accidental = letter ? signatureOf(letter, fifths) : 0;
-  if (!letter) {
-    const name = (fifths > 0 ? SHARP_NAMES : FLAT_NAMES)[pitch];
-    letter = name[0];
-    accidental = name[1] === '#' ? 1 : name[1] === 'b' ? -1 : 0;
-  }
-  // Cb and B# are written in the octave of their letter
-  return { letter, accidental, octave: Math.floor((note - accidental) / 12) - 1 };
-}
+/** The parts of a lead sheet: how the same music is written for each. */
 
 /** Writing of a part: semitones and letters above concert pitch (the same interval), sharps added to the key, clef. */
-const PARTS: Record<LeadSheetPart, { semitones: number; letters: number; fifths: number; clef: 'treble' | 'bass' }> = {
+const PARTS: Record<LeadSheetPart, { semitones: number; letters: number; fifths: number; clef: 'treble' | 'bass' | 'perc' }> = {
   C: { semitones: 0, letters: 0, fifths: 0, clef: 'treble' },
   Bb: { semitones: 2, letters: 1, fifths: 2, clef: 'treble' },
   Eb: { semitones: 9, letters: 5, fifths: 3, clef: 'treble' },
   bass: { semitones: 0, letters: 0, fifths: 0, clef: 'bass' },
+  // as played, on two staves
+  piano: { semitones: 0, letters: 0, fifths: 0, clef: 'treble' },
+  drums: { semitones: 0, letters: 0, fifths: 0, clef: 'perc' },
 };
 
-export const clefOf = (part: LeadSheetPart) => PARTS[part].clef;
+/** Clefs of the staves of a part. */
+export const clefsOf = (part: LeadSheetPart) => (part === 'piano' ? ['treble', 'bass'] : [PARTS[part].clef]);
 
 /** Lowest and highest line of a staff, in steps of the scale from C0. */
-const STAVES = { treble: [30, 38], bass: [18, 26] } as const;
+const STAVES = { treble: [30, 38], bass: [18, 26], perc: [30, 38] } as const;
 
 /** Ledger lines a note needs. */
-function ledgerLines({ letter, octave }: Spelled, clef: 'treble' | 'bass'): number {
+function ledgerLines({ letter, octave }: Spelled, clef: keyof typeof STAVES): number {
   const step = octave * 7 + LETTERS.indexOf(letter);
   const [low, high] = STAVES[clef];
   return Math.max(0, Math.floor((low - step) / 2), Math.floor((step - high) / 2));
@@ -74,7 +47,7 @@ export function transposeChord(symbol: string, letters: number, semitones: numbe
   );
 }
 
-/** A lead sheet in concert pitch written for a part: key, chords and notes, the melody all in the octave with fewer ledger lines. */
+/** A lead sheet in concert pitch written for a part: key, chords and notes with their names, the melody all in the octave with fewer ledger lines (a piano where it is played). */
 export function scoreFor(score: Score, part: LeadSheetPart): Score {
   const { semitones, letters, fifths, clef } = PARTS[part];
   const sections = score.sections.map((section) => {
@@ -82,22 +55,29 @@ export function scoreFor(score: Score, part: LeadSheetPart): Score {
     // past six sharps the flats are fewer: the same key by its other name, and the chords with it
     const other = fifths > 0 && signature > 6;
     if (other) signature -= 12;
-    const key = fifths ? keyOf(signature, isMinorKey(section.key)) : section.key;
+    // no signature on the staff of the drums
+    const key = part === 'drums' ? 'C' : fifths ? keyOf(signature, isMinorKey(section.key)) : section.key;
     const chord = (symbol: string) => transposeChord(symbol, letters + (other ? 1 : 0), semitones);
     return { ...section, key, bars: section.bars.map((bar) => ({ ...bar, chords: bar.chords.map((c) => ({ ...c, symbol: chord(c.symbol) })) })) };
   });
-  const notes = [
-    ...(score.pickup?.events ?? []).map((e) => ({ note: e.note, key: sections[0].key })),
-    ...sections.flatMap((s) => s.bars.flatMap((b) => b.events.map((e) => ({ note: e.note, key: s.key })))),
-  ];
-  const lines = (octaves: number) =>
-    notes.reduce((sum, n) => (n.note === null ? sum : sum + ledgerLines(spell(n.note + semitones + 12 * octaves, keyFifths(n.key)), clef)), 0);
-  const octaves = [0, -1, 1, -2, 2, -3, 3].reduce((best, o) => (lines(o) < lines(best) ? o : best));
-  const move = <T extends { note: number | null }>(event: T): T => (event.note === null ? event : { ...event, note: event.note + semitones + 12 * octaves });
+  const inBar = (change: (event: ScoreEvent) => ScoreEvent) => (bar: ScoreBar): ScoreBar => ({ ...bar, staves: bar.staves.map((voices) => voices.map((events) => events.map(change))) });
+  const move = inBar((event) => ({ ...event, notes: event.notes.map((n) => n + semitones) }));
+  const moved = {
+    ...(score.pickup ? { pickup: move(score.pickup) } : {}),
+    sections: sections.map((s) => ({ ...s, bars: s.bars.map(move) })),
+  };
+  // the names do not depend on the octave
+  const names = spellNotes(moved);
+  const lines = (octaves: number) => [...names.values()].flat().reduce((sum, name) => sum + ledgerLines({ ...name, octave: name.octave + octaves }, clef), 0);
+  const octaves = part === 'piano' ? 0 : [0, -1, 1, -2, 2, -3, 3].reduce((best, o) => (lines(o) < lines(best) ? o : best));
+  const spell = inBar((event) => {
+    const spelled = names.get(event)?.map((name) => ({ ...name, octave: name.octave + octaves }));
+    return spelled ? { ...event, notes: event.notes.map((n) => n + 12 * octaves), spelled } : event;
+  });
   return {
     ...score,
     part,
-    ...(score.pickup ? { pickup: { ...score.pickup, events: score.pickup.events.map(move) } } : {}),
-    sections: sections.map((s) => ({ ...s, bars: s.bars.map((b) => ({ ...b, events: b.events.map(move) })) })),
+    ...(moved.pickup ? { pickup: spell(moved.pickup) } : {}),
+    sections: moved.sections.map((s) => ({ ...s, bars: s.bars.map(spell) })),
   };
 }

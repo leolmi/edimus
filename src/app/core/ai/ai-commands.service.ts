@@ -50,8 +50,8 @@ import {
   masterVolume,
   withMasterVolume,
   canMute,
-  LEAD_SHEET_PARTS,
   type LeadSheet,
+  type LeadSheetItem,
 } from '../montage/montage.model';
 import { LeadSheetService } from '../leadsheet.service';
 import { InstrumentService } from '../instruments/instrument.service';
@@ -709,17 +709,14 @@ export class AiCommandsService {
     },
 
     // --- lead sheet
-    get_leadsheet: async (p) => {
-      const settings = this.leadSheetSettings(p);
-      return { ...this.leadSheetState(settings), abc: Object.fromEntries(settings.parts.map((part) => [part, this.leadSheets.abc(this.score(settings), part)])) };
-    },
+    get_leadsheet: async (p) => this.leadSheetState(this.leadSheetSettings(p), true),
     // allowed on a locked montage too, with the choices it has
     export_leadsheet: async (p) => {
       const settings = this.leadSheetSettings(p);
-      const given = ['composer', 'style', 'key', 'melodyTrackId', 'routeTrackId'].filter((k) => p[k] !== undefined);
+      const given = ['composer', 'style', 'key', 'routeTrackId'].filter((k) => p[k] !== undefined);
       if (given.length && this.montages.locked()) throw new Error(`The montage is locked against edits by the user: ${given.join(', ')} cannot be saved in it`);
       const exported = await this.leadSheets.exportPdf(settings, String(p['path']), !!p['overwrite']);
-      if (given.length || p['parts'] !== undefined) {
+      if (given.length || p['sheets'] !== undefined) {
         // a drag may have begun meanwhile
         await this.gestures.ended();
         this.leadSheets.save(settings);
@@ -1332,7 +1329,7 @@ export class AiCommandsService {
   /** The choices of the lead sheet with the ones given by the AI ("" takes one away). */
   private leadSheetSettings(p: Params): LeadSheet {
     const settings: LeadSheet = { ...this.leadSheets.settings() };
-    const set = (field: Exclude<keyof LeadSheet, 'parts'>, read: (text: string) => string) => {
+    const set = (field: Exclude<keyof LeadSheet, 'sheets'>, read: (text: string) => string) => {
       if (p[field] === undefined) return;
       const text = String(p[field] ?? '').trim();
       if (text) settings[field] = read(text);
@@ -1345,39 +1342,48 @@ export class AiCommandsService {
       if (!key) throw new Error(`"${text}" is not a key: write it like Bb, F# or Gm`);
       return key;
     });
-    set('melodyTrackId', (id) => {
-      const tracks = this.leadSheets.melodyTracks();
-      if (!tracks.some((t) => t.id === id)) {
-        throw new Error(`Track ${id} cannot hold the melody: it takes a MIDI track, not of drums. Tracks: ${tracks.map((t) => `${t.id} (${t.name})`).join(', ') || 'none'}`);
-      }
-      return id;
-    });
     set('routeTrackId', (id) => this.routeTrack(id).id);
-    if (p['parts'] !== undefined) {
-      const parts = this.strings(p, 'parts');
-      const unknown = parts.find((part) => !LEAD_SHEET_PARTS.some((known) => known === part));
-      if (unknown !== undefined) throw new Error(`No part "${unknown}": ${LEAD_SHEET_PARTS.join(', ')}`);
-      settings.parts = LEAD_SHEET_PARTS.filter((part) => parts.includes(part));
-    }
+    const given = p['sheets'];
+    if (given !== undefined) {
+      if (!Array.isArray(given) || !given.length) throw new Error('sheets must be a list with at least one lead sheet');
+      settings.sheets = given.map((s) => this.leadSheetItem(s as Params));
+    } else if (!settings.sheets.length) settings.sheets = [this.leadSheets.first()];
     return settings;
   }
 
-  private score(settings: LeadSheet) {
-    const score = this.leadSheets.score(settings);
-    if (!score) throw new Error('No structure in this montage: write it with set_chart');
-    return score;
+  /** A lead sheet asked by the AI: a track ("" or none: chords only), in the part of its instrument unless given. */
+  private leadSheetItem(s: Params): LeadSheetItem {
+    const trackId = String(s['trackId'] ?? '').trim();
+    const tracks = this.leadSheets.tracks();
+    if (trackId && !tracks.some((t) => t.id === trackId)) {
+      throw new Error(`Track ${trackId} cannot have a lead sheet: it takes a MIDI track. Tracks: ${tracks.map((t) => `${t.id} (${t.name})`).join(', ') || 'none'}`);
+    }
+    const part = s['part'] === undefined ? this.leadSheets.partOf(trackId) : this.leadSheets.partsOf(trackId).find((known) => known === s['part']);
+    if (!part) throw new Error(`No part "${s['part']}" for this track: ${this.leadSheets.partsOf(trackId).join(', ')}`);
+    return { ...(trackId ? { trackId } : {}), part };
   }
 
-  private leadSheetState(settings: LeadSheet) {
-    const { title, form, guessedKey, issues } = this.score(settings);
+  /** The lead sheets chosen, each with its form and what is to be checked, and with its text when wanted. */
+  private leadSheetState(settings: LeadSheet, withText = false) {
     const names = new Map(this.routes.sections().map((s) => [s.id, s.name]));
+    const scores = settings.sheets.map((item) => {
+      const score = this.leadSheets.score(settings, item);
+      if (!score) throw new Error('No structure in this montage: write it with set_chart');
+      return { item, score };
+    });
+    const { title, guessedKey } = scores[0].score;
     return {
       title,
       settings,
       // the key of the sections without one of their own, when settings has none
       guessedKey,
-      ...(form ? { form } : {}),
-      issues: issues.map(({ time, sectionId, ...issue }) => ({ ...issue, time: round(time), ...(sectionId ? { sectionId, section: names.get(sectionId) } : {}) })),
+      sheets: scores.map(({ item, score }) => ({
+        ...item,
+        name: this.leadSheets.name(item),
+        ...(score.form ? { form: score.form } : {}),
+        ...(withText ? { abc: this.leadSheets.abc(score, item.part) } : {}),
+        issues: score.issues.map(({ time, sectionId, ...issue }) => ({ ...issue, time: round(time), ...(sectionId ? { sectionId, section: names.get(sectionId) } : {}) })),
+      })),
     };
   }
 

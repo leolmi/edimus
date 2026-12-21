@@ -4,6 +4,9 @@ import { isKnownChord } from '../montage/chart-text';
 import { clipBeats } from '../montage/midi';
 import { guessKey } from '../montage/keys';
 import { ChartClip, LeadSheet, LeadSheetPart, MidiClip, Montage, beatLength, beatUnit, isCompound, isMidiClip, isMidiTrack, isRouteTrack, midiClipLength } from '../montage/montage.model';
+import { type Placed, pianoVoices } from './piano';
+import { type Passes, type Piece, writeInOrder, writeRoute } from './roadmap';
+import type { Spelled } from './spelling';
 
 /**
  * The lead sheet of a montage (see docs/leadsheet.md): the sections of the structure with their chords, and the
@@ -20,31 +23,37 @@ const TRIPLET = QUARTER / 3;
 const EARLY = SIXTEENTH / 2;
 /** Move (ticks) from which a note put on the grid is pointed out: a player ahead or behind the beat stays under it. */
 const OFF_GRID = 1;
+/** The same for the chords of a piano, often rolled. */
+const OFF_GRID_CHORD = 2;
 /** Difference of tempo (BPM) not worth writing. */
 export const SAME_TEMPO = 2;
 const EPSILON = 1e-6;
 
-/** A written note or rest: `len` is a single note value (a longer note is more of them, tied). */
+/** A written note, chord or rest: `len` is a single note value (a longer note is more of them, tied). */
 export interface ScoreEvent {
   /** Position in the bar. */
   tick: number;
   len: number;
-  /** MIDI note number; null = rest. */
-  note: number | null;
+  /** MIDI note numbers, more in a chord; none = rest. */
+  notes: readonly number[];
   /** Tied to the next event. */
   tie?: boolean;
   /** Continues a tied note. */
   tied?: boolean;
+  /** How the notes are written (see spelling.ts). */
+  spelled?: readonly Spelled[];
   /** Part of the triplet of its beat. */
   triplet?: boolean;
+  /** A rest that only fills its voice, while the other one of the staff goes on. */
+  hidden?: boolean;
 }
 
 export interface ScoreBar {
   chords: { tick: number; symbol: string }[];
   /** Remark on the bar. */
   remark?: string;
-  /** Empty in a section without melody, written with rhythm slashes. */
-  events: ScoreEvent[];
+  /** What is on each staff, by voice (one, or two when notes are held under others); none in a section without notes, written with rhythm slashes. */
+  staves: ScoreEvent[][][];
 }
 
 export interface ScoreMeter {
@@ -52,17 +61,14 @@ export interface ScoreMeter {
   beatUnit: 4 | 8;
 }
 
-export interface ScoreSection {
+/** A section as written, or the part of it before or in an ending. */
+export interface ScoreSection extends Omit<Piece, 'section' | 'from' | 'to'> {
   id: string;
-  name: string;
   meter: ScoreMeter;
   /** Key it is written in (see keys.ts). */
   key: string;
   /** Beats of the meter per minute (eighths in the x/8 ones). */
   bpm: number;
-  /** Times it is played in a row when the form first gets to it. */
-  times: number;
-  melody: boolean;
   bars: ScoreBar[];
 }
 
@@ -100,6 +106,9 @@ export interface Score {
 
 /** Ticks of a beat of a meter. */
 export const beatTicks = (meter: ScoreMeter) => (4 * QUARTER) / meter.beatUnit;
+
+/** Length of the incomplete bar before the first section. */
+export const pickupTicks = (bar: ScoreBar) => bar.staves[0][0].reduce((sum, e) => sum + e.len, 0);
 
 /** Lengths of the groups the bar is beamed and counted in: the beats, or the groups of eighths of the x/8 meters. */
 export function meterGroups(meter: ScoreMeter): number[] {
@@ -215,23 +224,21 @@ export function beatGrid(places: readonly number[]): BeatGrid {
   return places.some((p) => Math.round(p * 3) === 1) ? 'triplet' : 'swung';
 }
 
+/** A note placed in the beats of a section, from the one on the timeline. */
+type Sung = Placed & { played: Played };
+
 /** Notes on the grid, in ticks from the start of the stretch: one voice, in order. */
 interface Voice {
-  notes: { from: number; to: number; note: number; tied?: boolean }[];
+  notes: { from: number; to: number; notes: number[]; tied?: boolean; played: Played[] }[];
   /** Beats read as triplets. */
   triplets: Set<number>;
 }
 
 /**
  * Puts on the grid notes placed in beats (from 0) of a stretch of `beats` beats: one voice, every note ending where
- * the next begins at the latest.
+ * the next begins at the latest. Notes together are a chord with `chords`, else only the highest is left.
  */
-function quantize(
-  notes: readonly { from: number; to: number; note: number; tied?: boolean }[],
-  beats: number,
-  meter: ScoreMeter,
-  report: (kind: 'grid' | 'overlap', beat: number) => void,
-): Voice {
+function quantize(notes: readonly Sung[], beats: number, meter: ScoreMeter, chords: boolean, report: (kind: 'grid' | 'overlap', beat: number) => void): Voice {
   const perBeat = beatTicks(meter);
   const total = beats * perBeat;
   const places = new Map<number, number[]>();
@@ -255,14 +262,24 @@ function quantize(
     const beat = Math.floor(n.from + EPSILON);
     const from = Math.min(snap(n.from), total - SIXTEENTH);
     const heard = gridAt(beat) === 'swung' && from % perBeat === EIGHTH ? beat + 2 / 3 : from / perBeat;
-    if (!n.tied && Math.abs(heard - n.from) * perBeat > OFF_GRID + EPSILON) report('grid', n.from);
     const last = voice.at(-1);
-    if (last && last.from === from) {
-      report('overlap', n.from);
-      if (n.note > last.note) voice[voice.length - 1] = { ...n, from, to: snap(n.to) };
+    const together = last?.from === from;
+    if (!n.tied && !(chords && together) && Math.abs(heard - n.from) * perBeat > (chords ? OFF_GRID_CHORD : OFF_GRID) + EPSILON) report('grid', n.from);
+    if (together && chords) {
+      if (!last.notes.includes(n.note)) last.notes = [...last.notes, n.note].sort((a, b) => a - b);
+      last.to = Math.max(last.to, snap(n.to));
+      last.played.push(n.played);
+      // struck again with the ones held
+      if (!n.tied) delete last.tied;
       continue;
     }
-    voice.push({ ...n, from, to: snap(n.to) });
+    const written = { from, to: snap(n.to), notes: [n.note], ...(n.tied ? { tied: true } : {}), played: [n.played] };
+    if (together) {
+      report('overlap', n.from);
+      if (n.note > last.notes[0]) voice[voice.length - 1] = written;
+      continue;
+    }
+    voice.push(written);
   }
   voice.forEach((n, i) => {
     const next = voice[i + 1]?.from ?? total;
@@ -285,19 +302,19 @@ function barEvents(voice: Voice, origin: number, meter: ScoreMeter, chordTicks: 
   const firstBeat = origin / perBeat;
   const triplets = new Set([...voice.triplets].map((b) => b - firstBeat).filter((b) => b >= 0 && b < meter.beatsPerBar));
   const events: ScoreEvent[] = [];
-  const write = (from: number, to: number, note: number | null, tied: boolean, held: boolean) => {
-    const pieces = splitValues(from, to, meter, triplets, note === null);
+  const write = (from: number, to: number, notes: readonly number[], tied: boolean, held: boolean) => {
+    const pieces = splitValues(from, to, meter, triplets, !notes.length);
     pieces.forEach((p, i) => {
-      const event: ScoreEvent = { ...p, note };
-      if (note !== null && (i > 0 || tied)) event.tied = true;
-      if (note !== null && (i < pieces.length - 1 || held)) event.tie = true;
+      const event: ScoreEvent = { ...p, notes };
+      if (notes.length && (i > 0 || tied)) event.tied = true;
+      if (notes.length && (i < pieces.length - 1 || held)) event.tie = true;
       if (meter.beatUnit === 4 && p.len < perBeat && triplets.has(Math.floor(p.tick / perBeat))) event.triplet = true;
       events.push(event);
     });
   };
   const rest = (from: number, to: number) => {
     const cuts = [from, ...chordTicks.filter((t) => t > from && t < to), to];
-    for (let i = 1; i < cuts.length; i++) if (cuts[i] > cuts[i - 1]) write(cuts[i - 1], cuts[i], null, false, false);
+    for (let i = 1; i < cuts.length; i++) if (cuts[i] > cuts[i - 1]) write(cuts[i - 1], cuts[i], [], false, false);
   };
   let at = 0;
   for (const n of voice.notes) {
@@ -305,23 +322,25 @@ function barEvents(voice: Voice, origin: number, meter: ScoreMeter, chordTicks: 
     const to = Math.min(length, n.to - origin);
     if (to <= 0 || from >= length || to <= from) continue;
     rest(at, from);
-    write(from, to, n.note, n.from < origin || !!n.tied, n.to > origin + length);
+    write(from, to, n.notes, n.from < origin || !!n.tied, n.to > origin + length);
     at = to;
   }
   rest(at, length);
   return events;
 }
 
-/** Sections to write, in order, with the times each is played in a row; the ones left out have nothing written. */
-type Layout = { section: ChartClip; times: number }[];
-
 /** Name of a section in the form. */
 const labelOf = (section: ChartClip, all: readonly ChartClip[]) => section.name.trim() || `#${all.indexOf(section) + 1}`;
 
-/** The form as musicians say it, one pass after the other: `AABA ×3 | AABC`. */
-function formText(all: readonly ChartClip[], played: readonly ChartClip[]): string {
+/** The form as musicians say it, one pass after the other: `AABA ×3 | AABC`. The `passes` written once with a jump around them stand out. */
+function formText(all: readonly ChartClip[], played: readonly ChartClip[], passes?: Passes): string {
   const compact = played.every((s) => labelOf(s, all).length === 1);
   const text = (list: readonly ChartClip[]) => list.map((s) => labelOf(s, all)).join(compact ? '' : ' ');
+  if (passes) {
+    const { from, size, times } = passes;
+    const parts = [text(played.slice(0, from)), `${text(played.slice(from, from + size))} ×${times}`, text(played.slice(from + size * times))];
+    return parts.filter(Boolean).join(' | ');
+  }
   // a pass over the whole form repeats from the start
   const size = Array.from({ length: Math.floor(played.length / 2) }, (_, i) => i + 1).find((n) => n > 1 && played.length % n === 0 && played.every((s, i) => s === played[i % n]));
   let rows: ChartClip[][] = [[...played]];
@@ -343,22 +362,69 @@ function formText(all: readonly ChartClip[], played: readonly ChartClip[]): stri
 
 const meterOf = (section: ChartClip): ScoreMeter => ({ beatsPerBar: section.beatsPerBar, beatUnit: beatUnit(section) });
 
+/** Name without what tells the versions of a section apart: `A`, `A2` and `A'` are the same one. */
+const family = (section: ChartClip) => section.name.trim().replace(/[\s\d'’′]+$/, '').toLocaleLowerCase();
+
+const isRest = (e: ScoreEvent) => !e.notes.length;
+
+/** The voices of a staff in a bar: without the second where it is silent, and with no rests of one where the other goes on. */
+function barStaff(voices: readonly ScoreEvent[][]): ScoreEvent[][] {
+  const [moving, held] = voices;
+  if (!held || held.every(isRest)) return [moving];
+  const hide = (e: ScoreEvent) => (isRest(e) ? { ...e, hidden: true } : e);
+  // only the held notes: the rests are theirs
+  if (moving.every(isRest)) return [moving.map(hide), held];
+  const sounds = (from: number, to: number) => {
+    let at = from;
+    for (const e of held) if (!isRest(e) && e.tick <= at) at = Math.max(at, e.tick + e.len);
+    return at >= to;
+  };
+  return [moving.map((e) => (sounds(e.tick, e.tick + e.len) ? hide(e) : e)), held.map(hide)];
+}
+
+/** Takes away the ties to a chord not there: past the end of a section it may go on in another voice. */
+function closeTies(bars: readonly ScoreBar[]): void {
+  bars.forEach((bar, i) =>
+    bar.staves.forEach((voices, staff) =>
+      voices.forEach((events, voice) => {
+        const last = events.at(-1);
+        const next = bars[i + 1]?.staves[staff]?.[voice]?.[0];
+        if (last?.tie && !(next?.tied && `${next.notes}` === `${last.notes}`)) delete last.tie;
+      }),
+    ),
+  );
+}
+
+/** Bars written the same at the beginning of two sections; the note held out of the last one goes in the ending with it. */
+function sameBars(a: readonly ScoreBar[], b: readonly ScoreBar[]): number {
+  let bars = 0;
+  while (bars < Math.min(a.length, b.length) && JSON.stringify(a[bars]) === JSON.stringify(b[bars])) bars++;
+  while (bars && a[bars - 1].staves.some((voices) => voices.some((events) => events.at(-1)?.tie))) bars--;
+  return bars;
+}
+
 /** Notes placed in the beats of a section. */
-const placeIn = (section: ChartClip, notes: readonly Played[]) => {
+const placeIn = (section: ChartClip, notes: readonly Played[]): Sung[] => {
   const beats = section.bars * section.beatsPerBar;
-  return notes.map((n) => ({ from: Math.max(0, beatIn(section, n.from)), to: Math.min(beats, beatIn(section, n.to)), note: n.note }));
+  return notes.map((n) => ({ from: Math.max(0, beatIn(section, n.from)), to: Math.min(beats, beatIn(section, n.to)), note: n.note, played: n }));
 };
 
-/** The lead sheet of a montage, in concert pitch; null without sections. */
-export function buildScore(montage: Montage, title: string, settings: Omit<LeadSheet, 'parts'>): Score | null {
+/**
+ * The lead sheet of a track of a montage (without one, of the chords only), in concert pitch; null without sections.
+ * With `twoHands` all the notes are written, on the two staves of a piano; else one at a time.
+ */
+export function buildScore(montage: Montage, title: string, settings: Omit<LeadSheet, 'sheets'>, trackId?: string, twoHands = false): Score | null {
   const all = chartClips(montage);
   if (!all.length) return null;
   const issues: ScoreIssue[] = [];
   const issueAt = (kind: ScoreIssue['kind'], section: ChartClip, beat: number, text?: string) => {
     const at = Math.max(0, beat);
+    const time = chartBeatTime(section, beat);
+    // once for the two hands
+    if (twoHands && issues.some((o) => o.kind === kind && Math.abs(o.time - time) < EPSILON)) return;
     issues.push({
       kind,
-      time: chartBeatTime(section, beat),
+      time,
       sectionId: section.id,
       bar: Math.floor(at / section.beatsPerBar + EPSILON) + 1,
       beat: Math.floor((at % section.beatsPerBar) + EPSILON) + 1,
@@ -366,9 +432,13 @@ export function buildScore(montage: Montage, title: string, settings: Omit<LeadS
     });
   };
 
+  /** Notes placed in beats on the grid, by staff and voice. */
+  const voicesOf = (notes: readonly Sung[], beats: number, meter: ScoreMeter, report: (kind: 'grid' | 'overlap', beat: number) => void = () => {}): Voice[][] =>
+    (twoHands ? pianoVoices(notes, meter) : [[notes]]).map((voices) => voices.map((voice) => quantize(voice, beats, meter, twoHands, report)));
+
   const perSection = new Map<string, Played[]>();
   const outside: Played[] = [];
-  for (const n of melodyNotes(montage, settings.melodyTrackId)) {
+  for (const n of melodyNotes(montage, trackId)) {
     const section = all.filter((s) => beatIn(s, n.from) >= -EARLY / beatTicks(meterOf(s)) && n.from < s.start + chartLength(s) - EPSILON).at(-1);
     if (section) perSection.set(section.id, [...(perSection.get(section.id) ?? []), n]);
     else outside.push(n);
@@ -380,83 +450,113 @@ export function buildScore(montage: Montage, title: string, settings: Omit<LeadS
   /** Everything written in a section: two with the same are the same section played again. */
   const contents = new Map(
     sheet.map((s) => {
-      const voice = quantize(placeIn(s, perSection.get(s.id) ?? []), s.bars * s.beatsPerBar, meterOf(s), () => {});
-      return [s, JSON.stringify([s.name.trim(), s.bars, s.beatsPerBar, s.beatUnit, s.key, s.chords, s.notes, voice.notes])];
+      const staves = voicesOf(placeIn(s, perSection.get(s.id) ?? []), s.bars * s.beatsPerBar, meterOf(s));
+      const notes = staves.map((voices) => voices.map((v) => v.notes.map((n) => [n.from, n.to, n.notes])));
+      return [s, JSON.stringify([s.name.trim(), s.bars, s.beatsPerBar, s.beatUnit, s.key, s.chords, s.notes, notes])];
     }),
   );
   const canonical = (s: ChartClip) => sheet.find((o) => contents.get(o) === contents.get(s) && Math.abs(o.bpm - s.bpm) <= SAME_TEMPO)!;
   const route = montage.tracks.find((t) => t.id === settings.routeTrackId && isRouteTrack(t))?.route ?? [];
   const played = route.flatMap((id) => sheet.find((s) => s.id === id) ?? []);
-  const order: Layout = [];
-  for (const [i, section] of (played.length ? played : sheet).map(canonical).entries()) {
-    const last = order.at(-1);
-    // along a sequence a section is written once, and the form tells where it comes back
-    if (!played.length || !order.some((o) => o.section === section)) {
-      if (last?.section === section) last.times++;
-      else order.push({ section, times: 1 });
-    } else if (last?.section === section && canonical(played[i - 1]) === section) last.times++;
-  }
+  const guessedKey = guessKey(sheet.filter((s) => !s.key)) ?? 'C';
+  const keyIn = (section: ChartClip) => section.key ?? settings.key ?? guessedKey;
 
-  const first = order[0].section;
+  /** Bars of a section with its notes on the grid. */
+  const barsOf = (section: ChartClip, staves: readonly Voice[][]) => {
+    const meter = meterOf(section);
+    const perBeat = beatTicks(meter);
+    return Array.from({ length: section.bars }, (_, bar): ScoreBar => {
+      const chords = section.chords
+        .filter((c) => Math.floor(c.beat / section.beatsPerBar) === bar)
+        .map((c) => ({ tick: (c.beat - bar * section.beatsPerBar) * perBeat, symbol: c.symbol }));
+      const remark = section.notes?.find((n) => n.bar === bar)?.text;
+      const origin = bar * perBeat * meter.beatsPerBar;
+      // the chord symbols are over the first staff
+      const cuts = (staff: number) => (staff ? [] : chords.map((c) => c.tick));
+      return { chords, ...(remark ? { remark } : {}), staves: staves.map((voices, staff) => barStaff(voices.map((v) => barEvents(v, origin, meter, cuts(staff))))) };
+    });
+  };
+  const alone = new Map<ChartClip, ScoreBar[]>();
+  const barsAlone = (section: ChartClip) => {
+    let bars = alone.get(section);
+    if (!bars) {
+      const own = perSection.get(section.id) ?? [];
+      bars = barsOf(section, own.length ? voicesOf(placeIn(section, own), section.bars * section.beatsPerBar, meterOf(section)) : []);
+      alone.set(section, bars);
+    }
+    return bars;
+  };
+  const shared = (a: ChartClip, b: ChartClip) => {
+    const alike = family(a) === family(b) && a.beatsPerBar === b.beatsPerBar && beatUnit(a) === beatUnit(b) && keyIn(a) === keyIn(b) && Math.abs(a.bpm - b.bpm) <= SAME_TEMPO;
+    return alike ? sameBars(barsAlone(a), barsAlone(b)) : 0;
+  };
+  const line = (played.length ? played : sheet).map(canonical);
+  // along a sequence a section is written once, and the jumps or the form tell where it comes back
+  const { pieces, passes }: ReturnType<typeof writeRoute> = played.length ? writeRoute(line, shared) : { pieces: writeInOrder(line, shared) };
+
+  const first = pieces[0].section;
   const before: Played[] = [];
   for (const n of outside) {
     const beat = beatIn(first, n.from);
     if (beat < 0 && beat >= -first.beatsPerBar - EPSILON) before.push(n);
     else issues.push({ kind: 'outside', time: n.from });
   }
-  const guessedKey = guessKey(sheet.filter((s) => !s.key)) ?? 'C';
 
-  /** Note held over the end of the section written before, which the montage plays right before this one. */
-  let held: Played | null = null;
-  const sections = order.map(({ section, times }, index): ScoreSection => {
+  /** Notes held over the end of the section written before, which the montage plays right before this one. */
+  let held: Played[] = [];
+  const write = (section: ChartClip, next: ChartClip | undefined) => {
     const meter = meterOf(section);
-    const perBeat = beatTicks(meter);
-    const perBar = perBeat * meter.beatsPerBar;
     const beats = section.bars * section.beatsPerBar;
-    const end = section.start + chartLength(section);
     const own = perSection.get(section.id) ?? [];
-    const melody = own.length > 0 || held !== null;
-    const placed = placeIn(section, own);
-    const voice = quantize(
-      held ? [{ from: 0, to: Math.min(beats, beatIn(section, held.to)), note: held.note, tied: true }, ...placed] : placed,
-      beats,
-      meter,
-      (kind, beat) => issueAt(kind, section, beat),
-    );
-    // a repeat goes back to its own beginning, not on to the next section
-    const next = order[index + 1]?.section;
-    const last = own.at(-1);
-    held = null;
-    if (last && next && times === 1 && Math.abs(next.start - end) < 0.01 && beatIn(next, last.to) >= 0.25) {
-      const firstNext = perSection.get(next.id)?.[0];
-      const final = voice.notes.at(-1);
-      if (final?.note === last.note && (!firstNext || beatIn(next, firstNext.from) >= 0.25)) {
-        held = last;
-        final.to = beats * perBeat + 1;
-      }
+    const before = held.map((n): Sung => ({ from: 0, to: Math.min(beats, beatIn(section, n.to)), note: n.note, tied: true, played: n }));
+    const staves = own.length || before.length ? voicesOf([...before, ...placeIn(section, own)], beats, meter, (kind, beat) => issueAt(kind, section, beat)) : [];
+    held = [];
+    if (next && Math.abs(next.start - section.start - chartLength(section)) < 0.01) {
+      const firstNext = voicesOf(placeIn(next, perSection.get(next.id) ?? []), next.bars * next.beatsPerBar, meterOf(next)).map((voices) =>
+        Math.min(...voices.flatMap((v) => v.notes.slice(0, 1).map((n) => n.from / beatTicks(meterOf(next))))),
+      );
+      staves.forEach((voices, staff) => {
+        // what the next section plays on the same staff ends it
+        if (firstNext[staff] < 0.25) return;
+        for (const { notes } of voices) {
+          const final = notes.at(-1);
+          const to = Math.max(...(final?.played ?? []).map((n) => n.to));
+          if (!final || beatIn(next, to) < 0.25) continue;
+          held.push(...final.played.filter((n, i, all) => all.findIndex((o) => o.note === n.note) === i && final.notes.includes(n.note)).map((n) => ({ ...n, to })));
+          final.to = beats * beatTicks(meter) + 1;
+        }
+      });
     }
     for (const c of section.chords) if (!isKnownChord(c.symbol)) issueAt('chord', section, c.beat, c.symbol);
-    const bars = Array.from({ length: section.bars }, (_, bar): ScoreBar => {
-      const chords = section.chords
-        .filter((c) => Math.floor(c.beat / section.beatsPerBar) === bar)
-        .map((c) => ({ tick: (c.beat - bar * section.beatsPerBar) * perBeat, symbol: c.symbol }));
-      const remark = section.notes?.find((n) => n.bar === bar)?.text;
-      const events = melody ? barEvents(voice, bar * perBar, meter, chords.map((c) => c.tick)) : [];
-      return { chords, ...(remark ? { remark } : {}), events };
-    });
+    return barsOf(section, staves);
+  };
+  /** The section played after another every time, if it is always the same. */
+  const following = (section: ChartClip) => {
+    const after = new Set(line.flatMap((s, i) => (s === section && line[i + 1] ? [line[i + 1]] : [])));
+    return after.size === 1 ? [...after][0] : undefined;
+  };
+  let current: ReturnType<typeof write>;
+  const sections = pieces.map(({ section, from, to, ...marks }, i): ScoreSection => {
+    // the bars before the endings and the first ending are of the same section
+    if (!from || pieces[i - 1]?.section !== section) {
+      const end = pieces.slice(i).find((p) => p.section === section && p.to === section.bars)!;
+      const next = pieces[pieces.indexOf(end) + 1]?.section;
+      // a repeat goes back to its own beginning, not on to the next section
+      current = write(section, next && !end.times && following(section) === next ? next : undefined);
+    }
     return {
+      ...marks,
       id: section.id,
-      name: section.name.trim(),
-      meter,
-      key: section.key ?? settings.key ?? guessedKey,
+      meter: meterOf(section),
+      key: keyIn(section),
       bpm: meanBpm(chartTempo(section)),
-      times,
-      melody,
-      bars,
+      bars: current.slice(from, to),
     };
   });
 
-  const pickup = pickupBar(before, first, (kind, beat) => issueAt(kind, first, beat));
+  closeTies(sections.flatMap((s) => s.bars));
+
+  const pickup = pickupBar(before, first, (notes, beats, meter) => voicesOf(notes, beats, meter, (kind, beat) => issueAt(kind, first, beat - beats)));
   issues.sort((a, b) => a.time - b.time);
   return {
     title,
@@ -464,7 +564,7 @@ export function buildScore(montage: Montage, title: string, settings: Omit<LeadS
     style: settings.style ?? '',
     part: 'C',
     guessedKey,
-    form: played.length ? formText(all, played) : '',
+    form: played.length ? formText(all, played, passes) : '',
     ...(pickup ? { pickup } : {}),
     sections,
     issues,
@@ -472,13 +572,14 @@ export function buildScore(montage: Montage, title: string, settings: Omit<LeadS
 }
 
 /** The notes before the first section as an incomplete bar, from the beat of the first one. */
-function pickupBar(notes: readonly Played[], section: ChartClip, report: (kind: 'grid' | 'overlap', beat: number) => void): ScoreBar | null {
+function pickupBar(notes: readonly Played[], section: ChartClip, voicesOf: (notes: readonly Sung[], beats: number, meter: ScoreMeter) => Voice[][]): ScoreBar | null {
   if (!notes.length) return null;
   const meter: ScoreMeter = { beatsPerBar: section.beatsPerBar, beatUnit: beatUnit(section) };
   const beats = meter.beatsPerBar;
-  const placed = notes.map((n) => ({ from: Math.max(0, beatIn(section, n.from) + beats), to: Math.min(beats, beatIn(section, n.to) + beats), note: n.note }));
-  const voice = quantize(placed, beats, meter, (kind, beat) => report(kind, beat - beats));
-  const from = Math.floor(voice.notes[0].from / beatTicks(meter)) * beatTicks(meter);
-  const events = barEvents(voice, 0, meter, [from]).filter((e) => e.tick >= from);
-  return { chords: [], events: events.map((e) => ({ ...e, tick: e.tick - from })) };
+  const placed = notes.map((n) => ({ from: Math.max(0, beatIn(section, n.from) + beats), to: Math.min(beats, beatIn(section, n.to) + beats), note: n.note, played: n }));
+  const staves = voicesOf(placed, beats, meter);
+  const start = Math.min(...staves.flat().flatMap((v) => v.notes.map((n) => n.from)));
+  const from = Math.floor(start / beatTicks(meter)) * beatTicks(meter);
+  const eventsOf = (voice: Voice) => barEvents(voice, 0, meter, [from]).filter((e) => e.tick >= from).map((e) => ({ ...e, tick: e.tick - from }));
+  return { chords: [], staves: staves.map((voices) => barStaff(voices.map(eventsOf))) };
 }

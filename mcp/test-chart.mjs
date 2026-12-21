@@ -147,23 +147,123 @@ const horn = await callTool('set_midi_clip', { trackId: themeId, start: 0, bpm: 
 const hornId = horn.clipId ?? horn.clip?.id ?? horn.id;
 await callTool('set_pattern', { clipId: hornId, events: [{ bar: 1, beat: 1, note: 'D4', len: 2 }, { bar: 1, beat: 3.12, note: 'F4', len: 1 }, { bar: 5, beat: 1, note: 'C5', len: 4 }] });
 const form = await callTool('set_route', { route: 'AABA' });
-const sheet = await callTool('get_leadsheet', { parts: ['C', 'Bb'], routeTrackId: form.id });
-check('the theme is found by itself, the form written', sheet.settings?.melodyTrackId === themeId && sheet.form === 'AABA' && sheet.guessedKey === 'C', sheet);
-check('a part in C and one a tone higher', /^K:C clef/m.test(sheet.abc?.C) && /^K:D clef/m.test(sheet.abc?.Bb) && sheet.abc.C.includes('"Dm7"D4') && sheet.abc.Bb.includes('"Em7"E4') && Object.keys(sheet.abc).length === 2, sheet.abc);
-const issue = (kind) => sheet.issues?.find((i) => i.kind === kind);
-check('a note off the grid and a symbol not recognized', issue('grid')?.section === 'A' && issue('grid').bar === 1 && issue('grid').beat === 3 && issue('chord')?.text === 'Ciao' && near(issue('chord').time, 10) && issue('chord').section === 'B', sheet.issues);
-await fails('the melody on the drums or nowhere', 'get_leadsheet', { melodyTrackId: form.id });
+/** ABC of each lead sheet, by part. */
+const textOf = (result) => Object.fromEntries((result.sheets ?? []).map((s) => [s.part, s.abc]));
+const sheet = await callTool('get_leadsheet', { sheets: [{ trackId: themeId }, { trackId: themeId, part: 'C' }], routeTrackId: form.id });
+const texts = textOf(sheet);
+check('a track in the part of its instrument, the form written', sheet.sheets?.[0]?.part === 'Bb' && sheet.sheets[0].form === 'AABA' && sheet.guessedKey === 'C', sheet);
+check('a part in C and one a tone higher', /^K:C clef/m.test(texts.C) && /^K:D clef/m.test(texts.Bb) && texts.C.includes('"Dm7"D4') && texts.Bb.includes('"Em7"E4') && sheet.sheets.length === 2, texts);
+const issue = (kind) => sheet.sheets?.[0]?.issues?.find((i) => i.kind === kind);
+check('a note off the grid and a symbol not recognized', issue('grid')?.section === 'A' && issue('grid').bar === 1 && issue('grid').beat === 3 && issue('chord')?.text === 'Ciao' && near(issue('chord').time, 10) && issue('chord').section === 'B', sheet.sheets);
+const bassTrack = await callTool('add_midi_track', { instrument: 'bass' });
+const bassId = bassTrack.trackId ?? bassTrack.track?.id ?? bassTrack.id;
+const line3 = await callTool('set_midi_clip', { trackId: bassId, start: 0, bpm: 120, bars: 8 });
+await callTool('set_pattern', { clipId: line3.clipId ?? line3.clip?.id ?? line3.id, events: [{ bar: 1, beat: 1, note: 'D2', len: 4 }, { bar: 2, beat: 1, note: 'G1', len: 4 }] });
+const kitTrack = await callTool('add_midi_track', { instrument: 'drums' });
+const kitId = kitTrack.trackId ?? kitTrack.track?.id ?? kitTrack.id;
+const groove = await callTool('set_midi_clip', { trackId: kitId, start: 0, bpm: 120, bars: 8 });
+await callTool('set_pattern', { clipId: groove.clipId ?? groove.clip?.id ?? groove.id, pattern: 'kick: x... x... x... x...', repeat: 8 });
+const band = await callTool('get_leadsheet', { sheets: [{ trackId: themeId }, { trackId: bassId }, { trackId: kitId }, {}] });
+const [hornSheet, bassSheet, drumSheet, chordSheet] = band.sheets ?? [];
+check('every player has its own notes and clef', bassSheet?.part === 'bass' && /clef=bass/.test(bassSheet.abc) && bassSheet.abc.includes('"Dm7"D,8') && !hornSheet.abc.includes('"Em7"E8'), band);
+check('the drums: form, chords and slashes, no signature', drumSheet?.part === 'drums' && /^K:C clef=perc/m.test(drumSheet.abc) && drumSheet.abc.includes('"Dm7"!style=rhythm!z2'), drumSheet);
+check('chords only, without a track', chordSheet?.part === 'C' && !('trackId' in chordSheet) && chordSheet.abc.includes('"Dm7"!style=rhythm!z2'), chordSheet);
+const keys = await callTool('add_midi_track', { instrument: 'piano' });
+const keysId = keys.trackId ?? keys.track?.id ?? keys.id;
+const comping = await callTool('set_midi_clip', { trackId: keysId, start: 0, bpm: 120, bars: 8 });
+await callTool('set_pattern', {
+  clipId: comping.clipId ?? comping.clip?.id ?? comping.id,
+  events: [
+    // a chord over the two hands, one rolled, one held into the next bar, a chord held under two notes
+    ...['D3', 'A3', 'C4', 'F4'].map((note) => ({ bar: 1, beat: 1, note, len: 2 })),
+    ...['F3', 'B3', 'D4', 'E4'].map((note, i) => ({ bar: 2, beat: 1 + i * 0.05, note, len: 4 })),
+    ...['C3', 'E4', 'G4'].map((note) => ({ bar: 3, beat: 3, note, len: 6 })),
+    ...['F3', 'Ab3', 'C4', 'Eb4'].map((note) => ({ bar: 5, beat: 1, note, len: 4 })),
+    { bar: 5, beat: 3, note: 'G4', len: 1 },
+    { bar: 5, beat: 4, note: 'Ab4', len: 1 },
+  ],
+});
+const [grand, treble] = (await callTool('get_leadsheet', { sheets: [{ trackId: keysId }, { trackId: keysId, part: 'C' }] })).sheets ?? [];
+const hand = (n) => (grand?.abc ?? '').split('\n').filter((l) => l.startsWith(`[V:${n}] `)).join('\n');
+check('the piano on two staves, divided at the middle C', grand?.part === 'piano' && grand.abc.includes('%%score {1 2}\nV:1 clef=treble\nV:2 clef=bass') && hand(1).includes('"Dm7"[CF]4 z4') && hand(2).includes('[D,A,]4 z4'), grand);
+check('a rolled chord written together, one tied over the bar', hand(1).includes('"G7"[DE]8') && hand(2).includes('[F,B,]8') && hand(1).includes('[EG]4- | "Cmaj7"[EG]8') && hand(2).includes('C,4- | C,8') && !grand.issues.some((i) => i.kind !== 'chord'), grand);
+check('a chord held under two notes', hand(1).includes('"Fm7"x4 G2 _A2 & [C_E]8') && hand(2).includes('[F,_A,]8'), hand(1));
+check('the same track for one instrument: the highest notes', treble?.part === 'C' && !/\[[A-G_^=]/.test(treble.abc.split('K:')[1]) && treble.issues.some((i) => i.kind === 'overlap'), treble);
+await fails('two staves for a trumpet', 'get_leadsheet', { sheets: [{ trackId: themeId, part: 'piano' }] });
+await fails('a lead sheet of a sequence', 'get_leadsheet', { sheets: [{ trackId: form.id }] });
+check('nothing to check on the drums', drumSheet?.issues.every((i) => i.kind === 'chord'), drumSheet?.issues);
+await fails('the drums in B flat', 'get_leadsheet', { sheets: [{ trackId: kitId, part: 'Bb' }] });
 await fails('a key that is not one', 'get_leadsheet', { key: 'H' });
+
+// the form on paper: endings, jumps and coda, from the sequence
+await callTool('new_montage', { discard: true });
+const FOUR = { bpm: 120, beatsPerBar: 4, beatUnit: 4 };
+await callTool('set_chart', {
+  sections: [
+    { name: 'I', start: 0, ...FOUR, text: 'G7 | %' },
+    { name: 'A', text: 'Dm7 | G7 | Cmaj7 | A7' },
+    { name: 'A2', text: 'Dm7 | G7 | Cmaj7 | C6' },
+    { name: 'B', text: 'Fm7 | Bb7 | Ebmaj7 | G7' },
+    { name: 'C', text: 'Db7 | C6' },
+  ],
+});
+/** The music of the lead sheet of a form, chords only. */
+const written = async (route, trackId) => {
+  const made = await callTool('set_route', { route, ...(trackId ? { trackId } : {}) });
+  const [first] = (await callTool('get_leadsheet', { sheets: [{}], routeTrackId: made.id })).sheets ?? [];
+  return { id: made.id, line: first?.form, text: (first?.abc ?? '').replace(/!style=rhythm!z2/g, '/').replace(/^[A-Z]:.*\n/gm, '') };
+};
+const song = await written('I A A2 B A2');
+check('two versions as endings, with D.S. al Fine', song.line === 'I A A2 B A2' && song.text.includes('|: [P:A, A2] !segno!"Dm7"') && song.text.includes('|1 "A7"/ / / / :|2 "C6"/ / / / !fine!||') && song.text.includes('!D.S.alfine!|]'), song);
+const chorus = await written('I | A A2 B A2 | A A2 B A2 | A A2 B A2 | C', song.id);
+check('choruses in the form, D.S. al Coda', chorus.line === 'I | A A2 B A2 ×3 | C' && chorus.text.includes('!segno!') && chorus.text.includes('/ / / / !coda!||') && chorus.text.includes('!D.S.alcoda!||') && chorus.text.includes('[P:C] !coda!"Db7"'), chorus);
+const twice = await written('I | A A2 B | A A2 B | C', song.id);
+check('two passes with their repeats, told by the jump', twice.line === 'I | A A2 B ×2 | C' && twice.text.includes('D.S. al Coda con ripetizione') && twice.text.includes('!coda!!D.S.alcoda!||'), twice);
+const turn = await written('A B A C', song.id);
+check('ABAC: two endings with their names', turn.text.includes('|: [P:A]') && turn.text.includes('[1 [P:B]') && turn.text.includes(':|') && turn.text.includes('[2 [P:C]') && !/D\.[CS]\./.test(turn.text), turn);
+const pair = await written('A B A B C', song.id);
+check('a repeat of two sections', pair.text.includes('|: [P:A]') && pair.text.includes(':|') && (pair.text.match(/:\|/g) ?? []).length === 1 && !/D\.[CS]\./.test(pair.text), pair);
+const free = await written('A B C B A C', song.id);
+check('a form no jump tells: every section once, no jumps', ['A', 'B', 'C'].every((n) => free.text.split(`[P:${n}]`).length === 2) && !/D\.[CS]\.|!coda!|!fine!|:\|/.test(free.text), free);
+
+// the names of the notes, from the chord under them
+await callTool('new_montage', { discard: true });
+await callTool('set_chart', { sections: [{ name: 'A', start: 0, ...FOUR, text: 'C | E7 | Ab7 | B7 | C | G7 | Fm6 | C' }] });
+const line2 = await callTool('add_midi_track', { instrument: 'trumpet' });
+const line2Id = line2.trackId ?? line2.track?.id ?? line2.id;
+const tune = await callTool('set_midi_clip', { trackId: line2Id, start: 0, bpm: 120, bars: 8 });
+await callTool('set_pattern', {
+  clipId: tune.clipId ?? tune.clip?.id ?? tune.id,
+  events: [
+    // a chromatic step up and one down
+    ...['G4', 'G#4', 'A4', 'Ab4'].map((note, i) => ({ bar: 1, beat: i + 1, note, len: 1 })),
+    // the third of E7, the root of Ab7, the third of B7
+    { bar: 2, beat: 1, note: 'G4', len: 2 },
+    { bar: 2, beat: 3, note: 'G#4', len: 2 },
+    { bar: 3, beat: 1, note: 'G#4', len: 4 },
+    { bar: 4, beat: 1, note: 'D#5', len: 4 },
+    { bar: 5, beat: 1, note: 'G4', len: 3 },
+    { bar: 6, beat: 1, note: 'B4', len: 4 },
+    { bar: 7, beat: 1, note: 'G#4', len: 4 },
+    { bar: 8, beat: 1, note: 'G4', len: 4 },
+  ],
+});
+const names = { abc: textOf(await callTool('get_leadsheet', { sheets: ['C', 'Bb', 'bass'].map((part) => ({ trackId: line2Id, part })) })) };
+check('G# to A, Ab to G, G# on E7, Ab on Ab7, D# on B7, Ab on Fm6', ['"C"G2 ^G2 A2 _A2', '"E7"G4 ^G4', '"Ab7"_A8', '"B7"^d8', '"Fm6"_A8'].every((t) => names.abc?.C.includes(t)), names.abc?.C);
+check('the same names a tone higher', ['"F#7"A4 ^A4', '"Bb7"_B8', '"C#7"^e8'].every((t) => names.abc?.Bb.includes(t)), names.abc?.Bb);
+check('the bass part in bass clef', /^K:C clef=bass/m.test(names.abc?.bass), names.abc?.bass);
+const own = await callTool('get_leadsheet');
+check('the first horn, when none is chosen', own.sheets?.length === 1 && own.sheets[0].trackId === line2Id && own.sheets[0].part === 'Bb', own.sheets);
 if (wanted !== 'web') {
   const folder = mkdtempSync(join(tmpdir(), 'edimus-leadsheet-'));
   try {
-    const done = await callTool('export_leadsheet', { path: folder, parts: ['bass', 'C'], composer: 'Test', key: 'Dm' });
-    check('two PDFs, in the order of the parts', done.exported?.length === 2 && done.settings.parts.join() === 'C,bass' && done.exported.every((f) => existsSync(f) && readFileSync(f).subarray(0, 5).toString() === '%PDF-'), done);
+    const done = await callTool('export_leadsheet', { path: folder, sheets: [{ trackId: line2Id }, {}], composer: 'Test', key: 'Dm' });
+    check('two PDFs, named after the tracks', done.exported?.length === 2 && done.exported[0].endsWith(' - Tromba (Sib).pdf') && done.settings.sheets.length === 2 && done.exported.every((f) => existsSync(f) && readFileSync(f).subarray(0, 5).toString() === '%PDF-'), done);
     const kept = await callTool('get_leadsheet');
-    check('the choices stay in the montage', kept.settings?.composer === 'Test' && kept.settings.key === 'Dm' && Object.keys(kept.abc).join() === 'C,bass', kept.settings);
+    check('the choices stay in the montage', kept.settings?.composer === 'Test' && kept.settings.key === 'Dm' && kept.sheets.map((s) => s.part).join() === 'Bb,C', kept.settings);
     await fails('files already there', 'export_leadsheet', { path: folder });
     await fails('a folder that is not there', 'export_leadsheet', { path: join(folder, 'no') });
-    const one = await callTool('export_leadsheet', { path: join(folder, 'mine.pdf'), parts: ['Eb'], key: '' });
+    const one = await callTool('export_leadsheet', { path: join(folder, 'mine.pdf'), sheets: [{ trackId: line2Id, part: 'Eb' }], key: '' });
     check('one part in a file of its own, the key taken away', one.exported?.length === 1 && existsSync(join(folder, 'mine.pdf')) && !('key' in one.settings), one);
     await callTool('undo');
     check('one undo step for the choices', (await callTool('get_leadsheet')).settings?.key === 'Dm');

@@ -68,7 +68,7 @@ Con più finestre aperte l'AI le vede con `list_instances` e sceglie con `select
 | Tracce MIDI (batteria, basso, pianoforte e tromba) | `list_instruments`, `add_midi_track`, `set_midi_clip`, `get_pattern`, `set_pattern`, `show_note_editor`, `import_midi`, `export_midi` (griglia testuale o eventi, per basso, pianoforte e tromba righe di note con `=` per tenerle; `show_note_editor` apre la clip nell'editor delle note; import ed export di file `.mid`, vedi [docs/instruments.md](../docs/instruments.md)) |
 | Struttura del pezzo | `get_chart`, `set_chart` (sezioni, accordi e annotazioni come testo, con battuta, battito e secondi di ogni accordo; vedi [docs/structure.md](../docs/structure.md)) |
 | Sequenze | `set_route` (in che ordine suonare le sezioni, come testo: `AAPB \| AAPBC \| AAPB`); `play` con `mode` e `export` con `route` le seguono; `unroll_route` la srotola nel montaggio (per registrarci sopra) |
-| Spartito | `get_leadsheet` (testo ABC di ogni parte e cosa la trascrizione ha spostato o scartato), `export_leadsheet` (PDF, uno per parte; vedi [docs/leadsheet.md](../docs/leadsheet.md)) |
+| Spartito | `get_leadsheet` (testo ABC dello spartito di ogni traccia e cosa la trascrizione ha spostato o scartato), `export_leadsheet` (PDF, uno per traccia; vedi [docs/leadsheet.md](../docs/leadsheet.md)) |
 | Ingressi | `list_inputs` (dispositivi per l’ingresso di `set_track`) |
 | Volume | `set_envelope`, `fade`, `crossfade` |
 | Velocità e tempo | `set_clip_timing`, `set_tempo`, `set_bar_map`, `align_tempo` |

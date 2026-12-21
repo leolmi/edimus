@@ -1,19 +1,21 @@
 # Spartito (lead sheet)
 
-Obiettivo: dare a ogni musicista lo spartito del pezzo nello stile del Real Book, con forma, accordi e melodia del
-tema, scritto nella chiave e nel trasporto del suo strumento. Non si tratta della partitura esatta di ogni parte:
-i musicisti sono jazzisti e suonano dall'armonia.
+Obiettivo: dare a ogni musicista del gruppo la sua parte nello stile del Real Book, con forma, accordi e le note della
+sua traccia, scritta nella chiave e nel trasporto del suo strumento: al trombettista il tema, al bassista la linea di
+basso, al pianista gli accordi su due righi, al batterista forma e accordi.
 
-Stato: fase 4 fatta. Il pulsante *Spartito* apre il dialogo con l'anteprima delle quattro parti, il PDF, le impostazioni
-salvate nel montaggio e le segnalazioni cliccabili; l'AI legge ed esporta lo spartito con gli strumenti MCP.
+Stato: tutte le fasi sono fatte. Il pulsante *Spartito* apre il dialogo con l'anteprima dello spartito di ogni traccia, l'elenco degli
+spartiti da salvare in PDF, le impostazioni salvate nel montaggio e le segnalazioni cliccabili; l'AI legge ed esporta lo
+spartito con gli strumenti MCP.
 
 ## Principi
 
 - **Tutto viene dal montaggio.** Lo spartito si ricava da dati che ci sono già: le sezioni della struttura
-  (nomi, accordi, annotazioni, tempo e metro), una traccia MIDI con la melodia e una sequenza per la forma. Si
-  scrive qui solo quello che il montaggio non sa, cioè titolo, autore, stile, tonalità e parti da produrre.
-- **Uno spartito, più parti.** Le parti hanno lo stesso contenuto e cambiano solo trasporto, chiave e ottava:
-  Do, Si♭, Mi♭ e chiave di basso, come le edizioni del Real Book.
+  (nomi, accordi, annotazioni, tempo e metro), le tracce MIDI dei musicisti e una sequenza per la forma. Si
+  scrive qui solo quello che il montaggio non sa, cioè titolo, autore, stile, tonalità e spartiti da produrre.
+- **Ogni traccia ha il suo spartito.** Forma, accordi e annotazioni sono gli stessi, le note sono quelle della traccia.
+  Trasporto e chiave sono quelli naturali del suo strumento e si possono cambiare (il tema in Mi♭ per un sax contralto);
+  la batteria ha solo la sua e i due righi sono solo per il pianoforte.
 - **Scrittura in ABC, disegno con abcjs.** Funzioni pure trasformano il montaggio in un testo
   [ABC](https://abcnotation.com/wiki/abc:standard:v2.1), che la libreria **abcjs** (MIT) disegna in SVG. L'SVG
   diventa PDF con **jsPDF** e **svg2pdf.js** (MIT). Funziona allo stesso modo su desktop e nel web e non serve una
@@ -32,43 +34,66 @@ LeadSheet {
   composer?: string;        // in alto a destra
   style?: string;           // in alto a sinistra, es. "Medium Swing"
   key?: string;             // tonalità in Do, es. "Bb", "Gm", per le sezioni senza la loro; assente = ricavata dagli accordi
-  melodyTrackId?: string;   // traccia MIDI del tema (non la batteria); assente = solo accordi
   routeTrackId?: string;    // sequenza che dà la forma; assente = sezioni in ordine di tempo
-  parts: LeadSheetPart[];   // almeno una; predefinita ['C']
+  sheets: LeadSheetItem[];  // quelli da salvare; vuoto finché non se ne aggiungono
 }
 
-LeadSheetPart = 'C' | 'Bb' | 'Eb' | 'bass';
+LeadSheetItem {
+  trackId?: string;         // traccia MIDI del musicista; assente = solo accordi
+  part: LeadSheetPart;
+}
+
+LeadSheetPart = 'piano' | 'C' | 'Bb' | 'Eb' | 'bass' | 'drums';
 
 ChartClip { ...; key?: string }   // tonalità di una sezione, se diversa da quella del pezzo
 ```
 
 - Il titolo è `MontageService.title` (titolo del montaggio o nome del file).
-- Una traccia o una sequenza che non esiste più vale come assente.
+- Una sequenza che non esiste più vale come assente; lo spartito di una traccia che non esiste più esce dall'elenco.
 - Formato del file: **versione 15** (la 14 è quella di trombone e sax). Si aggiungono solo `leadSheet` e `ChartClip.key` e non c'è niente da convertire; le versioni
   precedenti rifiutano il file invece di perdere il campo al salvataggio.
 
 ## Dal montaggio allo spartito
 
 Codice: `core/leadsheet/` con funzioni pure. `leadsheet.ts` costruisce lo spartito: righe, battute, accordi e
-note in durate intere (12 tick per semiminima). `transpose.ts` traspone note e sigle e sceglie come scriverle. `abc.ts` produce il
-testo ABC. `engraver.ts` carica abcjs quando serve e disegna; `score-pdf.ts` impagina il PDF. La tonalità sta in
+note in durate intere (12 tick per semiminima). `roadmap.ts` ricava dal percorso ritornelli, volte, segno e coda.
+`piano.ts` divide le note del pianoforte tra le mani e le voci. `transpose.ts` traspone note e sigle; `spelling.ts` sceglie come scrivere le alterazioni. `abc.ts` produce il testo ABC. `engraver.ts` carica abcjs quando serve e disegna; `score-pdf.ts` impagina il PDF. La tonalità sta in
 `core/montage/keys.ts`. Il servizio è `core/leadsheet.service.ts`.
 
 ### Forma
 
 - **Con una sequenza**: le sezioni si scrivono nell'ordine della loro prima apparizione nel percorso, una volta
-  ciascuna. Una sezione ripetuta subito (`AA`) diventa un ritornello `|: :|`. Sotto il titolo una riga riporta
-  tutto il percorso, giri compresi (es. `Forma: AABA ×3 | AABAC`), così è chiaro quante volte si suona. I nomi sono
+  ciascuna, con i segni che le fanno suonare in quell'ordine (sotto). Sotto il titolo una riga riporta
+  tutto il percorso, giri compresi (es. `Forma: AABA ×3`), così è chiaro quante volte si suona. I nomi sono
   quelli delle sezioni, anche se uguali tra loro: a differenza di `routeText` il testo non va riletto.
 - **Senza sequenza**: le sezioni si scrivono in ordine di tempo, così come stanno nel montaggio.
 - **Lettere di prova**: il nome della sezione in un riquadro all'inizio della sua prima battuta. Se il nome è
   vuoto non c'è riquadro.
 - Doppia stanghetta alla fine di ogni sezione e stanghetta finale alla fine dello spartito.
-- Sezioni con lo stesso nome ma finali diversi (A e A2) si scrivono separate, ognuna con il suo riquadro.
-  Fonderle in volte (1ª e 2ª), e ricavare D.S. e coda, è la fase 5.
-- Due sezioni uguali in tutto (nome, battute, metro, tonalità, accordi, annotazioni e melodia, tempo entro 2 BPM) sono
-  la stessa sezione, anche se nel montaggio sono due clip.
+- Due sezioni uguali in tutto (nome, battute, metro, tonalità, accordi, annotazioni e note della traccia, tempo entro 2 BPM) sono
+  la stessa sezione, anche se nel montaggio sono due clip. Due musicisti possono quindi avere segni diversi per la stessa forma,
+  se uno suona uguale dove l'altro cambia.
 - Una sezione senza accordi, annotazioni né melodia (il conteggio iniziale) non si scrive e non entra nella forma.
+
+### Ritornelli, volte, D.S. e coda
+
+Codice: `roadmap.ts`. La regola è una sola: **i salti si scrivono solo se, seguiti alla lettera, ridanno il percorso**.
+
+- **Ritornello**: una sezione, o più sezioni di fila, suonate due o più volte (`VC VC` → `|: V | C :|`); oltre due volte
+  il numero sta sulla stanghetta (`×3`).
+- **Volte di una sezione**: versioni della stessa sezione suonate di fila (A e A2: nomi uguali a parte numeri e apici finali,
+  stesso metro, tonalità e tempo) con le stesse battute all'inizio si scrivono una volta, con i finali come 1ª e 2ª volta; il
+  riquadro porta tutti i nomi (`A, A2`). La parte comune è lunga almeno quanto ogni finale. Una nota legata oltre la parte
+  comune porta la sua battuta nei finali. Questo vale anche senza sequenza.
+- **Volte di sezioni intere**: `ABAC` → `|: A |1 B :|2 C ||`, con i riquadri B e C dentro le volte e la stessa condizione sulle lunghezze.
+- **Un solo salto**: quando il percorso torna indietro, `D.C.` (dall'inizio) o `D.S.` (dal segno) in fondo alla forma, poi
+  *al Fine* se si ferma prima della fine o *al Coda* se prosegue con sezioni nuove, scritte dopo. `AABA` → `|: A :| B`
+  con *D.C. al Fine*. Dopo il salto non si ripete e si prende l'ultima volta; altrimenti c'è scritto *con ripetizione*.
+- **Giri**: i giri uguali di fila (i soli) si scrivono una volta e il loro numero sta nella riga della forma:
+  `Intro | AABA ×3 | Coda` è l'intro, la forma con il segno e *D.S. al Coda*, la coda. La coda si prende all'ultimo giro.
+- Un percorso che non si spiega con un solo salto (`AAPB | AAPBC | AAPB`) resta senza D.C. né coda: ogni sezione una volta, con i
+  ritornelli e le volte di quelle suonate di fila, e la riga della forma dice il resto.
+- Un ultimo A diverso dagli altri (A3, dopo il bridge) si scrive per esteso: la coda comincia solo all'inizio di una sezione.
 
 ### Accordi e annotazioni
 
@@ -78,17 +103,17 @@ testo ABC. `engraver.ts` carica abcjs quando serve e disegna; `score-pdf.ts` imp
   battuta che ripete quella prima (`%` nel testo) si scrive con le sue sigle.
 - Le annotazioni delle battute (`notes`) vanno sopra il rigo, in corsivo, sopra le sigle.
 
-### Melodia
+### Note
 
-- Una clip muta conta (una traccia guida che non si sente è comunque il tema), salvo che al suo posto ce ne sia una
+- Una clip muta conta (una traccia guida che non si sente è comunque una parte), salvo che al suo posto ce ne sia una
   che suona.
-- Si prendono le note delle clip della traccia del tema che cadono dentro le battute di ogni sezione scritta.
+- Si prendono le note delle clip della traccia che cadono dentro le battute di ogni sezione scritta.
   Per ogni nota il tempo sulla timeline (`clip.start + beat · beatLength`) diventa battuta e battito della
   sezione, contando anche `barStarts`. Così la clip MIDI e la sezione possono avere griglie diverse, e una
   sezione a tempo variabile resta scritta in battute regolari.
-- **Anacrusi**: le note del tema prima dell'inizio della prima sezione, al massimo una battuta, diventano una
+- **Anacrusi**: le note prima dell'inizio della prima sezione, al massimo una battuta, diventano una
   battuta d'attacco incompleta. Le altre note fuori dalle sezioni si scartano e vengono segnalate.
-- **Una voce**: tra note che partono insieme vince la più alta. Una nota che dura oltre l'inizio della
+- **Una voce**: tra note che partono insieme vince la più alta. Il pianoforte su due righi fa eccezione (sotto). Una nota che dura oltre l'inizio della
   successiva si accorcia fino a lì.
 - **Griglia**: l'inizio e la fine di ogni nota vanno sul punto più vicino tra semicrome e terzine di crome,
   scelto battito per battito in base all'errore minore. Se lo spostamento supera 1/12 di semiminima (non di
@@ -100,12 +125,27 @@ testo ABC. `engraver.ts` carica abcjs quando serve e disegna; `score-pdf.ts` imp
   battuta valgono le regole comuni: in 4/4 non si attraversa la metà della battuta, salvo note che partono sul
   battere della battuta; nei metri composti si raggruppa per gruppi di tre crome. Le crome sono travate per battito
   (per gruppo nei metri composti).
-- **Battute di soli accordi** (sezioni senza melodia): barre di ritmo senza gambo, una per battito (per gruppo nei
+- **Battute di soli accordi** (sezioni senza note, e tutta la parte della batteria: i suoi colpi non si scrivono): barre di ritmo senza gambo, una per battito (per gruppo nei
   metri composti), con le sigle sopra. In abcjs sono pause con `!style=rhythm!`.
 - **Accordo che cambia sotto una nota tenuta**: le sigle di quella battuta vanno su una voce invisibile (`&` con
   un `x` per battito: con pause più lunghe le sigle si toccano), così la nota non si spezza.
-- **Nota tenuta oltre la sezione**: legata alla sezione dopo se è scritta subito dopo e nel montaggio la segue senza
-  vuoti; altrimenti finisce con la sezione.
+- **Nota tenuta oltre la sezione**: legata alla sezione dopo se è scritta subito dopo, nel montaggio la segue senza
+  vuoti e nel percorso viene dopo ogni volta; altrimenti finisce con la sezione.
+
+### Pianoforte
+
+Codice: `piano.ts`. La parte `piano` scrive tutte le note, all'ottava in cui sono suonate, su due righi (violino e basso).
+
+- **Quando**: è la parte naturale di una traccia di pianoforte con accordi, o con più di un terzo delle note sotto il Do
+  centrale (un arpeggio). Una melodia scritta con il suono del pianoforte resta in *Do*, su un rigo.
+- **Mani**: gli accordi si dividono al Do centrale (compreso nel rigo di sopra). Una battuta con una sola linea resta su un rigo,
+  se bastano tre tagli addizionali.
+- **Accordi rotolati**: note a meno di un decimo di semiminima l'una dall'altra, un quarto in tutto, si scrivono insieme. Fuori
+  griglia si segnala solo oltre 1/6 di semiminima, una volta per le due mani.
+- **Note tenute sotto altre** (almeno per una semiminima dopo l'attacco successivo della stessa mano): vanno in una seconda voce del
+  rigo (`&` in ABC). Un legato più corto si accorcia fino alla nota dopo. Le voci per mano sono al massimo due e un accordo ha una
+  durata sola, la più lunga: oltre, le note si accorciano.
+- Le sigle, le lettere e i segni della forma stanno sopra il rigo di sopra. Il pedale non si scrive.
 
 ### Tempo, metro e tonalità
 
@@ -123,25 +163,38 @@ testo ABC. `engraver.ts` carica abcjs quando serve e disegna; `score-pdf.ts` imp
 | `C` | nessuno | violino |
 | `Bb` | +2 semitoni (tromba, sax tenore, clarinetto) | violino |
 | `Eb` | +9 semitoni (sax contralto e baritono) | violino |
-| `bass` | nessuno | basso |
+| `bass` | nessuno (basso, trombone) | basso |
+| `piano` | nessuno | violino e basso |
+| `drums` | nessuno, senza armatura | percussioni |
 
 - Le note, le sigle (fondamentale e basso dopo `/`) e l'armatura si traspongono dello stesso intervallo, nome della nota
   compreso. Un'armatura con più di sei diesis passa ai bemolli equivalenti (Fa♯ → Mi♭ invece di Re♯ per gli strumenti
   in Mi♭), e con lei le note e le sigle di quella sezione.
-- **Ottava**: per ogni parte si sceglie l'ottava di tutta la melodia (non nota per nota) che riduce i tagli
+- **Ottava**: per ogni parte, tranne `piano`, si sceglie l'ottava di tutta la melodia (non nota per nota) che riduce i tagli
   addizionali sul rigo della sua chiave. Il tema resta intero e lo si sposta in blocco.
-- **Grafia**: diesis o bemolle secondo l'armatura (bemolle nelle tonalità con i bemolle, diesis in
-  quelle con i diesis, bemolle in Do). Le sigle tengono la grafia scritta nella sezione. Una grafia
-  più fine, che segua l'accordo della battuta, è rimandata alla fase 5.
+- **Grafia** (`spelling.ts`), nell'ordine:
+  1. le note dell'accordo in corso, secondo la sigla: Sol♯ su `E7`, La♭ su `Fm6`, Re♯ su `B7`. Una nota anticipata al massimo di
+     una croma e tenuta dentro l'accordo dopo appartiene a quello. La nona aumentata si scrive come terza minore;
+  2. le note dell'armatura;
+  3. una nota che va alla successiva per semitono: diesis se sale, bemolle se scende;
+  4. le altre secondo il grado che di solito hanno su quell'accordo (♭9, ♯11, ♭13); senza accordo bemolle in Do e
+     nelle tonalità con i bemolle, diesis nelle altre.
+
+  Mai doppie alterazioni; Do♭, Fa♭, Mi♯ e Si♯ solo come note dell'accordo, se l'armatura non ha già quel suono e l'accordo non è
+  diminuito. Una nota legata tiene la sua grafia. Le sigle tengono quella scritta nella sezione.
 
 ### Impaginazione
 
-- A4 verticale. Titolo al centro, autore a destra, stile a sinistra, nome della parte (`Do`, `Si♭`, `Mi♭`,
-  `Basso`) nell'angolo in alto a destra della prima pagina.
+- A4 verticale. Titolo al centro, autore a destra, stile a sinistra, nome della traccia con la parte (`Tromba (Si♭)`;
+  solo il nome della traccia per il pianoforte e quando la chiave è già la loro) nell'angolo in alto a destra della prima pagina.
 - **Quattro battute per riga** e ogni sezione su una riga nuova, come nel Real Book. Un'anacrusi sta sulla prima
   riga senza contare nelle quattro. Una sezione di 6 battute fa una riga da 4 e una da 2, allungata fino al
   margine.
-- Le pagine seguono quando non c'è spazio; ogni pagina dopo la prima riporta titolo e parte in piccolo.
+- La prima volta continua la riga della parte comune; le altre stanno sulla stessa riga se c'è posto (una battuta sola anche come
+  quinta), altrimenti vanno a capo.
+- Le parole dei salti stanno in una riga `%%edimus-jump` del testo ABC: abcjs ha solo quelle semplici, e `engraver.ts` le sostituisce
+  nel disegno.
+- Le pagine seguono quando non c'è spazio; ogni pagina dopo la prima riporta titolo e nome in piccolo.
 
 ## Interfaccia
 
@@ -149,14 +202,17 @@ testo ABC. `engraver.ts` carica abcjs quando serve e disegna; `score-pdf.ts` imp
   montaggio ha una struttura.
 - Il dialogo (`features/leadsheet/`) contiene:
   - campi: titolo (solo mostrato), autore, stile, tonalità (con il valore ricavato come suggerimento);
-  - traccia del tema (le tracce MIDI non di batteria, oppure *Nessuna*) e forma (le sequenze, oppure *Ordine del
-    montaggio*);
-  - parti da produrre (caselle Do, Si♭, Mi♭, Basso);
-  - anteprima della parte scelta (schede, una per parte), disegnata con abcjs e aggiornata a ogni cambio;
-  - segnalazioni: un clic seleziona la sezione e porta la testina sul punto della timeline. Il dialogo, che la copre, si
+  - traccia (le tracce MIDI, oppure *Nessuna*: solo accordi) e forma (le sequenze, oppure *Ordine del montaggio*);
+  - anteprima dello spartito della traccia, disegnata con abcjs e aggiornata a ogni cambio. Scegliendo la traccia si passa alla
+    chiave del suo strumento (basso e trombone → *Basso*, tromba e sax → *Si♭*, pianoforte → *Pianoforte*, o *Do* per una
+    melodia, batteria → *Batteria*); le schede sopra l'anteprima la cambiano, tranne che per la batteria;
+  - **Aggiungi al salvataggio**, a destra delle schede: mette lo spartito mostrato nell'elenco;
+  - **Spartiti da salvare**, sotto i campi: ognuno con la sua traccia e la sua chiave (clic: lo mostra; ×: lo toglie). Forma,
+    autore, stile e tonalità valgono per tutti. In fondo *Salva PDF…*, attivo se ce n'è almeno uno;
+  - segnalazioni, sotto l'anteprima: un clic seleziona la sezione e porta la testina sul punto della timeline. Il dialogo, che la copre, si
     chiude e le sue scelte restano nel montaggio come con *Salva impostazioni*;
-  - **Salva PDF…**: un file per parte, `«titolo» (Sib).pdf`. Sul desktop si sceglie il primo file e gli altri
-    vanno nella stessa cartella, chiedendo prima di sostituire; nel web più parti sono un solo zip.
+  - **Salva PDF…**: un file per spartito, `«titolo» - Tromba (Sib).pdf`. Sul desktop si sceglie il primo file e gli altri
+    vanno nella stessa cartella, chiedendo prima di sostituire; nel web più spartiti sono un solo zip.
 - Le scelte del dialogo vanno in `Montage.leadSheet` con un passo di annulla, quando si salva il PDF, si
   chiude con *Salva impostazioni* o si segue una segnalazione.
 - Si stampa aprendo il PDF: non c'è una stampa diretta.
@@ -165,13 +221,13 @@ testo ABC. `engraver.ts` carica abcjs quando serve e disegna; `score-pdf.ts` imp
 
 | Strumento | Uso |
 |---|---|
-| `get_leadsheet` | impostazioni attuali (con la tonalità ricavata), testo ABC di ogni parte richiesta e segnalazioni (sezione, battuta, battito, secondi e motivo); i campi di `LeadSheet` passati si provano senza salvarli |
-| `export_leadsheet` | salva i PDF: `path` (cartella esistente o file `.pdf` della prima parte) e `parts`; i file già presenti si sostituiscono solo con `overwrite`; i campi di `LeadSheet` passati vengono salvati nel montaggio (un passo di annulla). A montaggio bloccato esporta con le scelte che ci sono. Nel web più parti sono un solo zip |
+| `get_leadsheet` | impostazioni attuali (con la tonalità ricavata), e per ogni spartito (`sheets`: `trackId` e, se serve, `part`) forma, testo ABC e segnalazioni (sezione, battuta, battito, secondi e motivo); i campi di `LeadSheet` passati si provano senza salvarli |
+| `export_leadsheet` | salva i PDF: `path` (cartella esistente o file `.pdf` del primo spartito) e `sheets`; i file già presenti si sostituiscono solo con `overwrite`; i campi di `LeadSheet` passati vengono salvati nel montaggio (un passo di annulla). A montaggio bloccato esporta con le scelte che ci sono. Nel web più spartiti sono un solo zip |
 
-Una stringa vuota toglie un campo (`key: ""` torna alla tonalità ricavata, `melodyTrackId: ""` lascia solo gli accordi).
+Una stringa vuota toglie un campo (`key: ""` torna alla tonalità ricavata).
 
-Leggendo l'ABC l'AI può controllare la trascrizione e correggere la melodia con `set_pattern` prima di esportare.
-La guida (`mcp/guide.mjs`) spiega che il tema è una traccia MIDI monofonica, di solito tromba o pianoforte.
+Leggendo l'ABC l'AI può controllare la trascrizione e correggere le note con `set_pattern` prima di esportare.
+Senza spartiti scelti vale quello della prima tromba, sax o trombone, altrimenti i soli accordi.
 
 ## Dipendenze
 
@@ -188,9 +244,10 @@ standard di jsPDF non hanno ♭ e ♯. Le figure musicali di abcjs sono tracciat
 3. Trasporti, scelta dell'ottava, tonalità ricavata e per sezione, PDF, impostazioni salvate (versione 15). ✔
 4. Strumenti MCP, guida, segnalazioni cliccabili nel dialogo. ✔ (collaudo: `npm run mcp:test:chart`)
 5. Volte e D.S./coda ricavati dalla sequenza, grafia delle alterazioni secondo
-   l'accordo.
+   l'accordo; uno spartito per traccia, con l'elenco di quelli da salvare; pianoforte su due righi. ✔
 
 ## Domande aperte
 
+- Batteria: scrivere anche i colpi, o almeno gli obbligati.
 - Se il tema passa da uno strumento all'altro (strofa alla tromba, bridge al piano), una sola traccia non basta:
-  si potrebbe scegliere la traccia del tema per sezione.
+  si potrebbe scegliere la traccia per sezione.

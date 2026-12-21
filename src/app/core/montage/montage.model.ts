@@ -333,9 +333,9 @@ export interface Montage {
   leadSheet?: LeadSheet;
 }
 
-/** Parts of the lead sheet: in concert pitch, for the instruments in B♭ and in E♭, in bass clef. */
-export type LeadSheetPart = 'C' | 'Bb' | 'Eb' | 'bass';
-export const LEAD_SHEET_PARTS: readonly LeadSheetPart[] = ['C', 'Bb', 'Eb', 'bass'];
+/** Parts of the lead sheet: in concert pitch, for the instruments in B♭ and in E♭, in bass clef, for the piano (all its notes, on two staves), for the drums (form and chords, without notes). */
+export type LeadSheetPart = 'piano' | 'C' | 'Bb' | 'Eb' | 'bass' | 'drums';
+export const LEAD_SHEET_PARTS: readonly LeadSheetPart[] = ['piano', 'C', 'Bb', 'Eb', 'bass', 'drums'];
 
 /** What the montage does not know of its lead sheet (see docs/leadsheet.md). A track no longer there counts as absent. */
 export interface LeadSheet {
@@ -343,12 +343,17 @@ export interface LeadSheet {
   style?: string;
   /** Key of the sections without one of their own (`Bb`, `Gm`), in concert pitch; absent: worked out from the chords. */
   key?: string;
-  /** MIDI track of the melody; absent: chords only. */
-  melodyTrackId?: string;
   /** Sequence giving the form; absent: the sections in time order. */
   routeTrackId?: string;
-  /** Parts to save, at least one. */
-  parts: LeadSheetPart[];
+  /** The ones to save; none until they are chosen. */
+  sheets: LeadSheetItem[];
+}
+
+/** The lead sheet of a track. */
+export interface LeadSheetItem {
+  /** MIDI track of the player; absent: chords only. */
+  trackId?: string;
+  part: LeadSheetPart;
 }
 
 /** Master channel: effects applied in order to the sum of the tracks, then the volume, before the listening volume. */

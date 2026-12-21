@@ -79,9 +79,12 @@ function withValidLeadSheet(montage: Montage): Montage {
   const { leadSheet, ...rest } = montage;
   if (!leadSheet || typeof leadSheet !== 'object') return rest;
   const text = (value: unknown) => (typeof value === 'string' && value.trim() ? value.trim() : undefined);
-  const parts = LEAD_SHEET_PARTS.filter((p) => Array.isArray(leadSheet.parts) && leadSheet.parts.includes(p));
-  const valid: LeadSheet = { parts: parts.length ? parts : ['C'] };
-  for (const field of ['composer', 'style', 'melodyTrackId', 'routeTrackId'] as const) {
+  const sheets = (Array.isArray(leadSheet.sheets) ? leadSheet.sheets : []).flatMap((item) => {
+    const trackId = text(item?.trackId);
+    return LEAD_SHEET_PARTS.includes(item?.part) ? [{ ...(trackId ? { trackId } : {}), part: item.part }] : [];
+  });
+  const valid: LeadSheet = { sheets };
+  for (const field of ['composer', 'style', 'routeTrackId'] as const) {
     const value = text(leadSheet[field]);
     if (value) valid[field] = value;
   }

@@ -17,8 +17,8 @@ async function base64(url: string): Promise<string> {
   return btoa(text);
 }
 
-/** The lead sheet of a part as a PDF: `abc` is its text, `title` and `part` go at the top of the pages. */
-export async function scorePdf(abc: string, title: string, part: string): Promise<ArrayBuffer> {
+/** A lead sheet as a PDF: `abc` is its text, `title` and `name` (its track and part) go at the top of the pages. */
+export async function scorePdf(abc: string, title: string, name: string): Promise<ArrayBuffer> {
   const [engraver, { jsPDF: Pdf }, { svg2pdf }, normal, italic] = await Promise.all([
     loadEngraver(),
     import('jspdf'),
@@ -31,7 +31,7 @@ export async function scorePdf(abc: string, title: string, part: string): Promis
     pdf.addFileToVFS(`${SCORE_FONT}-${style}.ttf`, data);
     pdf.addFont(`${SCORE_FONT}-${style}.ttf`, SCORE_FONT, style);
   }
-  pdf.setProperties({ title: `${title} (${part})`, creator: 'edimus' });
+  pdf.setProperties({ title: `${title} - ${name}`, creator: 'edimus' });
 
   // in the document, or nothing could be measured, but out of sight
   const desk = document.createElement('div');
@@ -44,7 +44,7 @@ export async function scorePdf(abc: string, title: string, part: string): Promis
     let y = MARGIN;
     pdf.setFont(SCORE_FONT, 'normal');
     pdf.setFontSize(12);
-    pdf.text(part, PAGE.width - MARGIN, MARGIN, { align: 'right' });
+    pdf.text(name, PAGE.width - MARGIN, MARGIN, { align: 'right' });
     for (const svg of engraver.pieces(desk, abc)) {
       const box = svg.viewBox.baseVal;
       const height = (box.height * width) / box.width;
@@ -53,7 +53,7 @@ export async function scorePdf(abc: string, title: string, part: string): Promis
         page++;
         pdf.setFont(SCORE_FONT, 'normal');
         pdf.setFontSize(9);
-        pdf.text(`${title} (${part})`, MARGIN, MARGIN - 8);
+        pdf.text(`${title} - ${name}`, MARGIN, MARGIN - 8);
         pdf.text(`${page}`, PAGE.width - MARGIN, MARGIN - 8, { align: 'right' });
         y = MARGIN + 6;
       }

@@ -121,15 +121,20 @@ stereo mix, which is rendered by \`export\`.
   \`unroll_route\` {trackId} lays the piece out in a straight line first, every pass a copy of its own; every sequence is removed (undoable).
 
 ## Lead sheet: the piece on paper for the musicians
-- \`get_leadsheet\` gives the piece as in the Real Book, as ABC text: the sections of the structure with chords and remarks, and
-  the theme, the notes of **one MIDI track** (usually trumpet or piano, one note at a time: of notes together only the highest
-  is written). A sequence gives the form: every section is written once. Without a structure there is no lead sheet.
-- Check it before exporting: the melody bar by bar, the key (\`guessedKey\` comes from the chords: pass \`key\` when it is
+- Every player gets a sheet: \`sheets\` [{trackId, part?}], one for each MIDI track, in the part of its instrument unless \`part\` says another.
+- \`get_leadsheet\` gives them as in the Real Book, as ABC text: the sections of the structure with chords and remarks, and the notes of
+  the track, one at a time (of notes together only the highest is written). A piano has all its notes on two staves (\`piano\`: \`[V:1]\` and \`[V:2]\`,
+  divided at C4, \`&\` for notes held under others); a melody played by a piano is \`C\`, one staff. The drums
+  get form, chords and rhythm slashes, no hits; {} without a track is chords only. A sequence gives the form: every section is written once, with repeats, 1st and 2nd endings, D.C. or D.S., Fine and coda when
+  they give the route exactly; equal passes (the solos) are only counted in \`form\`. To get endings call the versions of a section
+  A and A2 and write their common bars the same. Without a structure there is no lead sheet.
+- Accidentals follow the chord of the bar: a wrong sharp or flat usually means a wrong symbol.
+- Check it before exporting: the notes bar by bar, the key (\`guessedKey\` comes from the chords: pass \`key\` when it is
   wrong, or \`set_chart\` {key} for a section in another one) and the \`issues\`. Fix them at the source: \`set_pattern\` for a note off the grid or over
   another, \`set_chart\` for a symbol not recognized or a section missing under the notes. Swung eighths are written
   straight and swing and humanize are not written: they are no mistakes.
-- \`export_leadsheet\` {path, parts} writes the PDFs: \`C\`, \`Bb\` (trumpet, tenor sax, clarinet), \`Eb\` (alto and baritone sax), \`bass\`
-  (bass clef; trombone too). Ask which instruments are needed; composer and style only as the user tells them.
+- \`export_leadsheet\` {path, sheets} writes the PDFs, one each. Parts: \`C\`, \`Bb\` (trumpet, tenor sax, clarinet), \`Eb\` (alto and baritone sax), \`bass\`
+  (bass clef; trombone too), \`piano\` (piano tracks only), \`drums\`. Without \`sheets\`: the ones chosen in the montage, else the first horn. Ask who needs one; composer and style only as the user tells them.
 
 ## Drums: composing in words
 1. \`list_instruments\` once: piece names (kick, snare, hh, hhopen, ride, crash, tomhi, tomlo, rim, …).
