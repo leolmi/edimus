@@ -17,6 +17,7 @@ import {
 import { ChartClip, TrackClip, isAudioClip, isChartClip } from './montage/montage.model';
 import { MontageService } from './montage/montage.service';
 import { barAt } from './audio/tempo-map';
+import { gridClips } from './timeline/beat-snap';
 import { TimelineService } from './timeline/timeline.service';
 
 /** Bars of a new section. */
@@ -74,13 +75,11 @@ export class ChartService {
 
   /**
    * Start for a section dragged to `start`: the nearest bar line of the clip there, else of the closest one (its bars
-   * go on past its ends: the structure may be longer than the music). Clips in `moving` do not count.
+   * go on past its ends: the structure may be longer than the music). Clips in `moving` and muted audio do not count.
    */
   snapStart(start: number, moving: ReadonlySet<string>): number {
     const known = new Set(this.edits.tempoClips().map((c) => c.id));
-    const clips = this.montages
-      .montage()
-      .tracks.flatMap((t) => t.clips)
+    const clips = gridClips(this.montages.montage())
       .filter((c) => !moving.has(c.id) && (known.has(c.id) || isChartClip(c)))
       // the music first: at the same distance the sections are copies of it
       .sort((a, b) => Number(isChartClip(a)) - Number(isChartClip(b)));

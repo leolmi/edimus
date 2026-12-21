@@ -106,7 +106,7 @@ degli effetti (colore e sigla per tipo, `effectColor`; un clic apre il pannello)
 | corpo clip | doppio clic | dialogo velocità/pitch; su una clip MIDI apre l'editor delle note ([instruments.md](instruments.md#interfaccia)), su una sezione quello degli accordi ([structure.md](structure.md#interfaccia)) |
 | traccia MIDI, punto vuoto | doppio clic | nuova clip MIDI di 4 battute lì, aperta nell'editor delle note |
 | struttura, punto vuoto | doppio clic | nuova sezione lì, aperta nell'editor degli accordi |
-| sezione della struttura | trascina | da battuta a battuta, anche senza griglia visibile e oltre la fine delle altre clip (`ChartService.snapStart`); Alt libero |
+| sezione della struttura | trascina | inizio e fine si agganciano ai bordi delle altre sezioni (10 px); altrimenti da battuta a battuta, anche senza griglia visibile e oltre la fine delle altre clip (`ChartService.snapStart`); Alt libero |
 | `+` sotto le tracce | clic | menu: traccia audio vuota o batteria (traccia MIDI con una clip di 4 battute), struttura del pezzo, sequenza |
 | nome di una traccia | trascina | sposta la traccia tra le altre (CDK drag & drop, `moveTrack`: un passo di annulla; non a montaggio bloccato); il clic apre il pannello |
 | modalità inviluppo | clic / trascina su una clip | aggiunge un punto all'inviluppo della clip più in alto sotto il puntatore e lo sposta; su un punto lo sposta. Il punto resta dentro la clip e si aggancia (10 px) ai bordi di tutte le clip e ai punti degli inviluppi delle altre clip, in verticale a 0 dB (6 px); Alt per lo spostamento libero |
@@ -401,7 +401,9 @@ Con la griglia visibile, lo spostamento di una clip passa da `snapToBeats()`
 più vicino al puntatore viene portato sul punto più vicino delle altre clip con tempo noto
 (entro ±4 s, ±16 s per le battute), quindi la clip si muove di passo in passo. Una clip senza
 tempo aggancia il suo inizio; senza altre griglie vicine lo spostamento procede a passi interi
-della clip stessa. Alt disattiva l'aggancio.
+della clip stessa. L'audio silenziato (traccia o clip) non offre la sua griglia (`gridClips`): le sue battute,
+spesso solo stimate, tirerebbero le altre clip verso qualcosa che non si sente; i suoi bordi restano punti di
+aggancio. Alt disattiva l'aggancio.
 
 ## Tempo di una sorgente (dialogo Tempo)
 

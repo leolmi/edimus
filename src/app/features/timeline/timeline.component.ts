@@ -498,11 +498,12 @@ export class TimelineComponent {
         if (!event.altKey) {
           const length = (clip: TrackClip) => this.timeline.clipLength(clip);
           const section = chartClips(from).some((c) => c.id === gesture.clipId);
-          // a section goes from bar to bar, also past the end of the music; for the others the edges of the clips win over
-          // the beat grid (Alt: free)
-          const edge = section ? null : snapToEdges(from, group, delta, length, EDGE_SNAP / this.timeline.pxPerSec());
-          if (section) delta = Math.max(-earliest, this.charts.snapStart(gesture.clipStart + delta, group) - gesture.clipStart);
-          else if (edge !== null) delta += edge;
+          // the edges of the other clips win over the grid (Alt: free); for a section only those of the other sections,
+          // so that they can follow one another, else it goes from bar to bar, also past the end of the music
+          const around = section ? { ...from, tracks: from.tracks.filter(isChartTrack) } : from;
+          const edge = snapToEdges(around, group, delta, length, EDGE_SNAP / this.timeline.pxPerSec());
+          if (edge !== null) delta += edge;
+          else if (section) delta = Math.max(-earliest, this.charts.snapStart(gesture.clipStart + delta, group) - gesture.clipStart);
           // with the beat grid shown the clip moves beat by beat
           else if (this.timeline.beatGrid()) {
             const start = snapToBeats(from, gesture.clipId, gesture.clipStart + delta, gesture.clipStart, time, {

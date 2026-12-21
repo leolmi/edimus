@@ -13,6 +13,14 @@ export interface SnapContext {
   moving?: ReadonlySet<string>;
 }
 
+/**
+ * Clips whose grid the others align to: not the audio muted by the user (track or clip), whose bars, often only
+ * estimated, would pull the rest towards something that is not heard. MIDI clips and sections have an exact grid.
+ */
+export function gridClips(montage: Montage): TrackClip[] {
+  return montage.tracks.flatMap((t) => t.clips.filter((c) => !isAudioClip(c) || (!t.muted && !c.muted)));
+}
+
 /** Seconds around the anchor where the grid points of the other clips are looked for. */
 const REACH = 4;
 
@@ -30,8 +38,8 @@ function gridOf(clip: Clip, tempo: Tempo, step: SnapStep, start: number, length:
  * Start of a dragged clip anchored to the beat grid at the chosen step (bar, beat or half a
  * beat): the grid point of the clip nearest the pointer lands on the nearest grid point of the
  * other clips, so the clip moves step by step (bars move from downbeat to downbeat). Clips
- * without a known tempo snap their start; with no other grid around, the move goes by whole
- * steps of the clip itself.
+ * without a known tempo snap their start; with no other grid around (see `gridClips`), the move
+ * goes by whole steps of the clip itself.
  */
 export function snapToBeats(montage: Montage, clipId: string, start: number, originalStart: number, pointer: number, context: SnapContext): number {
   // MIDI clips and the sections of the structure take part with their own grid
@@ -53,7 +61,7 @@ export function snapToBeats(montage: Montage, clipId: string, start: number, ori
   }
 
   let target: number | undefined;
-  for (const each of all) {
+  for (const each of gridClips(montage)) {
     const other = each.id !== clipId && !context.moving?.has(each.id) && tempoOf(each);
     if (!other) continue;
     const clip = asGridClip(each);

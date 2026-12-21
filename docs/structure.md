@@ -68,9 +68,11 @@ non si applica finché non sono corretti. Una sigla non riconosciuta (`isKnownCh
   composti, come 6/8, più alta all'inizio di ogni gruppo di tre crome); rimpicciolendo restano solo i gruppi,
   poi solo le stanghette. Con poco spazio una sigla si stringe, poi rimpicciolisce, poi è abbreviata con `…`:
   non sparisce mai senza un segno. La traccia ha altezza fissa, più bassa delle altre.
-- **Gesti**: come le clip MIDI; divisione, trim, crop e intervalli eliminati tagliano sulle battute. Il
-  trascinamento va sempre da battuta a battuta della clip sottostante, o della più vicina oltre la
-  sua fine (`ChartService.snapStart`), anche senza griglia visibile; Alt per lo spostamento libero.
+- **Gesti**: come le clip MIDI; divisione, trim, crop e intervalli eliminati tagliano sulle battute. Nel
+  trascinamento l'inizio e la fine si agganciano ai bordi delle altre sezioni (entro 10 px), così una parte
+  si attacca alla precedente; altrimenti si va da battuta a battuta della clip sottostante, o della più vicina
+  oltre la sua fine (`ChartService.snapStart`), anche senza griglia visibile. L'audio silenziato non conta
+  (`gridClips`). Alt per lo spostamento libero.
   Se la griglia non ha una stanghetta sullo 0 (la timeline comincia a metà di una sua battuta), anche
   lo 0 è un punto d'aggancio: altrimenti una sezione non potrebbe mai arrivare all'inizio.
 - **Pannello** (`ChartEditorComponent`, doppio clic o *Scrivi gli accordi…*): al posto dell'editor delle
