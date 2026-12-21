@@ -11,7 +11,7 @@ export const BUNDLE_EXTENSION = 'edimuspack';
  * track pan and locked clips; 5: audio input of a track; 6: MIDI tracks (instrument) and MIDI clips;
  * 7: structure track (chart clips); 8: piano, with its pedal; 9: trumpet; 10: sequences (route tracks), tracks in any order;
  * 11: takes (several recordings of a passage on a track, one heard); 12: master channel (volume and effects of the mix);
- * 13: muted clips; 14: trombone and sax; 15: lead sheet and key of the sections.
+ * 13: muted clips; 14: trombone and sax; 15: lead sheet and key of the sections, notes tied between clips.
  */
 export const MONTAGE_VERSION = 15;
 
@@ -94,6 +94,11 @@ export interface MidiNote {
   vel: number;
   /** Length in beats (the drums ignore it: their hits sound in full). */
   len?: number;
+  /**
+   * Tied to the clip that follows on the track, for a note lasting up to the end of its clip: when that clip begins
+   * with the same note the two sound as one (see `resolveTies`), else the tie has no effect.
+   */
+  tie?: boolean;
 }
 
 /**

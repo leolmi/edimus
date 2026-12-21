@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
+import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatSelectModule } from '@angular/material/select';
 import { EditService } from '../../core/edit.service';
 import { I18nService } from '../../core/i18n/i18n.service';
@@ -7,7 +8,7 @@ import { TranslationKey } from '../../core/i18n/it';
 import { TranslatePipe } from '../../core/i18n/translate.pipe';
 import { rowName } from '../../core/instruments/drum-grid';
 import { DrumKit, kitNotes, kitVoice, noteName, parseNoteName } from '../../core/instruments/kit';
-import { changeNotes, clipBeats, noteKey, withMidiClip } from '../../core/montage/midi';
+import { changeNotes, clipBeats, noteKey, reachesEnd, withMidiClip } from '../../core/montage/midi';
 import { MidiClip, MidiNote, meterLabel } from '../../core/montage/montage.model';
 import { MontageService } from '../../core/montage/montage.service';
 import { FieldComponent } from '../../shared/controls/field.component';
@@ -29,7 +30,7 @@ const round = (value: number, digits = 3) => Math.round(value * 10 ** digits) / 
  */
 @Component({
   selector: 'app-note-properties',
-  imports: [FieldComponent, MatButtonModule, MatSelectModule, TranslatePipe],
+  imports: [FieldComponent, MatButtonModule, MatCheckboxModule, MatSelectModule, TranslatePipe],
   template: `
     @if (notes().length) {
       <div class="title">{{ title() }}</div>
@@ -69,6 +70,9 @@ const round = (value: number, digits = 3) => Math.round(value * 10 ** digits) / 
           </app-field>
         }
       </div>
+      @if (canTie()) {
+        <mat-checkbox [disabled]="disabled()" [checked]="tie() === true" [indeterminate]="tie() === null" (change)="setTie($event.checked)">{{ 'noteProps.tie' | t }}</mat-checkbox>
+      }
       @if (layer(); as l) {
         <div class="hint" [class.top]="l.index === l.count && l.count > 1">{{ 'noteProps.layer' | t: l }}</div>
       }
@@ -167,6 +171,10 @@ export class NotePropertiesComponent {
   });
   protected readonly vel = computed(() => shared(this.notes().map((n) => n.vel)));
   protected readonly len = computed(() => shared(this.notes().map((n) => round(n.len ?? 0))) || null);
+
+  /** Only the notes lasting up to the end of the clip can go on in the next one. */
+  protected readonly canTie = computed(() => !!this.kit().pitched && this.notes().every((n) => reachesEnd(this.clip(), n)));
+  protected readonly tie = computed(() => shared(this.notes().map((n) => !!n.tie)));
 
   /** One note, or the selected hits on one piece: "Note G#4", "3 notes". */
   protected readonly title = computed(() => {
@@ -271,6 +279,10 @@ export class NotePropertiesComponent {
     if (value === null) return;
     const len = Math.max(MIN_LEN, value);
     this.change((n) => ({ ...n, len: Math.min(len, clipBeats(this.clip()) - n.beat) }));
+  }
+
+  protected setTie(tie: boolean): void {
+    this.change((n) => ({ ...n, tie }));
   }
 
   protected setClipAmount(key: 'swing' | 'humanize', event: Event): void {

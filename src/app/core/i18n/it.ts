@@ -483,6 +483,7 @@ export const it = {
   'noteProps.velocity': 'Velocity',
   'noteProps.length': 'Durata',
   'noteProps.beats': 'batt.',
+  'noteProps.tie': 'Lega alla clip successiva',
   'noteProps.mixed': 'diversi',
   'noteProps.layer': 'Campione {index} di {count} (velocity {lo}–{hi})',
   'noteProps.clip': 'Clip',

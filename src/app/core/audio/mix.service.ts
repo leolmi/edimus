@@ -3,7 +3,7 @@ import { EffectChain } from '../effects/effect-nodes';
 import { TrackEffect, effectsTail } from '../effects/effects';
 import { LoadedKit, InstrumentService } from '../instruments/instrument.service';
 import { kitVoice, velocityLayer } from '../instruments/kit';
-import { midiHits } from '../montage/midi';
+import { midiHits, resolveTies } from '../montage/midi';
 import { automate, clipEnvelopeOnTimeline, clipGainAt } from '../montage/envelope';
 import {
   Clip,
@@ -145,9 +145,10 @@ export interface ScheduledMix {
  */
 function prepareHits(track: Track, kit: LoadedKit, from: number, until: number): PreparedHit[] {
   const hits: (PreparedHit & { note: number; duration?: number })[] = [];
-  for (const clip of track.clips) {
-    if (!isMidiClip(clip) || clip.muted) continue;
-    for (const hit of midiHits(clip, from, until, kit.kit.polyphonic)) {
+  const clips = track.clips.filter(isMidiClip).filter((c) => !c.muted);
+  const ties = kit.kit.pitched ? resolveTies(clips, kit.kit.polyphonic) : undefined;
+  for (const clip of clips) {
+    for (const hit of midiHits(clip, from, until, kit.kit.polyphonic, ties?.get(clip))) {
       const voice = kitVoice(kit.kit, hit.note);
       if (!voice) continue;
       const { layer, gainDb } = velocityLayer(voice.piece, hit.vel);

@@ -485,6 +485,7 @@ export const en: Record<TranslationKey, string> = {
   'noteProps.velocity': 'Velocity',
   'noteProps.length': 'Length',
   'noteProps.beats': 'beats',
+  'noteProps.tie': 'Tie to the next clip',
   'noteProps.mixed': 'mixed',
   'noteProps.layer': 'Sample {index} of {count} (velocity {lo}–{hi})',
   'noteProps.clip': 'Clip',

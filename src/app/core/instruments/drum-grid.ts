@@ -101,6 +101,7 @@ export interface GridEvent {
   note: number;
   vel: number;
   len?: number;
+  tie?: boolean;
 }
 
 export function toEvent(clip: MidiClip, kit: DrumKit, n: MidiNote): GridEvent {
@@ -112,6 +113,7 @@ export function toEvent(clip: MidiClip, kit: DrumKit, n: MidiNote): GridEvent {
     note: n.note,
     vel: n.vel,
     ...(n.len ? { len: n.len } : {}),
+    ...(n.tie ? { tie: true } : {}),
   };
 }
 

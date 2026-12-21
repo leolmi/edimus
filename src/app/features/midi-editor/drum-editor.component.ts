@@ -24,7 +24,7 @@ import { TranslatePipe } from '../../core/i18n/translate.pipe';
 import { autoResolution, gridResolutions, rowName, rowOrder } from '../../core/instruments/drum-grid';
 import { InstrumentService, KitState } from '../../core/instruments/instrument.service';
 import { DrumKit, kitNotes, kitPiece, noteName, usualTop } from '../../core/instruments/kit';
-import { clipBeats, copyNotes, editNotes, noteKey, pasteNotes, setHit, withMidiClip, withPedal } from '../../core/montage/midi';
+import { clipBeats, copyNotes, editNotes, noteKey, pasteNotes, reachesEnd, setHit, withMidiClip, withPedal } from '../../core/montage/midi';
 import { erasePedal, pedalAt, pressPedal } from '../../core/montage/pedal';
 import { InstrumentType, MidiClip, MidiNote, Montage, PedalSpan, Track, beatLength, beatUnit, isCompound, isMidiClip, isMidiTrack, meterLabel } from '../../core/montage/montage.model';
 import { EditService } from '../../core/edit.service';
@@ -766,6 +766,11 @@ export class DrumEditorComponent {
       if (kit?.pitched) ctx.fillRect(this.beatX(n.beat) + 1, y, Math.max(3, Math.max(n.len ?? 0, 1 / perBeat) * beatWidth - 2), h);
       else if (onGrid) ctx.fillRect(this.beatX(n.beat) + 1.5, y, Math.max(2, stepWidth - 3), h);
       else ctx.fillRect(this.beatX(n.beat) - 1, y, 3, h);
+      // tied to the next clip: a mark at full height on the end of the clip
+      if (kit?.pitched && n.tie && reachesEnd(clip, n)) {
+        ctx.globalAlpha = 1;
+        ctx.fillRect(this.beatX(beats) - 4, this.rowY(i) + 1, 4, this.rowHeight() - 2);
+      }
     }
     ctx.globalAlpha = 1;
     // the rectangle of the selection being drawn

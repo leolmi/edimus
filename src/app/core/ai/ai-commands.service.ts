@@ -1537,7 +1537,7 @@ export class AiCommandsService {
       const vel = Math.round(Math.min(127, Math.max(1, Number(e['vel'] ?? 96) || 96)));
       const len = Number(e['len']);
       // a note of a pitched instrument without len lasts a beat
-      return { beat, note, vel, ...(len > 0 ? { len } : kit.pitched ? { len: 1 } : {}) };
+      return { beat, note, vel, ...(len > 0 ? { len } : kit.pitched ? { len: 1 } : {}), ...(kit.pitched && e['tie'] === true ? { tie: true } : {}) };
     });
     const pedal = (presses ?? []).map((e) => ({ beat: place(e), len: Math.max(0, Number(e['len'] ?? perBar)) }));
     if (!((events && notes.length) || pedal.length) && (p['fromBar'] === undefined || p['toBar'] === undefined)) {

@@ -50,6 +50,7 @@ export function sanitizeMidiClip(raw: unknown): MidiClip | null {
     .map((n) => {
       const note: MidiNote = { beat: n.beat, note: Math.round(clamp(n.note, 0, 127)), vel: Math.round(clamp(Number(n.vel) || 96, 1, 127)) };
       if (typeof n.len === 'number' && n.len > 0) note.len = n.len;
+      if (n.tie === true && note.len) note.tie = true;
       return note;
     });
   const clip: MidiClip = {
@@ -184,6 +185,8 @@ export function setHit(clip: MidiClip, beat: number, rowNotes: readonly number[]
   const kept = clip.notes.filter((n) => !(rowNotes.includes(n.note) && Math.abs(n.beat - beat) < 1e-6));
   const hit: MidiNote = { beat, note, vel: Math.round(clamp(vel ?? 1, 1, 127)) };
   if (len && len > 0) hit.len = len;
+  // a change of velocity or length keeps the tie
+  if (hit.len && clip.notes.some((n) => n.tie && n.note === note && Math.abs(n.beat - beat) < 1e-6)) hit.tie = true;
   const notes = vel === null ? kept : [...kept, hit];
   return { ...clip, notes: normalizeNotes(notes, clipBeats(clip)) };
 }
@@ -223,6 +226,7 @@ export function changeNotes(clip: MidiClip, keys: ReadonlySet<string>, change: (
     }
     const note: MidiNote = { beat, note: Math.round(clamp(next.note, 0, 127)), vel: Math.round(clamp(next.vel, 1, 127)) };
     if (next.len && next.len > 0) note.len = Math.min(next.len, beats - beat);
+    if (next.tie && note.len) note.tie = true;
     changed.push(note);
   }
   // the changed notes last: on the place of another note they win
@@ -261,6 +265,43 @@ export function pasteNotes(clip: MidiClip, copied: CopiedNotes, beat: number): {
   const next = { ...clip, notes: normalizeNotes([...clip.notes, ...pasted], clipBeats(clip)) };
   const keys = new Set(next.notes.map(noteKey));
   return { clip: next, keys: new Set(pasted.map(noteKey).filter((k) => keys.has(k))) };
+}
+
+/** True for a note lasting up to the end of its clip: the ones that can be tied to the next clip. */
+export const reachesEnd = (clip: MidiClip, n: MidiNote) => !!n.len && n.beat + n.len >= clipBeats(clip) - 1e-6;
+
+/** Ties of a clip: the timeline time its tied notes are released at, and its notes that only go on from the clip before. */
+export interface ClipTies {
+  ends: Map<MidiNote, number>;
+  continued: Set<MidiNote>;
+}
+
+/**
+ * The notes tied between the clips of a track, as they follow each other in time (also unrolled along a sequence): a
+ * tied note is joined to the same note at the start of a clip beginning right there, through any number of clips.
+ */
+export function resolveTies(clips: readonly MidiClip[], pedal = false): Map<MidiClip, ClipTies> {
+  const ties = new Map<MidiClip, ClipTies>(clips.map((c) => [c, { ends: new Map(), continued: new Set() }]));
+  const startOf = (c: MidiClip) => c.start + (c.played?.from ?? 0) * beatLength(c);
+  // from the last clip, so that the end of a note held through more clips is known
+  for (const clip of [...clips].sort((a, b) => startOf(b) - startOf(a))) {
+    const tied = clip.notes.filter((n) => n.tie && reachesEnd(clip, n));
+    // a sequence leaving in the middle of the clip never gets to its end
+    if (!tied.length || (clip.played && clip.played.to < clipBeats(clip) - 1e-6)) continue;
+    const next = clips.find((c) => c !== clip && Math.abs(startOf(c) - clip.start - midiClipLength(clip)) < 0.01);
+    if (!next) continue;
+    const { ends, continued } = ties.get(next)!;
+    const first = next.played?.from ?? 0;
+    const last = next.played?.to ?? clipBeats(next);
+    for (const n of tied) {
+      const same = next.notes.find((m) => m.note === n.note && m.len && Math.abs(m.beat - first) < 1e-6);
+      if (!same) continue;
+      const released = pedal ? pedaledEnd(next.pedal, same.beat + same.len!) : same.beat + same.len!;
+      ties.get(clip)!.ends.set(n, ends.get(same) ?? next.start + Math.min(last, swungBeat(next, released)) * beatLength(next));
+      continued.add(same);
+    }
+  }
+  return ties;
 }
 
 /** A hit of a MIDI clip as played: timeline time and velocity after swing and humanize. */
@@ -309,8 +350,9 @@ export function swungBeat(clip: MidiClip, beat: number): number {
  * Swing delays the off-beat sixteenths up to the triplet position (1/6 of an eighth at 1); humanize moves
  * every hit a little in time and velocity, seeded by the clip id and the note, so every playback and
  * the export sound the same. `pedal`: the instrument has the sustain pedal, the one of the clip holds the notes.
+ * `ties`: the ones of the clip (`resolveTies`), whose continued notes are not struck again.
  */
-export function midiHits(clip: MidiClip, from = -Infinity, until = Infinity, pedal = false): MidiHit[] {
+export function midiHits(clip: MidiClip, from = -Infinity, until = Infinity, pedal = false, ties?: ClipTies): MidiHit[] {
   const beat = beatLength(clip);
   // the beats played, when a sequence enters or leaves in the middle of the clip
   const first = clip.played?.from ?? 0;
@@ -324,7 +366,7 @@ export function midiHits(clip: MidiClip, from = -Infinity, until = Infinity, ped
   clip.notes.forEach((n, i) => {
     const index = counts.get(n.note) ?? 0;
     counts.set(n.note, index + 1);
-    if (n.beat < first - 1e-6 || n.beat >= last - 1e-6) return;
+    if (n.beat < first - 1e-6 || n.beat >= last - 1e-6 || ties?.continued.has(n)) return;
     let time = clip.start + swungBeat(clip, n.beat) * beat;
     let vel = n.vel;
     if (humanize > 0) {
@@ -336,7 +378,7 @@ export function midiHits(clip: MidiClip, from = -Infinity, until = Infinity, ped
     const hit: MidiHit = { time, note: n.note, vel, index };
     if (n.len) {
       const released = pedal ? pedaledEnd(clip.pedal, n.beat + n.len) : n.beat + n.len;
-      hit.duration = Math.max(0.01, Math.min(end, clip.start + swungBeat(clip, released) * beat) - time);
+      hit.duration = Math.max(0.01, (ties?.ends.get(n) ?? Math.min(end, clip.start + swungBeat(clip, released) * beat)) - time);
     }
     hits.push(hit);
   });

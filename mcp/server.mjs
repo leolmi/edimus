@@ -734,6 +734,7 @@ appTool(
           note: z.union([z.string(), z.number().int().min(0).max(127)]).describe('Piece name (list_instruments), note name (bass, piano, horns: E1, F#2) or MIDI note'),
           vel: z.number().int().min(1).max(127).optional().describe('Default 96'),
           len: z.number().positive().optional().describe('Beats the note is held (bass, piano and horns, default 1; ignored by the drums)'),
+          tie: z.boolean().optional().describe('Bass, piano and horns: a note lasting up to the end of the clip goes on in the clip right after it, when that one begins with the same note (no new attack)'),
         }),
       )
       .optional(),

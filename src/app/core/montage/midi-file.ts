@@ -1,4 +1,4 @@
-import { MAX_MIDI_BARS, MAX_MIDI_BPM, MIN_MIDI_BPM, normalizeNotes, swungBeat, withPedal } from './midi';
+import { MAX_MIDI_BARS, MAX_MIDI_BPM, MIN_MIDI_BPM, normalizeNotes, resolveTies, swungBeat, withPedal } from './midi';
 import { pedaledEnd } from './pedal';
 import { InstrumentType, MidiClip, MidiNote, beatLength, beatUnit, fileExtension, midiClipLength } from './montage.model';
 
@@ -411,11 +411,12 @@ export function writeMidiFile(tracks: readonly MidiFileTrack[]): ArrayBuffer {
   for (const track of tracks) {
     // drums on channel 10, the other instruments on the others in turn
     const channel = track.drums ? DRUM_CHANNEL : [0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 12, 13, 14, 15][melodic++ % 15];
+    const ties = track.drums ? undefined : resolveTies(track.clips);
     const notes = track.clips.flatMap((c) =>
-      c.notes.map((n) => {
+      c.notes.filter((n) => !ties?.get(c)?.continued.has(n)).map((n) => {
         const at = c.start + swungBeat(c, n.beat) * beatLength(c);
         const tick = toTick(at);
-        const end = track.drums ? tick + PPQ / 4 : toTick(c.start + swungBeat(c, n.beat + (n.len ?? 0.25)) * beatLength(c));
+        const end = track.drums ? tick + PPQ / 4 : toTick(ties?.get(c)?.ends.get(n) ?? c.start + swungBeat(c, n.beat + (n.len ?? 0.25)) * beatLength(c));
         return { tick, end: Math.max(tick + 1, end), note: n.note, vel: n.vel };
       }),
     );
