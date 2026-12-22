@@ -23,6 +23,7 @@ import {
   trackKind,
   isAudioFile,
   isMontageFile,
+  isRouteTrack,
 } from './montage.model';
 
 const HISTORY_LIMIT = 200;
@@ -62,6 +63,11 @@ export class MontageService {
   });
   /** Title of its own, saved in the montage; null when the title is the file name. */
   readonly title = signal<string | null>(null);
+  /**
+   * Sequence to follow when the montage is opened again (null: normal play mode), written by the next save. Kept in step
+   * with the play mode by `RouteService`; outside the montage, so that changing it is neither an undo step nor a change to save.
+   */
+  readonly playedRoute = signal<string | null>(null);
   /** Name chosen by the user and not yet saved (applied by the next save). */
   readonly pendingName = signal<string | null>(null);
   /** Name shown: the chosen one, the title, or the file name; null for a new montage never named. */
@@ -99,9 +105,10 @@ export class MontageService {
 
   /** Starts over with a new, empty montage. */
   reset(opened: Montage = emptyMontage(), path: string | null = null): void {
-    const { title, ...read } = opened;
+    const { title, playedRoute, ...read } = opened;
     const montage = normalizeGroups(normalizeTakes(read, this.knownLength));
     this.title.set(title ?? null);
+    this.playedRoute.set(read.tracks.some((t) => isRouteTrack(t) && t.id === playedRoute) ? playedRoute! : null);
     this.montage.set(montage);
     this.path.set(path);
     this.saved.set(path ? montage : null);
@@ -304,8 +311,7 @@ export class MontageService {
     const montage = this.montage();
     const chosen = this.pendingName() ?? this.title();
     const title = chosen === baseName(path) ? null : chosen;
-    const { version, ...content } = this.withLengths(montage);
-    await writeMontage(this.files, path, { version, ...(title ? { title } : {}), ...content });
+    await writeMontage(this.files, path, this.fileContent(montage, title));
     this.path.set(path);
     this.title.set(title);
     this.saved.set(montage);
@@ -314,17 +320,24 @@ export class MontageService {
     return path;
   }
 
+  /** Writes the montage as it is now to `path`, as a copy: the open montage stays on its file, with its changes still to save. */
+  async writeCopy(path: string): Promise<void> {
+    await writeMontage(this.files, path, this.fileContent(this.montage(), this.title()));
+  }
+
+  /** The montage as written to the file, with what is kept outside of it while editing. */
+  private fileContent(montage: Montage, title: string | null): Montage {
+    const { version, ...content } = this.withLengths(montage);
+    const followed = this.playedRoute();
+    // a sequence deleted while it was followed is not worth remembering
+    const playedRoute = montage.tracks.some((t) => isRouteTrack(t) && t.id === followed) ? followed : null;
+    return { version, ...(title ? { title } : {}), ...(playedRoute ? { playedRoute } : {}), ...content };
+  }
+
   /**
    * The montage with the length of the clips that run to the end of their source written
    * out: a montage opened without its files still knows where its clips end.
    */
-  /** Writes the montage as it is now to `path`, as a copy: the open montage stays on its file, with its changes still to save. */
-  async writeCopy(path: string): Promise<void> {
-    const { version, ...content } = this.withLengths(this.montage());
-    const title = this.title();
-    await writeMontage(this.files, path, { version, ...(title ? { title } : {}), ...content });
-  }
-
   private withLengths(montage: Montage): Montage {
     const length = (sourceId: string) => this.library.ready(sourceId)?.buffer.duration;
     return {

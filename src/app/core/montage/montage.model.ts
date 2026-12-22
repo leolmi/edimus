@@ -343,6 +343,11 @@ export interface Montage {
    * `MontageService.title`: the montage being edited never has it, or an undo would take it back).
    */
   title?: string;
+  /**
+   * Sequence being followed when it was saved (id of its track), absent for the normal play mode. Only in the file, like
+   * the title (see `MontageService.playedRoute`): choosing how to listen is not an edit.
+   */
+  playedRoute?: string;
   /** Output channels of the mixdown. */
   channels: 1 | 2;
   sources: AudioSource[];

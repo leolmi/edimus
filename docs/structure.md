@@ -134,8 +134,9 @@ ricominciano il giro.
   ha l'intestazione segnata dal colore primario. L'altezza della traccia segue i giri (`routeLaneHeight`). Clic su una fermata o sulla linea: si parte da
   lì, in quel giro, che diventa anche il punto iniziale. Il cerchio in fondo si trascina sulla sezione che segue (o clic: elenco);
   clic destro su una fermata: ripeti, aggiungi dopo, togli. Doppio clic altrove o matita: il percorso come testo.
-- **Modo di ascolto** (`RouteService.mode`, menu nel trasporto): normale, intervallo (o clip selezionate) ripetuto o una sequenza; non è
-  nel file e un altro montaggio riparte da *normale*. `PlaybackService.position` resta il punto del montaggio;
+- **Modo di ascolto** (`RouteService.mode`, menu nel trasporto): normale, intervallo (o clip selezionate) ripetuto o una sequenza.
+  Nel file c'è l'ultimo tra normale e sequenza (`Montage.playedRoute`, scritto al primo salvataggio: cambiarlo da solo non
+  chiede di salvare), ripreso all'apertura; il loop no, perché dipende dalla selezione. `PlaybackService.position` resta il punto del montaggio;
   `routeTime` è il punto del percorso. Spostando il playhead si resta nel giro in cui si è, se passa di lì,
   altrimenti nel primo che ci passa; da un punto fuori dal percorso l'ascolto parte dall'inizio.
 - **Export**: il dialogo propone la sequenza in ascolto (`ExportOptions.route`).

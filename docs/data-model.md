@@ -5,11 +5,15 @@ Tipi in `src/app/core/montage/montage.model.ts`, `envelope.ts`, `src/app/core/au
 ## Montage
 
 ```ts
-Montage { version: 16; title?: string; channels: 1 | 2; sources: AudioSource[]; tracks: Track[]; markers?: Marker[]; master?: MasterChannel; leadSheet?: LeadSheet }
+Montage { version: 18; title?: string; playedRoute?: string; channels: 1 | 2; sources: AudioSource[]; tracks: Track[]; markers?: Marker[]; master?: MasterChannel; leadSheet?: LeadSheet }
 Marker { id: string; time: number; name: string }
 MasterChannel { volume?: number; effects?: TrackEffect[] }
 ```
 
+- `playedRoute`: `id` della sequenza che si stava ascoltando al salvataggio, riaccesa all'apertura; assente =
+  modo di ascolto normale. Come il titolo sta solo nel file (durante la modifica in `MontageService.playedRoute`):
+  cambiare modo di ascolto non è un passo di annulla né una modifica da salvare. Una sequenza che non c'è si ignora.
+  Aggiunto senza cambiare versione: una versione precedente apre il file e riparte da *normale*.
 - `title`: titolo scelto dall'utente, presente solo nel file e solo se diverso dal nome del file
   (altrimenti il titolo è il nome del file). Durante la modifica sta in `MontageService.title`, fuori
   dal montaggio, così annulla e ripeti non lo toccano. Il primo salvataggio propone il titolo come

@@ -39,10 +39,20 @@ export class RouteService {
   readonly active = computed<RoutePlan | null>(() => this.plans().get(this.mode()) ?? null);
 
   constructor() {
-    // another montage: its sequences are others
+    // another montage: the play mode it was saved with; then the mode chosen is the one to save (not the loop: its range is not saved).
+    // One effect for both, or the mode of the montage before could overwrite the one just read
+    let restored: number | null = null;
     effect(() => {
-      this.montages.generation();
-      untracked(() => this.mode.set('normal'));
+      const generation = this.montages.generation();
+      const mode = this.mode();
+      untracked(() => {
+        if (generation !== restored) {
+          restored = generation;
+          this.mode.set(this.montages.playedRoute() ?? 'normal');
+        } else if (mode !== 'loop') {
+          this.montages.playedRoute.set(mode === 'normal' ? null : mode);
+        }
+      });
     });
     // the note editor open: the loop repeats its clip; closed, the mode there was before (unless changed meanwhile)
     let before: PlayMode | null = null;
