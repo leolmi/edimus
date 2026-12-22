@@ -91,6 +91,8 @@ comandi della sezione [Sviluppo](#sviluppo) e ottenere lo stesso programma.
 **Editing**
 - Clip trascinabili tra le tracce, trim dei bordi, divisione, ritaglio ed eliminazione di un
   intervallo su tutte le tracce, mute e solo per traccia; menu contestuale della clip (clic destro).
+- **Gruppi di clip** (Ctrl+G / Ctrl+Maiusc+G): clip audio e MIDI, anche su tracce diverse, selezionate,
+  spostate, copiate e duplicate come una sola.
 - Lucchetto contro le modifiche accidentali: il montaggio si ascolta ma non si modifica.
 - Marker con nome sul righello (clic destro), per ritrovare e riascoltare i passaggi.
 - Altezza delle tracce regolabile trascinando il bordo inferiore dell'intestazione; ordine delle tracce
@@ -109,6 +111,12 @@ comandi della sezione [Sviluppo](#sviluppo) e ottenere lo stesso programma.
   cursore, con il montaggio come base e la latenza misurata per allineare la ripresa; ogni traccia
   può avere il suo ingresso, con la scelta dei canali sulle schede che ne hanno più di uno.
 - **Durata udibile**: quanto dura il mix senza i silenzi iniziale e finale, selezionabile con un clic.
+
+**Strumenti e spartito**
+- **Tracce MIDI** con strumenti campionati (batteria, basso, pianoforte, tromba, trombone, sax tenore),
+  editor delle note, import ed export di file `.mid` e altri kit scaricabili dal catalogo.
+- **Struttura del pezzo**: una traccia con le sezioni, gli accordi e le annotazioni.
+- **Spartito** in stile Real Book per ogni musicista, trasposto per il suo strumento, con anteprima e PDF.
 
 **Tempo**
 - Rilevamento dei BPM, correzione con tap, mappa delle battute per i brani a tempo non costante:

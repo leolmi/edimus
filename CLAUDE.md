@@ -66,6 +66,8 @@ src/app/
       montage.service.ts  stato corrente immutabile + undo/redo, dirty, path
       edits.ts            operazioni pure: move/trim/split/crop/deleteRange/setClipTiming
       envelope.ts         inviluppo di volume delle clip (punti in tempo sorgente, curve, fade)
+      groups.ts           gruppi di clip gestite come una sola: raggruppa, separa, divisione al taglio
+      takes.ts            take: registrazioni ripetute dello stesso passaggio, scelta di quella che suona
       crossfade.ts        dissolvenza incrociata tra due clip
       tempo-align.ts      allineamento del tempo tra clip
       montage-file.ts     lettura/scrittura .edimus (percorsi relativi)
