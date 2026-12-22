@@ -1,10 +1,10 @@
-// Renders the previews of the kits of the repository, kits/previews/<id>.ogg: a short phrase to hear a kit before
+// Renders the previews of the kits of the repository, _preview.ogg in the folder of each: a short phrase to hear a kit before
 // downloading it. The app downloads them one at a time, when asked (see KitCatalogService.preview); they are not files
-// of the kits, so making them again does not change the version of a kit. Then run `npm run kits`, which lists them.
+// of the kits (scripts/kits.mjs lists them apart, the build of the app leaves them out), so making them again does not change the version of a kit. Then run `npm run kits`, which lists them.
 //   node scripts/kit-previews.mjs [id...]     (no id: the kits without a preview; --all: every kit)
 // Runs src/app/core/instruments/kit-preview.ts as is: the app plays the same phrase for the installed kits.
 import { execFile } from 'node:child_process';
-import { existsSync, mkdirSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { registerHooks } from 'node:module';
 import { availableParallelism } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -17,7 +17,7 @@ const { PREVIEW_RATE, previewFiles, renderPreview } = await import('../src/app/c
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const local = join(root, 'tools/ffmpeg/bin/ffmpeg.exe');
 const ffmpeg = existsSync(local) ? local : 'ffmpeg';
-const OUT = join(root, 'kits/previews');
+const PREVIEW = '_preview.ogg';
 const args = process.argv.slice(2);
 const ids = args.filter((a) => !a.startsWith('--'));
 
@@ -45,9 +45,8 @@ if (unknown.length) {
   console.error(`no such kit: ${unknown.join(', ')}`);
   process.exit(1);
 }
-const wanted = folders.filter(({ id }) => (ids.length ? ids.includes(id) : args.includes('--all') || !existsSync(join(OUT, `${id}.ogg`))));
+const wanted = folders.filter(({ id, folder }) => (ids.length ? ids.includes(id) : args.includes('--all') || !existsSync(join(folder, PREVIEW))));
 
-mkdirSync(OUT, { recursive: true });
 async function make({ id, folder }) {
   const kit = JSON.parse(readFileSync(join(folder, 'kit.json'), 'utf8'));
   const samples = new Map();
@@ -65,7 +64,7 @@ async function make({ id, folder }) {
     peak = Math.max(peak, Math.abs(left[i]), Math.abs(right[i]));
   }
   // bitexact: the same phrase gives the same file, hence the same sha256
-  await run(['-y', '-f', 'f32le', '-ar', String(PREVIEW_RATE), '-ac', '2', '-i', '-', '-map_metadata', '-1', '-fflags', '+bitexact', '-flags:a', '+bitexact', '-c:a', 'libopus', '-b:a', '96k', join(OUT, `${id}.ogg`)], pcm);
+  await run(['-y', '-f', 'f32le', '-ar', String(PREVIEW_RATE), '-ac', '2', '-i', '-', '-map_metadata', '-1', '-fflags', '+bitexact', '-flags:a', '+bitexact', '-c:a', 'libopus', '-b:a', '96k', join(folder, PREVIEW)], pcm);
   const db = (x) => (20 * Math.log10(x)).toFixed(1);
   console.log(`${id}: ${(left.length / PREVIEW_RATE).toFixed(1)} s, rms ${db(Math.sqrt(sum / (2 * left.length)))} dB, peak ${db(peak)} dB, ${samples.size} samples`);
 }

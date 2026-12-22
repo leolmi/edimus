@@ -439,7 +439,7 @@ catalog.json {
   kits: {
     id, version, instrument, format, label, summary, license, source, url;
     path: string;                          // cartella nel repository: public/instruments/piano/steinway
-    preview: { path: string; size: number; sha256: string };    // kits/previews/<id>.ogg, vedi *Anteprime*
+    preview: { path: string; size: number; sha256: string };    // <path>/_preview.ogg, vedi *Anteprime*
     files: { name: string; size: number; sha256: string }[];   // kit.json compreso
   }[]
 }
@@ -451,10 +451,11 @@ catalog.json {
   - un errore lascia la cartella senza `kit.json`, che sparirà alla scoperta successiva;
   - mostra l'avanzamento in MB e si può annullare;
   - alla fine `registry.refresh()`, anche dopo un errore (la cartella senza `kit.json` si cancella lì).
-- **Anteprime**: `kits/previews/<id>.ogg` (Ogg Opus a 96 kbit/s, circa 10 s, 120 KB), una breve frase uguale per tutti i kit
+- **Anteprime**: `_preview.ogg` nella cartella di ogni kit del repository (Ogg Opus a 96 kbit/s, circa 10 s, 120 KB), una breve frase uguale per tutti i kit
   di uno strumento (accordi lenti per i pad, cioè i polifonici con `release` di almeno 0,5 s) e portata a un livello simile, per confrontarli.
   - Le genera `npm run previews` (senza argomenti quelle che mancano; `-- <id>` per rifarne una, `-- --all` tutte), poi `npm run kits`,
-    che rifiuta un kit senza anteprima. Non sono file del kit: rifarle non ne cambia la versione.
+    che rifiuta un kit senza anteprima. Lo script le riconosce dal nome e non le mette tra i `files` del kit: non si scaricano con lui e rifarle non ne cambia la versione.
+    La build le lascia fuori dall'app (`ignore` in `angular.json`).
   - Frase e sintesi sono in `core/instruments/kit-preview.ts`, puro: lo usano lo script e l'app.
   - Nell'app (`KitPreviewService`) quella di un kit del catalogo si scarica solo quando la si chiede, con lo stesso controllo dei file;
     un kit installato suona la frase con i suoi campioni, quindi senza rete e anche se è stato aggiunto a mano.

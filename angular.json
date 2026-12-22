@@ -49,7 +49,8 @@
             "assets": [
               {
                 "glob": "**/*",
-                "input": "public"
+                "input": "public",
+                "ignore": ["**/_preview.ogg"]
               }
             ],
             "styles": [
@@ -102,7 +103,8 @@
               "assets": [
                 {
                   "glob": "**/*",
-                  "input": "public"
+                  "input": "public",
+                  "ignore": ["**/_preview.ogg"]
                 },
                 {
                   "glob": "rubberband.wasm",

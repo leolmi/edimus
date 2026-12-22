@@ -13,8 +13,8 @@ import { DEFAULT_KITS, KIT_FORMAT, validateKit } from '../src/app/core/instrumen
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const SHIPPED = 'public/instruments';
 const DOWNLOADABLE = 'kits';
-/** The phrase heard before downloading a kit, made by scripts/kit-previews.mjs. */
-const preview = (id) => `${DOWNLOADABLE}/previews/${id}.ogg`;
+/** The phrase heard before downloading a kit, in its folder but not a file of it; made by scripts/kit-previews.mjs. */
+const PREVIEW = '_preview.ogg';
 const isDir = (path) => existsSync(path) && statSync(path).isDirectory();
 const folders = (path) => (isDir(path) ? readdirSync(path).filter((name) => isDir(join(path, name))) : []);
 
@@ -46,7 +46,7 @@ for (const base of [SHIPPED, DOWNLOADABLE]) {
       if (!kit.label?.it || !kit.label?.en || !kit.summary?.it || !kit.summary?.en) errors.push(`${path}: label and summary need it and en`);
       if (!kit.license) errors.push(`${path}: license missing (only kits that can be redistributed go in the catalog)`);
       if (kits.some((k) => k.id === id)) errors.push(`${path}: the id "${id}" is taken by ${kits.find((k) => k.id === id).path}`);
-      if (!existsSync(join(root, preview(id)))) errors.push(`${path}: no ${preview(id)} (npm run previews)`);
+      if (!existsSync(join(folder, PREVIEW))) errors.push(`${path}: no ${PREVIEW} (npm run previews)`);
       kits.push({ instrument: type, id, path, kit, shipped: base === SHIPPED });
     }
   }
@@ -77,10 +77,10 @@ const checksum = (path) => {
   const data = read.includes(0) ? read : Buffer.from(read.toString('latin1').replaceAll('\r\n', '\n'), 'latin1');
   return { size: data.length, sha256: createHash('sha256').update(data).digest('hex') };
 };
-/** Files of a kit folder (nothing hidden), kit.json last: the order they are written in when installed. */
+/** Files of a kit folder (nothing hidden, no preview), kit.json last: the order they are written in when installed. */
 const files = (path) =>
   readdirSync(join(root, path))
-    .filter((name) => !name.startsWith('.') && statSync(join(root, path, name)).isFile())
+    .filter((name) => !name.startsWith('.') && name !== PREVIEW && statSync(join(root, path, name)).isFile())
     .sort((a, b) => Number(a === 'kit.json') - Number(b === 'kit.json') || a.localeCompare(b))
     .map((name) => ({ name, ...checksum(`${path}/${name}`) }));
 const catalog = {
@@ -97,7 +97,7 @@ const catalog = {
     url: kit.url,
     path,
     // apart from the files: not part of the kit
-    preview: { path: preview(id), ...checksum(preview(id)) },
+    preview: { path: `${path}/${PREVIEW}`, ...checksum(`${path}/${PREVIEW}`) },
     files: files(path),
   })),
 };

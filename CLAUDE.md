@@ -40,7 +40,7 @@ e vanno lette prima di toccare l'area corrispondente:
 | `npm run release` | pubblica il pacchetto di aggiornamento come release GitHub `v<versione>` (GitHub CLI) |
 | `npm run mcp:build` | `mcp/dist/edimus-mcp.exe`: server MCP come eseguibile autonomo (Node SEA) |
 | `npm run kits` | controlla i kit del repository e rigenera `public/instruments/index.json` (forniti) e `kits/catalog.json` (catalogo da cui l'app scarica; dopo aver aggiunto o rifatto un kit) |
-| `npm run previews` | anteprime audio dei kit del repository (`kits/previews/`), da lanciare prima di `npm run kits` per un kit nuovo o rifatto (`-- <id>`) |
+| `npm run previews` | anteprime audio dei kit del repository (`_preview.ogg` nella cartella di ognuno), da lanciare prima di `npm run kits` per un kit nuovo o rifatto (`-- <id>`) |
 | `npm run licenses` | rigenera `public/licenses.json` e `THIRD_PARTY_LICENSES.md` |
 | `npm run mcp:test` | collaudo del server MCP (con l'app aperta) |
 | `npm run mcp:test:midi` | collaudo degli strumenti MIDI (traccia, clip, pattern di batteria, di basso, di pianoforte, di tromba, di trombone e di sax, export) con l'app aperta |
@@ -98,7 +98,7 @@ mcp/                    server MCP (Node, stdio), guida per l'AI (guide.mjs), bu
 scripts/                licenses.mjs, package.mjs, kits.mjs, kit-previews.mjs (anteprime dei kit), build-drumkit.mjs (kit di batteria da Virtuosity Drums), build-basskit.mjs (basso da Growlybass), build-uprightkit.mjs (contrabbassi da Meatbass e Sneakybass, bassi elettrici da Swagbass, Pastabass e fretless), extract-fretless.mjs (note dei fretless dai SoundFont), build-pianokit.mjs (pianoforte Steinway B da VCSL), build-keyskits.mjs (tastiere: piani elettrici, organi e synth da SFZ liberi), build-trumpetkit.mjs (tromba dai campioni dell'Università dell'Iowa), build-vscotrumpet.mjs (tromba senza vibrato da VSCO 2 CE), build-hornkit.mjs (trombone da VSCO 2 CE e sax tenore da VCSL)
 public/instruments/     kit di campioni forniti con l'app, uno per tipo (drums/, bass/, piano/, trumpet/, trombone/, sax/; kit.json + Ogg Opus)
 public/fonts/           DejaVu Sans, per le scritte dello spartito (♭ e ♯ anche nel PDF)
-kits/                   kit solo scaricabili (stessa struttura) previews/ (anteprime audio) e catalog.json di tutti i kit, letti dall'app da GitHub
+kits/                   kit solo scaricabili (stessa struttura) e catalog.json di tutti i kit, letto dall'app da GitHub
 ```
 
 ## Regole del progetto
