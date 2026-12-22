@@ -62,7 +62,7 @@ Con più finestre aperte l'AI le vede con `list_instances` e sceglie con `select
 | Stato | `get_state` |
 | Progetto | `new_montage`, `open`, `import_link`, `save`, `export` |
 | Trasporto e storia | `play`, `stop`, `seek`, `select`, `undo`, `redo` |
-| Clip e tracce | `move_clip`, `duplicate_clips`, `trim_clip`, `split`, `delete_clip`, `delete_range`, `crop`, `set_track`, `move_track`, `delete_track`; `choose_take` (quale delle take di un passaggio suona) |
+| Clip e tracce | `move_clip`, `duplicate_clips`, `trim_clip`, `split`, `delete_clip`, `delete_range`, `crop`, `set_track`, `move_track`, `delete_track`; `choose_take` (quale delle take di un passaggio suona); `group_clips`, `ungroup_clips` (gruppi di clip gestiti come una sola) |
 | Effetti | `list_effects`, `set_effects` |
 | Kit degli strumenti | `list_instruments` con `catalog: true` (kit scaricabili dal catalogo), `install_kit` (scarica un kit; solo su richiesta dell'utente) |
 | Tracce MIDI (batteria, basso, pianoforte e tromba) | `list_instruments`, `add_midi_track`, `set_midi_clip`, `get_pattern`, `set_pattern`, `show_note_editor`, `import_midi`, `export_midi` (griglia testuale o eventi, per basso, pianoforte e tromba righe di note con `=` per tenerle; `show_note_editor` apre la clip nell'editor delle note; import ed export di file `.mid`, vedi [docs/instruments.md](../docs/instruments.md)) |

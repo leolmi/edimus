@@ -4,6 +4,7 @@ import type { Tempo } from '../audio/tempo';
 import { FileSystemPort } from '../platform/file-system.port';
 import { keepsLockedClips, withSourceTempo } from './edits';
 import { readMontage, writeMontage } from './montage-file';
+import { normalizeGroups } from './groups';
 import { addTake, normalizeTakes } from './takes';
 import {
   AudioSource,
@@ -99,7 +100,7 @@ export class MontageService {
   /** Starts over with a new, empty montage. */
   reset(opened: Montage = emptyMontage(), path: string | null = null): void {
     const { title, ...read } = opened;
-    const montage = normalizeTakes(read, this.knownLength);
+    const montage = normalizeGroups(normalizeTakes(read, this.knownLength));
     this.title.set(title ?? null);
     this.montage.set(montage);
     this.path.set(path);
@@ -347,10 +348,10 @@ export class MontageService {
     return source ? Math.max(0, source.buffer.duration - clip.offset) / clipRate(clip) : 0;
   };
 
-  /** Replaces the montage (its takes kept consistent, see `normalizeTakes`), decoding the sources it adds. */
+  /** Replaces the montage (its takes and groups kept consistent, see `normalizeTakes`, `normalizeGroups`), decoding the sources it adds. */
   private apply(edited: Montage): void {
     const before = this.montage().sources;
-    const montage = normalizeTakes(edited, this.knownLength);
+    const montage = normalizeGroups(normalizeTakes(edited, this.knownLength));
     this.montage.set(montage);
     if (montage.sources !== before) void this.library.sync(montage.sources);
   }

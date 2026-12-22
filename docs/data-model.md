@@ -5,7 +5,7 @@ Tipi in `src/app/core/montage/montage.model.ts`, `envelope.ts`, `src/app/core/au
 ## Montage
 
 ```ts
-Montage { version: 15; title?: string; channels: 1 | 2; sources: AudioSource[]; tracks: Track[]; markers?: Marker[]; master?: MasterChannel; leadSheet?: LeadSheet }
+Montage { version: 16; title?: string; channels: 1 | 2; sources: AudioSource[]; tracks: Track[]; markers?: Marker[]; master?: MasterChannel; leadSheet?: LeadSheet }
 Marker { id: string; time: number; name: string }
 MasterChannel { volume?: number; effects?: TrackEffect[] }
 ```
@@ -101,6 +101,7 @@ annotazioni e tonalità (`key?`). Campi, invarianti e testo in [structure.md](st
 | `envelope?` | s sorgente | inviluppo di volume della clip (dissolvenze), ordinato per tempo; assente = guadagno unitario |
 | `muted?` | | silenziata dall'utente: resta al suo posto ma non suona (`soundingClips`: ascolto ed export); anche sulle clip MIDI |
 | `take?` | | una delle riprese di un passaggio: `{ group, n, active? }` (vedi *Take*); assente = clip normale |
+| `group?` | | id del gruppo di clip di cui fa parte (vedi *Gruppi*); anche sulle clip MIDI; assente = clip non raggruppata |
 
 Conversioni (usare sempre queste):
 
@@ -130,6 +131,24 @@ udibile, dissolvenze), le altre restano mute.
   taglio divide il passaggio in due gruppi, e in ognuno si sceglie una take diversa (comping). `chooseTake` sceglie la
   take attiva. Incollando, le take copiate insieme formano un gruppo nuovo; una take copiata da sola diventa una clip
   normale.
+
+### Gruppi
+
+Clip audio e MIDI, anche su tracce diverse, gestite come una clip sola (`core/montage/groups.ts`): hanno lo stesso
+`group` (un UUID). Il gruppo non ha altri dati (nome, colore), quindi non c'è un elenco dei gruppi nel montaggio. Le
+sezioni della struttura non si raggruppano.
+
+- `groupClips` fa un gruppo nuovo delle clip indicate (almeno due), con i gruppi in cui sono (che si fondono) e le
+  take dei loro passaggi; `ungroupClips` scioglie i gruppi delle clip indicate.
+- `normalizeGroups`, applicata a ogni stato del montaggio insieme a `normalizeTakes` e all'apertura, rende normale la
+  clip rimasta sola nel suo gruppo (le altre eliminate) e toglie i gruppi non validi (sulle sezioni, id che non sono testo).
+- Spostamento (`moveClips`) prende con una clip tutte quelle del suo gruppo (`withGroups`, con le take).
+- Taglio (`splitAt`): il gruppo di una clip tagliata diventa due (`splitGroups`): le seconde metà e le clip che
+  iniziano dopo il taglio vanno in un gruppo nuovo, così ognuna delle due parti del passaggio si sposta da sola.
+- Copia (`copyClips`): una clip copiata senza le altre del suo gruppo diventa normale; incollando (`pasteClips`) le
+  clip di un gruppo copiate insieme formano un gruppo nuovo. Srotolando una sequenza (`flattenRoute`) ogni passaggio
+  ha il suo gruppo.
+- Trim, inviluppo, dissolvenze, velocità, tempo, note, delete range e crop non toccano il gruppo: valgono per ogni clip.
 
 ## Inviluppo di volume
 
@@ -276,3 +295,5 @@ Migrazioni:
 - **14 → 15**: aggiunge solo le legature tra clip (`MidiNote.tie`, vedi [instruments.md](instruments.md)), le impostazioni dello spartito (`Montage.leadSheet`, vedi [leadsheet.md](leadsheet.md)) e la tonalità
   delle sezioni (`ChartClip.key`), nulla da convertire (stesso motivo dell'incremento). La lettura scarta le tonalità
   che non riconosce.
+- **15 → 16**: aggiunge solo i gruppi di clip (`Clip.group`, `MidiClip.group`, vedi *Gruppi*), nulla da convertire: le
+  versioni precedenti li perderebbero al salvataggio.

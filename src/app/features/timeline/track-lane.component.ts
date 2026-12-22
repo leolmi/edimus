@@ -46,6 +46,7 @@ import { TimelineService } from '../../core/timeline/timeline.service';
 import { observeSize, prepareCanvas } from './canvas';
 import { TranslatePipe } from '../../core/i18n/translate.pipe';
 import { takeRows } from '../../core/montage/takes';
+import { groupOf, groupSizes } from '../../core/montage/groups';
 
 /** Distance (px) from a clip edge within which the pointer grabs the edge to trim it. */
 const EDGE_GRAB = 6;
@@ -83,6 +84,8 @@ const LOCK_ROOM = 32;
 const MUTED_ALPHA = 0.35;
 /** Dash of the border of a locked clip. */
 const LOCKED_DASH = [6, 3];
+/** Dash of the outline of the clips of the group under the pointer. */
+const GROUP_DASH = [3, 3];
 
 /** Lowest and highest MIDI note drawn in a MIDI clip (the General MIDI drums), bottom to top. */
 const LOW_NOTE = 35;
@@ -127,6 +130,12 @@ const BAR_NUMBER_Y = 24;
       >
         <span [matTooltip]="name.summary" matTooltipShowDelay="400">{{ name.text }}</span>
       </div>
+    }
+    @for (link of links(); track link.id) {
+      <!-- the chain in the top left corner, kept in view: the clip is in a group -->
+      <span class="clip-group" [style.left.px]="link.x" [matTooltip]="'clipGroup.member' | t: { n: link.n }" matTooltipShowDelay="400">
+        <mat-icon>link</mat-icon>
+      </span>
     }
     @for (mute of mutes(); track mute.id) {
       <!-- the loudspeaker left of the padlock: crossed out on a muted clip, plain on the clip under the pointer -->
@@ -216,6 +225,23 @@ const BAR_NUMBER_Y = 24;
         --mat-icon-button-icon-color: var(--mat-sys-error);
       }
     }
+    .clip-group {
+      position: absolute;
+      top: 3px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 20px;
+      height: 20px;
+      border-radius: 3px;
+      color: var(--mat-sys-on-surface-variant);
+      background: color-mix(in srgb, var(--mat-sys-surface) 60%, transparent);
+      mat-icon {
+        width: 14px;
+        height: 14px;
+        font-size: 14px;
+      }
+    }
     :host(.silent) .clip-name,
     .clip-name.muted {
       opacity: 0.5;
@@ -226,7 +252,7 @@ const BAR_NUMBER_Y = 24;
     '[style.cursor]': 'cursor()',
     '[class.silent]': 'silent()',
     '(pointermove)': 'onHover($event)',
-    '(pointerleave)': 'cursor.set(null); hovered.set(null)',
+    '(pointerleave)': 'onLeave()',
   },
 })
 export class TrackLaneComponent {
@@ -307,6 +333,21 @@ export class TrackLaneComponent {
       // too narrow (or out of view): no room for it
       if (x1 - x0 < LOCK_ROOM) return [];
       return [{ id: clip.id, locked: !!clip.locked, x: x1 - LOCK_SIZE - 4 }];
+    });
+  });
+
+  /** Chains of the grouped clips, in their top left corner inside the view, with the size of their group. */
+  protected readonly links = computed(() => {
+    const width = this.size().width;
+    const sizes = groupSizes(this.montages.montage());
+    return this.stacked().flatMap((clip) => {
+      const group = groupOf(clip);
+      if (!group) return [];
+      const span = this.clipSpan(clip);
+      const x0 = Math.max(span.x0, 0);
+      const x1 = Math.min(span.x1, width);
+      if (x1 - x0 < LOCK_ROOM) return [];
+      return [{ id: clip.id, n: sizes.get(group) ?? 0, x: x0 + 4 }];
     });
   });
 
@@ -524,6 +565,12 @@ export class TrackLaneComponent {
     return ENVELOPE_MARGIN + (1 - gain / MAX_GAIN) * height;
   }
 
+  protected onLeave(): void {
+    this.cursor.set(null);
+    this.hovered.set(null);
+    this.timeline.hoveredGroup.set(null);
+  }
+
   protected onHover(event: PointerEvent): void {
     if (event.buttons) return;
     const rect = (event.currentTarget as HTMLElement).getBoundingClientRect();
@@ -533,7 +580,9 @@ export class TrackLaneComponent {
       this.hovered.set(null);
       return this.cursor.set(!this.montages.locked() && this.takeAt(x, event.clientY - rect.top) ? 'pointer' : null);
     }
-    this.hovered.set(this.clipAt(x)?.clip.id ?? null);
+    const under = this.clipAt(x)?.clip;
+    this.hovered.set(under?.id ?? null);
+    this.timeline.hoveredGroup.set((under && groupOf(under)) ?? null);
     // a drag inside the selected range moves it
     const range = this.timeline.range();
     const time = this.timeline.xToTime(x);
@@ -649,6 +698,7 @@ export class TrackLaneComponent {
       }
     }
     ctx.globalAlpha = base;
+    this.drawGroup(ctx, colors, size);
     this.drawTakes(ctx, colors, size);
     ctx.globalAlpha = 1;
     // a section shows its bars already
@@ -657,6 +707,23 @@ export class TrackLaneComponent {
     this.drawEnvelopeGuides(ctx, colors, size.width, size.height);
     this.drawMarks(ctx, colors, size.width, size.height);
     this.drawEnvelope(ctx, colors, size.width);
+  }
+
+  /** Outline of the clips of the group under the pointer (on whichever track): what a drag would move with it. */
+  private drawGroup(ctx: CanvasRenderingContext2D, colors: CanvasColors, size: { width: number; height: number }): void {
+    const group = this.timeline.hoveredGroup();
+    if (!group) return;
+    ctx.save();
+    ctx.strokeStyle = colors.beat;
+    ctx.lineWidth = 1;
+    ctx.setLineDash(GROUP_DASH);
+    for (const clip of this.stacked()) {
+      if (groupOf(clip) !== group) continue;
+      const { x0, x1 } = this.clipSpan(clip);
+      if (x1 < 0 || x0 > size.width) continue;
+      ctx.strokeRect(Math.round(x0) + 3.5, 4.5, Math.round(x1 - x0) - 7, size.height - 9);
+    }
+    ctx.restore();
   }
 
   /**

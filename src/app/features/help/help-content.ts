@@ -313,6 +313,15 @@ const IT: HelpContent = {
           ],
         },
         {
+          title: 'Raggruppare le clip',
+          keys: ['Ctrl+G', 'Ctrl+Maiusc+G'],
+          text: [
+            'Seleziona più clip (audio e MIDI, anche su tracce diverse) e premi Ctrl+G, o Raggruppa nel menu della clip: da quel momento sono un gruppo e si gestiscono come una clip sola. Un clic su una di loro seleziona tutto il gruppo, trascinandola si sposta tutto il gruppo mantenendo le distanze (anche su altre tracce, finché restano tutte su tracce del loro tipo), e copia, taglia, incolla e duplica copiano tutto il gruppo: la copia è un gruppo nuovo. Raggruppando clip già in gruppi diversi, questi diventano uno solo. Le sezioni della struttura non si raggruppano.',
+            'Le clip del gruppo hanno una catena nell’angolo in alto a sinistra; passando sopra una di loro, le altre del gruppo hanno un contorno tratteggiato, su tutte le tracce. Bordi (trim), inviluppo, dissolvenze, velocità, tempo e note restano di ogni clip: valgono per quella sotto il puntatore, e la barra della clip mostra quella cliccata. Canc elimina tutto il gruppo; dividendo con S il gruppo diventa due, uno con le parti prima del cursore e uno con quelle dopo. Muto e lucchetto valgono per tutto il gruppo; una clip bloccata ferma il gruppo.',
+            'Ctrl+Maiusc+G, o Separa nel menu della clip, scioglie il gruppo: le clip tornano clip normali. Anche l’assistente AI può raggruppare e separare le clip.',
+          ],
+        },
+        {
           title: 'Accorciare una clip (trim)',
           text: ['Trascina il bordo sinistro o destro della clip. La parte nascosta non è persa: riallargando il bordo ricompare (la clip selezionata mostra tratteggiata l’estensione dell’intero file).'],
         },
@@ -528,6 +537,15 @@ const IT: HelpContent = {
         'Il cursore va alla fine delle copie: premendo ancora Ctrl+V le ripeti una dopo l’altra.',
       ],
       note: 'Dal clic destro su una traccia, “Incolla qui” mette le copie in quel punto di quella traccia. Le clip MIDI vanno solo su tracce MIDI e quelle audio su tracce audio: se manca una traccia adatta, ne viene creata una. Nell’editor della batteria Ctrl+C, Ctrl+X e Ctrl+V lavorano sui colpi selezionati.',
+    },
+    {
+      title: 'Spostare insieme più clip (gruppo)',
+      steps: [
+        'Seleziona le clip con Ctrl+clic (o Ctrl+A), anche su tracce diverse.',
+        'Premi Ctrl+G (o Raggruppa dal clic destro): ora un clic su una di loro le seleziona tutte e trascinandola si spostano insieme.',
+        'Per tornare a lavorarle una per una, selezionale e premi Ctrl+Maiusc+G (Separa).',
+      ],
+      note: 'Copiando o duplicando un gruppo la copia è un gruppo nuovo. Bordi, inviluppo, velocità e note restano di ogni clip.',
     },
     {
       title: 'Tenere solo una parte del brano',
@@ -1073,6 +1091,15 @@ const EN: HelpContent = {
           ],
         },
         {
+          title: 'Group clips',
+          keys: ['Ctrl+G', 'Ctrl+Shift+G'],
+          text: [
+            'Select several clips (audio and MIDI, also on different tracks) and press Ctrl+G, or Group in the menu of the clip: from then on they are a group and are handled as one clip. A click on one of them selects the whole group, dragging it moves the whole group keeping the spacing (also onto other tracks, as long as they all stay on tracks of their kind), and copy, cut, paste and duplicate copy the whole group: the copy is a new group. Grouping clips already in different groups merges them into one. The sections of the structure are not grouped.',
+            'The clips of a group have a chain in their top left corner; hovering one of them, the others of the group get a dashed outline, on every track. Edges (trim), envelope, fades, speed, tempo and notes stay of each clip: they act on the one under the pointer, and the clip bar shows the one clicked. Delete removes the whole group; splitting with S makes two groups, one with the parts before the playhead and one with those after. Mute and padlock act on the whole group; a locked clip keeps the group still.',
+            'Ctrl+Shift+G, or Ungroup in the menu of the clip, undoes the group: the clips become plain clips again. An AI assistant can group and ungroup clips too.',
+          ],
+        },
+        {
           title: 'Shorten a clip (trim)',
           text: ['Drag the left or right edge of the clip. The hidden part is not lost: widening the edge brings it back (the selected clip shows the extent of the whole file dashed).'],
         },
@@ -1283,6 +1310,15 @@ const EN: HelpContent = {
         'The playhead goes to the end of the copies: pressing Ctrl+V again repeats them one after the other.',
       ],
       note: 'From the right click on a track, “Paste here” puts the copies at that point of that track. MIDI clips go only on MIDI tracks and audio clips on audio tracks: when there is no fitting track, a new one is created. In the drum editor Ctrl+C, Ctrl+X and Ctrl+V work on the selected hits.',
+    },
+    {
+      title: 'Move several clips together (group)',
+      steps: [
+        'Select the clips with Ctrl+click (or Ctrl+A), also on different tracks.',
+        'Press Ctrl+G (or Group from the right click): now a click on one of them selects them all and dragging it moves them together.',
+        'To work on them one by one again, select them and press Ctrl+Shift+G (Ungroup).',
+      ],
+      note: 'Copying or duplicating a group makes the copy a new group. Edges, envelope, speed and notes stay of each clip.',
     },
     {
       title: 'Keep only part of the song',

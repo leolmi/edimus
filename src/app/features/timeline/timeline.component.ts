@@ -83,7 +83,8 @@ import { RouteDialogService } from '../route/route-dialog.service';
 import { RouteLaneComponent, routeLaneHeight } from '../route/route-lane.component';
 import { RulerComponent } from './ruler.component';
 import { ClipHit, TAKE_ROW, TrackLaneComponent } from './track-lane.component';
-import { takeRows, withTakes } from '../../core/montage/takes';
+import { withGroups } from '../../core/montage/groups';
+import { takeRows } from '../../core/montage/takes';
 
 /** Replaces the envelope of a clip (none when empty). */
 function withClipEnvelope(montage: Montage, clipId: string, points: EnvelopePoint[]): Montage {
@@ -463,13 +464,13 @@ export class TimelineComponent {
       this.gesture = { kind: 'range', anchor: time, anchorX: event.clientX };
       return;
     }
-    // grabbing a selected clip moves the whole selection, with the other takes of their passages
+    // grabbing a selected clip moves the whole selection, with their groups and the other takes of their passages
     target.style.cursor = 'grabbing';
     this.gesture = {
       kind: 'move',
       from,
       clipId: hit.clip.id,
-      group: withTakes(from, selected),
+      group: withGroups(from, selected),
       trackIndex,
       clipStart: hit.clip.start,
       pointerTime: this.timeAt(event),

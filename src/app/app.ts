@@ -323,6 +323,10 @@ export class App {
         return this.edits.copiedClips() ? () => this.edits.paste() : undefined;
       case 'KeyL':
         return () => this.montages.isEmpty() || this.toggleLock();
+      // group the selected clips, Shift: undo their groups (only with a selection: else the keys stay the system's)
+      case 'KeyG':
+        if (shift) return this.edits.canUngroup() ? () => this.edits.ungroup() : undefined;
+        return this.edits.canGroup() ? () => this.edits.group() : undefined;
       default:
         return undefined;
     }

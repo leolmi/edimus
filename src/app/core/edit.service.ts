@@ -32,6 +32,7 @@ import { nextAnchorShift } from './timeline/edge-snap';
 import { flattenRoute, toMontageTime, toRouteTime } from './montage/route';
 import { RouteService } from './route.service';
 import { chooseTake, takesOf } from './montage/takes';
+import { groupClips, groupOf, groupable, ungroupClips } from './montage/groups';
 import { MontageService } from './montage/montage.service';
 import { TimelineService, TrackPanelTab } from './timeline/timeline.service';
 import { I18nService } from './i18n/i18n.service';
@@ -358,6 +359,46 @@ export class EditService {
     this.timeline.range.set(null);
     this.timeline.selectedClipIds.set(result.ids);
     this.playback.seek(Math.max(0, at) + copied.length);
+  }
+
+  /** The selected clips can make a group: two or more that are not sections, not already all of one group. */
+  readonly canGroup = computed(() => {
+    const montage = this.montages.montage();
+    const ids = groupable(montage, this.timeline.selectedClips());
+    if (this.locked() || ids.size < 2) return false;
+    const groups = new Set(montage.tracks.flatMap((t) => t.clips.filter((c) => ids.has(c.id)).map((c) => groupOf(c) ?? '')));
+    return groups.size > 1 || groups.has('');
+  });
+
+  /** Some selected clip is in a group. */
+  readonly canUngroup = computed(() => {
+    const ids = this.timeline.selectedClips();
+    return !this.locked() && this.montages.montage().tracks.some((t) => t.clips.some((c) => ids.has(c.id) && !!groupOf(c)));
+  });
+
+  /**
+   * Makes one group of the selected clips (with the groups they are in, which merge; not the sections): from now on
+   * they are selected, moved and copied as one. One step of undo. Returns the id of the group, null when not made.
+   */
+  group(ids: ReadonlySet<string> = this.timeline.selectedClips()): string | null {
+    if (this.locked()) return null;
+    const result = groupClips(this.montages.montage(), ids);
+    if (!result) return null;
+    this.montages.update(() => result.montage);
+    if (this.montages.montage() !== result.montage) return null;
+    const first = [...ids].find((id) => result.ids.includes(id)) ?? result.ids[0];
+    this.timeline.selectClip(first);
+    return result.group;
+  }
+
+  /** Undoes the groups of the selected clips: they become plain clips again (and stay selected). One step of undo. */
+  ungroup(ids: ReadonlySet<string> = this.timeline.selectedClips()): boolean {
+    if (this.locked()) return false;
+    const before = this.montages.montage();
+    const next = ungroupClips(before, ids);
+    if (next === before) return false;
+    this.montages.update(() => next);
+    return this.montages.montage() === next;
   }
 
   /** Selects every clip of the montage. */

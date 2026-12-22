@@ -395,7 +395,9 @@ appTool('redo', 'Redo', 'Redoes the last undone edit.', {});
 appTool(
   'move_clip',
   'Move clip',
-  'Moves a clip in time and/or to another track (trackId), or to a new track (newTrack true).',
+  'Moves a clip in time and/or to another track (trackId), or to a new track (newTrack true). A clip of a group (group in get_state) ' +
+    'moves with its whole group, keeping the spacing: by the change of start and of track of this clip; every clip must land on an existing ' +
+    'track of its kind (no newTrack). movedWithGroup lists the other clips moved.',
   {
     clipId: z.string(),
     start: z.number().min(0).optional().describe('New timeline start (s)'),
@@ -408,7 +410,8 @@ appTool(
   'Duplicate clips',
   'Copies clips (audio or MIDI, also from several tracks) and pastes the copies as new clips, keeping their spacing and their rows of tracks: ' +
     'the earliest copy starts at `start` (default: right after the end of the copied clips), its topmost row on trackId (default: the topmost track of the clips). ' +
-    'count > 1 repeats them one after the other (e.g. a bar of drums or a chorus). A clip whose row has no track of its kind goes on a new track. Returns the new clips.',
+    'count > 1 repeats them one after the other (e.g. a bar of drums or a chorus). A clip whose row has no track of its kind goes on a new track. ' +
+    'A clip of a group is copied with its whole group, and every copy is a new group. Returns the new clips.',
   {
     clipIds: z.array(z.string()).min(1),
     start: z.number().min(0).optional().describe('Timeline start (s) of the earliest copy'),
@@ -442,6 +445,20 @@ appTool(
   'Mutes an audio or MIDI clip (muted true, default) or unmutes it (false): it stays in place but is not heard, in playback and ' +
     'in the export (muted: true in get_state). Sections of the structure do not play. Like the mute of a track, allowed also on a locked montage.',
   { clipId: z.string(), muted: z.boolean().optional() },
+);
+appTool(
+  'group_clips',
+  'Group clips',
+  'Makes one group of clips (audio and MIDI, also on different tracks; not sections): from then on the user selects, drags, copies and ' +
+    'duplicates them as one (move_clip and duplicate_clips too). Clips already in groups merge them into the new one. Trim, split, envelope, ' +
+    'fades, timing and notes stay of each clip; a split at a time makes two groups (before and after). Returns the group id and its clips.',
+  { clipIds: z.array(z.string()).min(2) },
+);
+appTool(
+  'ungroup_clips',
+  'Ungroup clips',
+  'Undoes the groups of these clips: all the clips of those groups become plain clips again. Returns them.',
+  { clipIds: z.array(z.string()).min(1) },
 );
 appTool(
   'choose_take',

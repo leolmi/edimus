@@ -13,7 +13,7 @@ import { type RhythmReport, type TrackOptions, UNCERTAIN_BAR } from '../audio/rh
 import { GestureService } from '../gesture.service';
 import { EFFECTS, TrackEffect, sanitizeEffects, setTrackEffects } from '../effects/effects';
 import { applyCrossfade, findCrossfade } from '../montage/crossfade';
-import { copyClips, cropToRange, deleteRange, pasteClips, setClipTiming, splitAt, trimClip, withClipLocked, withClipMuted } from '../montage/edits';
+import { copyClips, moveClips, cropToRange, deleteRange, pasteClips, setClipTiming, splitAt, trimClip, withClipLocked, withClipMuted } from '../montage/edits';
 import { EnvelopePoint, clipGainAt, withFade } from '../montage/envelope';
 import {
   MONTAGE_EXTENSION,
@@ -83,6 +83,7 @@ import { normalizeKey } from '../montage/keys';
 import { ChartService } from '../chart.service';
 import { I18nService } from '../i18n/i18n.service';
 import { chooseTake, takesOf } from '../montage/takes';
+import { groupClips, groupOf, ungroupClips, withGroups } from '../montage/groups';
 import { MontageService } from '../montage/montage.service';
 import { EditService } from '../edit.service';
 import { SourceFilesService } from '../montage/source-files.service';
@@ -140,6 +141,8 @@ const LOCKED_COMMANDS = new Set([
   'unroll_route',
   'move_track',
   'choose_take',
+  'group_clips',
+  'ungroup_clips',
 ]);
 
 /** Other commands that change the montage or write it: with the ones above, they wait for the end of a gesture of the user. */
@@ -342,6 +345,7 @@ export class AiCommandsService {
       const start = p['start'] !== undefined ? Number(p['start']) : clip.start;
       const target = p['newTrack'] ? null : p['trackId'] !== undefined ? this.track(String(p['trackId'])) : track;
       if (target && trackKind(target) !== clipKind(clip)) throw new Error(ONE_KIND);
+      if (groupOf(clip)) return this.moveGroup(clip, track, start, target);
       if (!target && isChartClip(clip)) throw new Error('A montage has one structure track only');
       this.montages.update((m) => {
         const moved = { ...clip, start };
@@ -356,10 +360,12 @@ export class AiCommandsService {
       return this.clipState(clip.id);
     },
     duplicate_clips: async (p) => {
-      const ids = ((p['clipIds'] as unknown[] | undefined) ?? []).map(String);
-      if (!ids.length) throw new Error('clipIds is empty');
-      ids.forEach((id) => this.anyClip(id));
+      const named = ((p['clipIds'] as unknown[] | undefined) ?? []).map(String);
+      if (!named.length) throw new Error('clipIds is empty');
+      named.forEach((id) => this.anyClip(id));
       const montage = this.montages.montage();
+      // a clip of a group is copied with its group (the copy is a new group)
+      const ids = [...withGroups(montage, new Set(named))];
       const copied = copyClips(montage, new Set(ids), this.length)!;
       const earliest = Math.min(...montage.tracks.flatMap((t) => t.clips.filter((c) => ids.includes(c.id)).map((c) => c.start)));
       const count = Math.max(1, Math.min(100, Math.round(Number(p['count'] ?? 1))));
@@ -988,6 +994,27 @@ export class AiCommandsService {
       return this.clipState(clip.id);
     },
 
+    // --- groups of clips
+    group_clips: async (p) => {
+      const ids = this.strings(p, 'clipIds');
+      ids.forEach((id) => this.anyClip(id));
+      const result = groupClips(this.montages.montage(), new Set(ids));
+      if (!result) throw new Error('A group needs at least two clips that are not sections of the structure');
+      this.montages.update(() => result.montage);
+      if (this.montages.montage() !== result.montage) throw new Error('Not grouped');
+      return { group: result.group, clips: result.ids.map((id) => this.clipState(id)) };
+    },
+    ungroup_clips: async (p) => {
+      const ids = this.strings(p, 'clipIds');
+      ids.forEach((id) => this.anyClip(id));
+      const before = this.montages.montage();
+      const members = [...withGroups(before, new Set(ids))];
+      const next = ungroupClips(before, new Set(ids));
+      if (next === before) throw new Error('None of these clips is in a group');
+      this.montages.update(() => next);
+      return { clips: members.map((id) => this.clipState(id)) };
+    },
+
     // --- takes
     choose_take: async (p) => {
       const { clip, track } = this.clip(String(p['clipId']));
@@ -1241,6 +1268,8 @@ export class AiCommandsService {
       muted: !!clip.muted,
       // one of the takes of a passage: its number, its group, and whether it is the one that plays
       ...(clip.take ? { take: { n: clip.take.n, group: clip.take.group, active: !!clip.take.active } } : {}),
+      // a group of clips handled as one (see group_clips)
+      ...(clip.group ? { group: clip.group } : {}),
       bpm: tempo ? round(meanBpm(tempo) * clipRate(clip), 2) : null,
       status: render ? render.status : (source?.status ?? 'unknown'),
       // timeline seconds; points outside [start, end] are hidden by a trim but still shape the gain
@@ -1250,6 +1279,26 @@ export class AiCommandsService {
 
   // -------------------------------------------------------------------------------------------
   // helpers
+
+  /**
+   * move_clip on a clip of a group: the whole group moves, keeping its spacing, by the change of start and of track
+   * of the clip named; every clip must land on an existing track of its kind, not before 0.
+   */
+  private moveGroup(clip: TrackClip, track: Track, start: number, target: Track | null) {
+    if (!target) throw new Error('A clip of a group cannot go to a new track: move the group onto existing tracks, or ungroup it first (ungroup_clips)');
+    const montage = this.montages.montage();
+    const members = withGroups(montage, new Set([clip.id]));
+    const rows = montage.tracks.indexOf(target) - montage.tracks.indexOf(track);
+    const delta = start - clip.start;
+    montage.tracks.forEach((t, i) => {
+      if (!t.clips.some((c) => members.has(c.id))) return;
+      const to = montage.tracks[i + rows];
+      if (!to || trackKind(to) !== trackKind(t)) throw new Error(`The group would leave a track of its kind (clips of the group are on "${t.name}"): nothing moved`);
+      if (t.clips.some((c) => members.has(c.id) && c.start + delta < -1e-9)) throw new Error('The group would start before 0: nothing moved');
+    });
+    this.montages.update((m) => moveClips(m, members, delta, rows));
+    return { ...this.clipState(clip.id), movedWithGroup: [...members].filter((id) => id !== clip.id) };
+  }
 
   /** A MIDI clip in get_state: place in seconds, tempo, meter and length in bars. */
   private midiClipState(clip: MidiClip, track: Track) {
@@ -1271,6 +1320,7 @@ export class AiCommandsService {
       ...(clip.humanize ? { humanize: clip.humanize } : {}),
       locked: !!clip.locked,
       muted: !!clip.muted,
+      ...(clip.group ? { group: clip.group } : {}),
     };
   }
 

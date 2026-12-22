@@ -189,6 +189,14 @@ export function flattenRoute(montage: Montage, plan: RoutePlan, length: ClipLeng
     if (isMidiClip(clip)) return midiPortion(clip, span.from, span.to, from + shift);
     return isChartClip(clip) ? chartPortion(clip, span.from, span.to, from + shift) : null;
   };
+  // every pass makes a group of its own of the clips of a group (the first keeps its id)
+  const groups = new Map<string, string>();
+  const passGroup = (clip: TrackClip | null, pass: number): TrackClip | null => {
+    if (!clip || isChartClip(clip) || !clip.group || pass === 0) return clip;
+    const key = `${pass}:${clip.group}`;
+    if (!groups.has(key)) groups.set(key, crypto.randomUUID());
+    return { ...clip, group: groups.get(key) };
+  };
   const markers = (montage.markers ?? []).flatMap((m) => {
     const time = toRouteTime(plan, m.time);
     return time === null ? [] : [{ ...m, time }];
@@ -197,7 +205,10 @@ export function flattenRoute(montage: Montage, plan: RoutePlan, length: ClipLeng
     ...montage,
     tracks: montage.tracks
       .filter((t) => !isRouteTrack(t))
-      .map((track) => ({ ...track, clips: plan.spans.flatMap((span, i) => track.clips.flatMap((clip) => part(clip, span, i === plan.spans.length - 1) ?? [])).map(fresh) })),
+      .map((track) => ({
+        ...track,
+        clips: plan.spans.flatMap((span, i) => track.clips.flatMap((clip) => passGroup(part(clip, span, i === plan.spans.length - 1), i) ?? [])).map(fresh),
+      })),
   };
   if (montage.markers) result.markers = markers;
   return result;

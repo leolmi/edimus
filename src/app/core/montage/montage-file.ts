@@ -61,7 +61,7 @@ function parseMontage(text: string, path: string): ReadMontage {
   // 9 → 10 the sequences, 10 → 11 the takes (the versions before would play them all), 11 → 12 the master channel,
   // 12 → 13 the muted clips (the versions before would play them), 13 → 14 the trombone and the sax (the versions before
   // would play them with the drums), 14 → 15 the lead sheet and the key of the sections (the versions before would lose
-  // them): nothing to convert
+  // them), 15 → 16 the groups of clips (the versions before would lose them): nothing to convert
   if (montage.version >= 2 && montage.version < MONTAGE_VERSION) montage = { ...montage, version: MONTAGE_VERSION };
   if (montage.version !== MONTAGE_VERSION) throw new Error(`Unsupported montage format: ${path}`);
   return { montage: withValidLeadSheet(withValidTitle(withValidMarkers(withValidChart(withValidEffects(withValidMidi(montage)))))), fileVersion };

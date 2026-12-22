@@ -59,6 +59,13 @@ stereo mix, which is rendered by \`export\`.
     goes); a group left with one clip becomes a plain clip. \`split\` cuts all the takes of a passage (each part then
     has its own group, so a different take can play in each part: comping); \`move_clip\` moves one take only (to line
     it up; moved away from the others it leaves the group).
+  - \`group\` (only on a grouped clip): id of its **group** of clips (audio and MIDI, also on different tracks,
+    never sections; chain icon on the clip), handled as one: the user selects, drags, copies and duplicates the
+    whole group, so \`move_clip\` on one of them moves all of them (by the change of start and track of that clip,
+    onto existing tracks of their kind) and \`duplicate_clips\` copies the whole group (the copy is a new group).
+    \`group_clips\` {clipIds} makes a group (existing groups among them merge), \`ungroup_clips\` {clipIds} undoes it.
+    Trim, envelope, fades, timing, notes, mute and lock stay of each clip; \`delete_clip\` removes only the clip
+    named; \`split\` makes two groups (the parts before and after the cut); a group left with one clip ends.
 - **envelope** — volume points of a **clip**, in **dB** (0 dB = unchanged, -100 dB or less =
   silence, max +6 dB), given and returned in timeline seconds. It belongs to the clip: moving,
   splitting, trimming or changing the speed of the clip carries it along. Before the first point

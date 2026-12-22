@@ -11,9 +11,10 @@ export const BUNDLE_EXTENSION = 'edimuspack';
  * track pan and locked clips; 5: audio input of a track; 6: MIDI tracks (instrument) and MIDI clips;
  * 7: structure track (chart clips); 8: piano, with its pedal; 9: trumpet; 10: sequences (route tracks), tracks in any order;
  * 11: takes (several recordings of a passage on a track, one heard); 12: master channel (volume and effects of the mix);
- * 13: muted clips; 14: trombone and sax; 15: lead sheet and key of the sections, notes tied between clips.
+ * 13: muted clips; 14: trombone and sax; 15: lead sheet and key of the sections, notes tied between clips;
+ * 16: groups of clips.
  */
-export const MONTAGE_VERSION = 15;
+export const MONTAGE_VERSION = 16;
 
 export const AUDIO_EXTENSIONS = ['wav', 'mp3', 'flac', 'ogg', 'oga', 'opus', 'm4a', 'aac', 'aif', 'aiff', 'wma'];
 
@@ -66,6 +67,8 @@ export interface Clip {
   muted?: boolean;
   /** One of the takes of the same passage, recorded again on the track (see takes.ts); none = a plain clip. */
   take?: ClipTake;
+  /** Id shared by the clips of a group (see groups.ts): selected, moved and copied as one; none = not grouped. */
+  group?: string;
 }
 
 /**
@@ -155,6 +158,8 @@ export interface MidiClip {
   locked?: boolean;
   /** See `Clip.muted`. */
   muted?: boolean;
+  /** See `Clip.group`. */
+  group?: string;
 }
 
 /** A chord of a chart clip. */

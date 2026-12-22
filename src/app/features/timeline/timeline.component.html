@@ -598,6 +598,14 @@
           >{{ (clip.muted ? (clip.count > 1 ? 'clipMute.unmuteMany' : 'clipMute.unmute') : clip.count > 1 ? 'clipMute.muteMany' : 'clipMute.mute') | t: { n: clip.count } }}
         </button>
       }
+      @if (!section) {
+        <button mat-menu-item [disabled]="!edits.canGroup()" (click)="edits.group()">
+          <mat-icon>link</mat-icon>{{ 'clipGroup.group' | t }}
+        </button>
+        <button mat-menu-item [disabled]="!edits.canUngroup()" (click)="edits.ungroup()">
+          <mat-icon>link_off</mat-icon>{{ 'clipGroup.ungroup' | t }}
+        </button>
+      }
       <button mat-menu-item (click)="edits.copy()">
         <mat-icon>content_copy</mat-icon>{{ (clip.count > 1 ? 'clipMenu.copyMany' : 'clipMenu.copy') | t: { n: clip.count } }}
       </button>

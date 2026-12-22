@@ -2,7 +2,8 @@ import { Injectable, computed, inject, signal } from '@angular/core';
 import { AudioLibraryService } from '../audio/audio-library.service';
 import type { TrackOptions } from '../audio/rhythm';
 import { chartLength } from '../montage/chart';
-import { Clip, TrackClip, clipRate, isChartClip, isChartTrack, isMidiClip, midiClipLength } from '../montage/montage.model';
+import { groupOf } from '../montage/groups';
+import { Clip, TrackClip, clipRate, isAudioClip, isChartClip, isChartTrack, isHeard, isMidiClip, midiClipLength } from '../montage/montage.model';
 import { MontageService } from '../montage/montage.service';
 
 const MIN_PX_PER_SEC = 0.05;
@@ -43,11 +44,20 @@ export class TimelineService {
   readonly viewWidth = signal(0);
   /** Selected clips, in the order they were picked. */
   readonly selectedClipIds = signal<readonly string[]>([]);
-  /** The selected clip when it is the only one. */
+  /**
+   * The selected clip when it is the only one, or the one picked of a group selected alone: the clip bar and the
+   * dialogs are of that clip (speed, tempo and notes are of each clip of a group).
+   */
   readonly selectedClipId = computed(() => {
     const ids = this.selectedClipIds();
-    return ids.length === 1 ? ids[0] : null;
+    if (ids.length === 1) return ids[0];
+    if (!ids.length) return null;
+    const clips = new Map(this.montages.montage().tracks.flatMap((t) => t.clips.map((c) => [c.id, c] as const)));
+    const group = clips.get(ids[0]) && groupOf(clips.get(ids[0])!);
+    return group && ids.every((id) => clips.get(id) && groupOf(clips.get(id)!) === group) ? ids[0] : null;
   });
+  /** Group of the clip under the pointer: its clips are outlined on every track. */
+  readonly hoveredGroup = signal<string | null>(null);
   /** Selected clips as a set, for lookups. */
   readonly selectedClips = computed(() => new Set(this.selectedClipIds()));
   /** Track shown in the side panel, null when the panel is closed. */
@@ -150,14 +160,24 @@ export class TimelineService {
     return source ? Math.max(0, source.buffer.duration - clip.offset) / clipRate(clip) : 0;
   }
 
-  /** Selects only `id` (none with null). */
+  /** Selects only `id` (none with null), with the other clips of its group after it. */
   selectClip(id: string | null): void {
-    this.selectedClipIds.set(id ? [id] : []);
+    this.selectedClipIds.set(id ? [id, ...this.groupMates(id)] : []);
   }
 
-  /** Adds `id` to the selection or takes it away. */
+  /** Adds `id` to the selection or takes it away, with the other clips of its group. */
   toggleClip(id: string): void {
-    this.selectedClipIds.update((ids) => (ids.includes(id) ? ids.filter((i) => i !== id) : [...ids, id]));
+    const clips = [id, ...this.groupMates(id)];
+    this.selectedClipIds.update((ids) => (ids.includes(id) ? ids.filter((i) => !clips.includes(i)) : [...ids.filter((i) => !clips.includes(i)), ...clips]));
+  }
+
+  /** The other clips of the group of `id` that play (the silent takes are chosen apart, under their track). */
+  private groupMates(id: string): string[] {
+    const clips = this.montages.montage().tracks.flatMap((t) => t.clips);
+    const clip = clips.find((c) => c.id === id);
+    const group = clip && groupOf(clip);
+    if (!group) return [];
+    return clips.filter((c) => c.id !== id && groupOf(c) === group && (!isAudioClip(c) || isHeard(c))).map((c) => c.id);
   }
 
   timeToX(time: number): number {

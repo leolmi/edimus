@@ -1,6 +1,7 @@
 import type { Tempo } from '../audio/tempo';
 import { addChartClips, chartPortion, splitChart, trimChart } from './chart';
 import { midiPortion, splitMidiClip, trimMidiClip } from './midi';
+import { groupOf, splitGroups, withGroups } from './groups';
 import { withTakes } from './takes';
 import { AudioSource, ChartClip, canMute, Montage, Track, TrackClip, clipKind, clipRate, copyName, isAudioClip, isChartClip, isMidiClip, trackKind } from './montage.model';
 
@@ -72,12 +73,12 @@ export function trimClip(
 }
 
 /**
- * Moves a group of clips (with the other takes of their passages) by `delta` seconds and `rows` tracks, keeping
- * their spacing; the caller keeps every clip on an existing track and at or after 0.
+ * Moves a set of clips (with the clips of their groups and the other takes of their passages) by `delta` seconds and
+ * `rows` tracks, keeping their spacing; the caller keeps every clip on an existing track and at or after 0.
  */
 export function moveClips(montage: Montage, moving: ReadonlySet<string>, delta: number, rows: number): Montage {
-  // a take moves with the others of its passage
-  const clipIds = withTakes(montage, moving);
+  // a take moves with the others of its passage, a clip with its group
+  const clipIds = withGroups(montage, moving);
   const moved = montage.tracks.map((track) => track.clips.filter((c) => clipIds.has(c.id)).map((c) => ({ ...c, start: c.start + delta })));
   return {
     ...montage,
@@ -92,18 +93,30 @@ export function moveClips(montage: Montage, moving: ReadonlySet<string>, delta: 
 /**
  * Splits the clips crossing `time` in two (only `clipIds` when given, with the other takes of their passages; never
  * the locked ones). The takes of a passage cut in two make two groups (see `normalizeTakes`): a take can be chosen
- * for each part.
+ * for each part. So does a group of clips cut (see `splitGroups`): each half can be moved on its own.
  */
 export function splitAt(montage: Montage, time: number, length: ClipLength, picked?: Set<string>): Montage {
   const clipIds = picked && withTakes(montage, picked);
-  return mapClips(montage, (clip) => {
+  // groups with a clip cut
+  const cut = new Set<string>();
+  // second halves of the clips cut
+  const right = new Set<string>();
+  const split = mapClips(montage, (clip) => {
     const len = length(clip);
     if ((clipIds && !clipIds.has(clip.id)) || clip.locked) return [clip];
     if (time <= clip.start + EPSILON || time >= clip.start + len - EPSILON) return [clip];
-    if (isMidiClip(clip)) return splitMidiClip(clip, time) ?? [clip];
-    if (isChartClip(clip)) return splitChart(clip, time) ?? [clip];
-    return [portion(clip, len, clip.start, time, clip.start)!, portion(clip, len, time, clip.start + len, time)!];
+    const parts = isMidiClip(clip)
+      ? splitMidiClip(clip, time)
+      : isChartClip(clip)
+        ? splitChart(clip, time)
+        : [portion(clip, len, clip.start, time, clip.start)!, portion(clip, len, time, clip.start + len, time)!];
+    if (!parts) return [clip];
+    const group = groupOf(clip);
+    if (group) cut.add(group);
+    right.add(parts[1].id);
+    return parts;
   });
+  return splitGroups(split, cut, time, right);
 }
 
 /** Keeps only [from, to) of every track, moved to the start of the timeline (envelopes travel with the clips). */
@@ -225,9 +238,13 @@ export function copyClips(montage: Montage, clipIds: ReadonlySet<string>, length
   const start = Math.min(...picked.map((p) => p.clip.start));
   const end = Math.max(...picked.map((p) => p.clip.start + length(p.clip)));
   const used = new Set(picked.map((p) => (isAudioClip(p.clip) ? p.clip.sourceId : '')));
+  // a clip copied without the others of its group is copied as a plain clip
+  const groups = new Map<string, number>();
+  for (const { clip } of picked) if (groupOf(clip)) groups.set(groupOf(clip)!, (groups.get(groupOf(clip)!) ?? 0) + 1);
+  const ungrouped = (clip: TrackClip): TrackClip => ((groups.get(groupOf(clip) ?? '') ?? 0) > 1 || isChartClip(clip) ? clip : { ...clip, group: undefined });
   return {
     items: picked.map(({ clip, index, track }) => ({
-      clip: { ...clip, start: clip.start - start, locked: undefined },
+      clip: { ...ungrouped(clip), start: clip.start - start, locked: undefined },
       row: index - top,
       track: { name: track.name, kind: track.kind, instrument: track.instrument },
     })),
@@ -251,6 +268,8 @@ export function pasteClips(montage: Montage, copied: CopiedClips, at: number, ro
   let sectionsTrack = '';
   // copied group of takes -> its new group
   const groups = new Map<string, string>();
+  // copied group of clips -> its new group: the copy is a group of its own
+  const clipGroups = new Map<string, string>();
   for (const item of copied.items) {
     const start = Math.max(0, at + item.clip.start);
     if (isChartClip(item.clip)) {
@@ -270,6 +289,11 @@ export function pasteClips(montage: Montage, copied: CopiedClips, at: number, ro
       }
     }
     const clip = { ...item.clip, id: crypto.randomUUID(), start };
+    if (!isChartClip(clip) && clip.group) {
+      const group = clipGroups.get(clip.group) ?? crypto.randomUUID();
+      clipGroups.set(clip.group, group);
+      clip.group = group;
+    }
     // the takes copied together make a group of their own (a take copied alone becomes a plain clip, see normalizeTakes)
     if (isAudioClip(clip) && clip.take) {
       const group = groups.get(clip.take.group) ?? crypto.randomUUID();

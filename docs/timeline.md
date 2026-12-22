@@ -93,9 +93,9 @@ degli effetti (colore e sigla per tipo, `effectColor`; un clic apre il pannello)
 | fuori dalle clip, o da una clip non selezionata | trascina | seleziona un intervallo di tempo (la clip non viene selezionata: un gesto `press` diventa `range` oltre 3 px) |
 | dentro l'intervallo selezionato (non su una clip selezionata né su un bordo) | trascina | sposta l'intervallo (solo la selezione, non l'audio; il playhead segue il suo inizio); un clic senza trascinare vale come fuori dall'intervallo |
 | traccia vuota, area vuota sotto le tracce | trascina | sposta la vista (pan); sulla traccia vuota un clic senza trascinare sposta il playhead |
-| corpo clip | clic (pressione e rilascio nello stesso punto) | seleziona solo quella clip (anche se era in una selezione multipla) |
-| clip | Ctrl+clic | aggiunge la clip alla selezione o la toglie (`TimelineService.toggleClip`) |
-| corpo di una clip selezionata | trascina | sposta la clip, o insieme tutte le clip selezionate (`moveClips`): stesse distanze; una clip sola cambia anche traccia (oltre l'ultima crea una traccia nuova), un gruppo solo se restano tutte su tracce esistenti; si ferma quando la prima arriva a 0. Inizio, fine e punti d'inviluppo si agganciano a bordi e punti d'inviluppo delle altre clip (escluse quelle del gruppo), con la griglia visibile a passi di battito, Alt per lo spostamento libero |
+| corpo clip | clic (pressione e rilascio nello stesso punto) | seleziona solo quella clip (anche se era in una selezione multipla), con le altre del suo gruppo |
+| clip | Ctrl+clic | aggiunge la clip alla selezione o la toglie (`TimelineService.toggleClip`), con le altre del suo gruppo |
+| corpo di una clip selezionata | trascina | sposta la clip, o insieme tutte le clip selezionate con i loro gruppi (`moveClips`): stesse distanze; una clip sola cambia anche traccia (oltre l'ultima crea una traccia nuova), un gruppo solo se restano tutte su tracce esistenti; si ferma quando la prima arriva a 0. Inizio, fine e punti d'inviluppo si agganciano a bordi e punti d'inviluppo delle altre clip (escluse quelle del gruppo), con la griglia visibile a passi di battito, Alt per lo spostamento libero |
 | area delle tracce | clic destro | menu delle tracce; su una clip, preceduto dal menu della clip, e la clip viene selezionata se non lo è già (sotto) |
 | righello | clic destro | menu del righello: nuovo marker; su un marker (6 px) anche avvia da qui, rinomina, elimina |
 | bordo inferiore dell'intestazione di traccia | trascina / doppio clic | altezza di tutte le tracce (`SettingsService.trackHeight`, da 120 a 360 px, salvata nelle impostazioni; il bordo trascinato resta sotto il puntatore) / torna a 120 px |
@@ -155,6 +155,7 @@ di margine per lato), altrimenti all'intero montaggio.
 | Ctrl+A | seleziona tutte le clip |
 | Ctrl+C / Ctrl+X / Ctrl+V | copia / taglia le clip selezionate / incolla (vedi *Copia e incolla*); solo con clip selezionate o copiate, altrimenti il tasto resta al sistema |
 | Ctrl+L | blocca / sblocca il montaggio (sotto) |
+| Ctrl+G / Ctrl+Shift+G | raggruppa le clip selezionate / separa i loro gruppi (vedi *Gruppi di clip*); solo quando si può, altrimenti il tasto resta al sistema |
 | Esc | toglie la selezione |
 
 ## Copia e incolla
@@ -174,7 +175,27 @@ pure in `edits.ts`:
   selezionate o, senza selezione, su quella d'origine; dal menu delle tracce *Incolla qui* nel
   punto e sulla traccia del clic destro, *Incolla alla testina* come Ctrl+V. Le clip incollate
   restano selezionate e il playhead va alla loro fine: un altro Ctrl+V le ripete in sequenza.
-- MCP: `duplicate_clips` (clip, inizio, traccia, ripetizioni) usa le stesse funzioni.
+- Un gruppo si copia intero (la selezione lo comprende sempre) e la copia è un gruppo nuovo.
+- MCP: `duplicate_clips` (clip, inizio, traccia, ripetizioni) usa le stesse funzioni, con i gruppi delle clip indicate.
+
+## Gruppi di clip
+
+Clip audio e MIDI, anche su tracce diverse, gestite come una sola (modello in [data-model.md](data-model.md#gruppi)).
+*Raggruppa* (Ctrl+G o menu della clip, `EditService.group`; acceso con almeno due clip selezionate che non siano
+sezioni e non già tutte di un gruppo) e *Separa* (Ctrl+Shift+G o menu, `EditService.ungroup`) sono un passo di annulla.
+
+- **Selezione**: `selectClip` e `toggleClip` prendono tutto il gruppo (le take mute no: stanno nelle loro righe).
+  `selectedClipId` vale anche per la clip cliccata quando la selezione è solo il suo gruppo: barra della clip e
+  dialoghi (tempo, velocità) sono di quella clip.
+- **Spostamento**, frecce, copia, taglio, incolla, Canc, muto e lucchetto agiscono sulla selezione, quindi su tutto
+  il gruppo; una clip bloccata ferma il gruppo, come ogni selezione con una clip bloccata.
+- **Trim**, inviluppo, dissolvenze, velocità/pitch, tempo e note valgono per la clip sotto il puntatore.
+- **S** divide il gruppo in due: le parti prima e dopo il cursore (vedi `splitGroups`).
+- **Disegno**: sulle clip del gruppo, nell'angolo in alto a sinistra tenuto in vista, una catena (`link`, tooltip con
+  il numero di clip); passando sopra una clip (`TimelineService.hoveredGroup`) le clip del suo gruppo, su tutte le
+  tracce, hanno un contorno tratteggiato interno (`drawGroup`).
+- MCP: `group_clips`, `ungroup_clips`; `move_clip` su una clip di un gruppo sposta tutto il gruppo, `get_state`
+  riporta `group`.
 
 ## Menu contestuali
 
@@ -190,7 +211,7 @@ il contenuto scelto da `TimelineComponent.menu`:
 - **clip** (sulle clip, prima del menu delle tracce): tempo e battute, velocità e intonazione,
   allinea il tempo, modalità inviluppo, dividi al cursore (attivo solo se il playhead è dentro la
   clip), effetti della traccia, dettagli della traccia, file della clip (il popup dei file con
-  il solo file della clip), copia e taglia le clip selezionate, elimina le clip selezionate (toglie prima
+  il solo file della clip), raggruppa e separa (non sulle sezioni), copia e taglia le clip selezionate, elimina le clip selezionate (toglie prima
   l'intervallo, che Canc eliminerebbe al loro posto).
 
 Durante la marcatura degli 1 il clic destro apre solo il menu della battuta (vedi "Segna gli 1").
