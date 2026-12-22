@@ -1,0 +1,234 @@
+{
+ "format": 1,
+ "id": "synth-choir",
+ "version": "1.0.0",
+ "instrument": "piano",
+ "name": "Synth Pad Choir (FreePats)",
+ "label": {
+  "it": "Synth · pad coro",
+  "en": "Synth · choir pad"
+ },
+ "summary": {
+  "it": "Pad con voci sintetiche, morbido e lento",
+  "en": "Pad with synthetic voices, soft and slow"
+ },
+ "description": "Pad with synthetic voices, soft and slow",
+ "source": "FreePats project, Synth Pad Choir (ZynAddSubFX)",
+ "url": "https://github.com/freepats/synth-pad-choir",
+ "license": "CC0-1.0",
+ "mix": "volume set by the velocity and evened out between the notes, held notes looped; Ogg Opus stereo 112 kbps",
+ "sampleRate": 48000,
+ "pitched": true,
+ "polyphonic": true,
+ "range": {
+  "lo": 33,
+  "hi": 108
+ },
+ "release": 0.8,
+ "notes": {
+  "36": {
+   "name": "C2",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 127,
+     "db": -23,
+     "samples": [
+      "C2-1.ogg"
+     ],
+     "loop": {
+      "start": 2.7102083333333336,
+      "end": 6.791833333333333
+     }
+    }
+   ]
+  },
+  "42": {
+   "name": "F#2",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 127,
+     "db": -22.8,
+     "samples": [
+      "Fs2-1.ogg"
+     ],
+     "loop": {
+      "start": 2.7102083333333336,
+      "end": 6.791833333333333
+     }
+    }
+   ]
+  },
+  "48": {
+   "name": "C3",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 127,
+     "db": -23,
+     "samples": [
+      "C3-1.ogg"
+     ],
+     "loop": {
+      "start": 2.7102083333333336,
+      "end": 6.791833333333333
+     }
+    }
+   ]
+  },
+  "54": {
+   "name": "F#3",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 127,
+     "db": -23,
+     "samples": [
+      "Fs3-1.ogg"
+     ],
+     "loop": {
+      "start": 2.7102083333333336,
+      "end": 6.791833333333333
+     }
+    }
+   ]
+  },
+  "60": {
+   "name": "C4",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 127,
+     "db": -22.9,
+     "samples": [
+      "C4-1.ogg"
+     ],
+     "loop": {
+      "start": 2.7102083333333336,
+      "end": 6.791833333333333
+     }
+    }
+   ]
+  },
+  "66": {
+   "name": "F#4",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 127,
+     "db": -23.3,
+     "samples": [
+      "Fs4-1.ogg"
+     ],
+     "loop": {
+      "start": 2.7102083333333336,
+      "end": 6.791833333333333
+     }
+    }
+   ]
+  },
+  "72": {
+   "name": "C5",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 127,
+     "db": -22.8,
+     "samples": [
+      "C5-1.ogg"
+     ],
+     "loop": {
+      "start": 2.7102083333333336,
+      "end": 6.791833333333333
+     }
+    }
+   ]
+  },
+  "78": {
+   "name": "F#5",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 127,
+     "db": -23.6,
+     "samples": [
+      "Fs5-1.ogg"
+     ],
+     "loop": {
+      "start": 2.7102083333333336,
+      "end": 6.791833333333333
+     }
+    }
+   ]
+  },
+  "84": {
+   "name": "C6",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 127,
+     "db": -23,
+     "samples": [
+      "C6-1.ogg"
+     ],
+     "loop": {
+      "start": 2.7102083333333336,
+      "end": 6.791833333333333
+     }
+    }
+   ]
+  },
+  "90": {
+   "name": "F#6",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 127,
+     "db": -23.4,
+     "samples": [
+      "Fs6-1.ogg"
+     ],
+     "loop": {
+      "start": 2.7102083333333336,
+      "end": 6.791833333333333
+     }
+    }
+   ]
+  },
+  "96": {
+   "name": "C7",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 127,
+     "db": -24.2,
+     "samples": [
+      "C7-1.ogg"
+     ],
+     "loop": {
+      "start": 2.7102083333333336,
+      "end": 6.791833333333333
+     }
+    }
+   ]
+  },
+  "102": {
+   "name": "F#7",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 127,
+     "db": -24.1,
+     "samples": [
+      "Fs7-1.ogg"
+     ],
+     "loop": {
+      "start": 2.7102083333333336,
+      "end": 6.791833333333333
+     }
+    }
+   ]
+  }
+ }
+}

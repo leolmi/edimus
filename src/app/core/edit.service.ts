@@ -1055,15 +1055,25 @@ export class EditService {
 
   /** Changes a value of an effect while a control moves: heard at once, not yet an undo step. */
   previewEffectParam(trackId: string, effectId: string, param: string, value: EffectValue): void {
-    this.effectFrom ??= this.montages.montage();
-    this.montages.preview(setEffectParams(this.montages.montage(), trackId, effectId, { [param]: value }));
+    this.previewEffectParams(trackId, effectId, { [param]: value });
   }
 
   /** Ends the gesture on a control: one undo step from where it started. */
   commitEffectParam(trackId: string, effectId: string, param: string, value: EffectValue): void {
+    this.commitEffectParams(trackId, effectId, { [param]: value });
+  }
+
+  /** As `previewEffectParam`, for a gesture that changes several values (a point of the equalizer curve). */
+  previewEffectParams(trackId: string, effectId: string, params: Record<string, EffectValue>): void {
+    this.effectFrom ??= this.montages.montage();
+    this.montages.preview(setEffectParams(this.montages.montage(), trackId, effectId, params));
+  }
+
+  /** Ends the gesture, with its last values. */
+  commitEffectParams(trackId: string, effectId: string, params: Record<string, EffectValue>): void {
     const from = this.effectFrom ?? this.montages.montage();
     this.effectFrom = undefined;
-    this.montages.preview(setEffectParams(this.montages.montage(), trackId, effectId, { [param]: value }));
+    this.montages.preview(setEffectParams(this.montages.montage(), trackId, effectId, params));
     this.montages.commit(from);
   }
 }

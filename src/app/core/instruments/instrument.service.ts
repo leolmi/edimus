@@ -2,7 +2,7 @@ import { Injectable, effect, inject, signal, untracked } from '@angular/core';
 import type { Instrument } from '../montage/montage.model';
 import { MontageService } from '../montage/montage.service';
 import { KitStore } from '../platform/kit-store.port';
-import { DrumKit } from './kit';
+import { DrumKit, joinLoop } from './kit';
 import { KitRegistryService } from './kit-registry.service';
 
 /** A kit with its samples decoded, by file name. */
@@ -106,6 +106,7 @@ export class InstrumentService {
       const files = [...new Set(Object.values(kit.notes).flatMap((p) => p.layers.flatMap((l) => l.samples)))];
       // decoded at the rate of the kit: the playback resamples as needed
       const decoder = new OfflineAudioContext({ numberOfChannels: 2, length: 1, sampleRate: kit.sampleRate ?? 48000 });
+      const loops = new Map(Object.values(kit.notes).flatMap((p) => p.layers.flatMap((l) => (l.loop ? l.samples.map((s) => [s, l.loop!] as const) : []))));
       const samples = new Map<string, AudioBuffer>();
       const failed: string[] = [];
       let next = 0;
@@ -113,7 +114,10 @@ export class InstrumentService {
         while (next < files.length) {
           const file = files[next++];
           try {
-            samples.set(file, await decoder.decodeAudioData(await this.store.read(entry, file)));
+            const buffer = await decoder.decodeAudioData(await this.store.read(entry, file));
+            const loop = loops.get(file);
+            if (loop) for (let c = 0; c < buffer.numberOfChannels; c++) joinLoop(buffer.getChannelData(c), buffer.sampleRate, loop);
+            samples.set(file, buffer);
           } catch {
             // only its layer is silent
             failed.push(file);

@@ -75,7 +75,7 @@ src/app/
     leadsheet.service.ts spartito: impostazioni salvate nel montaggio, uno per traccia, PDF
     leadsheet/          spartito: dal montaggio a battute e note (leadsheet.ts), ritornelli, volte, D.S. e coda dal percorso (roadmap.ts), mani e voci del pianoforte (piano.ts), posti e teste della batteria (drums.ts), trasporto (transpose.ts), grafia delle alterazioni (spelling.ts), testo ABC (abc.ts), disegno con abcjs (engraver.ts), PDF (score-pdf.ts)
     instruments/        strumenti virtuali: kit di campioni (kit.ts: tipi, strati di velocity, validateKit, DEFAULT_KITS), kit disponibili (KitRegistryService, dalla porta KitStore: forniti e utente in kits/), catalogo e download (KitCatalogService), caricamento (InstrumentService) e griglia testuale per l'MCP (drum-grid.ts; righe di note con `=` per basso, pianoforte e tromba)
-    effects/            effetti di traccia: schede descrittive e operazioni pure (effects.ts), nodi Web Audio (effect-nodes.ts)
+    effects/            effetti di traccia: schede descrittive e operazioni pure (effects.ts), bande e risposta dell'equalizzatore parametrico (parametric-eq.ts), nodi Web Audio (effect-nodes.ts)
     platform/           porte verso la piattaforma: file system, motore audio, impostazioni, shell, kit degli strumenti, capacità
     timeline/           TimelineService: zoom, scroll, selezione, modalità (inviluppo, griglia, marcatura)
     edit.service.ts     comandi di editing per UI e AI (selezione, playhead, dialoghi tempo/velocità)
@@ -94,7 +94,7 @@ src/platform/           implementazioni delle porte: neutralino/ (ffmpeg, dialog
                         web/ (File System Access API, Rubber Band e encoder wasm); platform.providers.ts sceglie la piattaforma della build,
                         sostituito da platform.providers.web.ts nella configurazione `web`
 mcp/                    server MCP (Node, stdio), guida per l'AI (guide.mjs), build dell'exe (build-exe.mjs)
-scripts/                licenses.mjs, package.mjs, build-drumkit.mjs (kit di batteria da Virtuosity Drums), build-basskit.mjs (basso da Growlybass), build-uprightkit.mjs (contrabbassi da Meatbass e Sneakybass), build-pianokit.mjs (pianoforte Steinway B da VCSL), build-trumpetkit.mjs (tromba dai campioni dell'Università dell'Iowa), build-vscotrumpet.mjs (tromba senza vibrato da VSCO 2 CE), build-hornkit.mjs (trombone da VSCO 2 CE e sax tenore da VCSL)
+scripts/                licenses.mjs, package.mjs, build-drumkit.mjs (kit di batteria da Virtuosity Drums), build-basskit.mjs (basso da Growlybass), build-uprightkit.mjs (contrabbassi da Meatbass e Sneakybass, bassi elettrici da Swagbass, Pastabass e fretless), extract-fretless.mjs (note dei fretless dai SoundFont), build-pianokit.mjs (pianoforte Steinway B da VCSL), build-keyskits.mjs (tastiere: piani elettrici, organi e synth da SFZ liberi), build-trumpetkit.mjs (tromba dai campioni dell'Università dell'Iowa), build-vscotrumpet.mjs (tromba senza vibrato da VSCO 2 CE), build-hornkit.mjs (trombone da VSCO 2 CE e sax tenore da VCSL)
 public/instruments/     kit di campioni forniti con l'app, uno per tipo (drums/, bass/, piano/, trumpet/, trombone/, sax/; kit.json + Ogg Opus)
 public/fonts/           DejaVu Sans, per le scritte dello spartito (♭ e ♯ anche nel PDF)
 kits/                   kit solo scaricabili (stessa struttura) e catalog.json di tutti i kit, letto dall'app da GitHub

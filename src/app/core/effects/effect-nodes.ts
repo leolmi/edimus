@@ -1,4 +1,5 @@
-import { TrackEffect, echoDelay, numberParam, reverbDecay } from './effects';
+import { TrackEffect, defaultParams, echoDelay, numberParam, reverbDecay } from './effects';
+import { eqSections } from './parametric-eq';
 
 /** Time constant of the ramps of the live changes (s): smooth, no clicks. */
 const RAMP = 0.015;
@@ -40,6 +41,26 @@ function eqCore(ctx: BaseAudioContext): EffectCore {
       setParam(mid.gain, numberParam(effect, 'mid'), ctx, now);
       setParam(mid.frequency, numberParam(effect, 'midFreq'), ctx, now);
       setParam(high.gain, numberParam(effect, 'high'), ctx, now);
+    },
+  };
+}
+
+/** Parametric equalizer: the filters of `eqSections` in a row, then the output level. */
+function parametricCore(ctx: BaseAudioContext): EffectCore {
+  const neutral: TrackEffect = { id: '', type: 'peq', params: defaultParams('peq') };
+  const filters = eqSections(neutral, ctx.sampleRate).map((s) => new BiquadFilterNode(ctx, { type: s.type }));
+  const output = new GainNode(ctx);
+  filters.forEach((filter, i) => filter.connect(filters[i + 1] ?? output));
+  return {
+    input: filters[0],
+    output,
+    update(effect, _bpm, now) {
+      eqSections(effect, ctx.sampleRate).forEach((s, i) => {
+        setParam(filters[i].frequency, s.frequency, ctx, now);
+        setParam(filters[i].gain, s.gain, ctx, now);
+        setParam(filters[i].Q, s.q, ctx, now);
+      });
+      setParam(output.gain, dbToGain(numberParam(effect, 'output')), ctx, now);
     },
   };
 }
@@ -184,11 +205,18 @@ function saturationCore(ctx: BaseAudioContext): EffectCore {
 
 const CORES: Record<TrackEffect['type'], (ctx: BaseAudioContext) => EffectCore> = {
   eq: eqCore,
+  peq: parametricCore,
   compressor: compressorCore,
   echo: echoCore,
   reverb: reverbCore,
   saturation: saturationCore,
 };
+
+/** Levels (dB) of the frequencies 0, `step`, 2 × `step`… (Hz). */
+export interface EffectSpectrum {
+  levels: Float32Array;
+  step: number;
+}
 
 /** An effect of the chain: its core, with a bypass path switched by crossfade. */
 class EffectInstance {
@@ -197,6 +225,8 @@ class EffectInstance {
   private readonly core: EffectCore;
   private readonly through: GainNode;
   private readonly processed: GainNode;
+  /** Made at the first request: most effects never show their spectrum. */
+  private analyser?: AnalyserNode;
 
   constructor(
     private readonly ctx: BaseAudioContext,
@@ -223,6 +253,17 @@ class EffectInstance {
 
   reduction(): number {
     return this.core.reduction?.() ?? 0;
+  }
+
+  /** Spectrum of what comes out of the effect. */
+  spectrum(): EffectSpectrum {
+    if (!this.analyser) {
+      this.analyser = new AnalyserNode(this.ctx, { fftSize: 4096, smoothingTimeConstant: 0.8 });
+      this.output.connect(this.analyser);
+    }
+    const levels = new Float32Array(this.analyser.frequencyBinCount);
+    this.analyser.getFloatFrequencyData(levels);
+    return { levels, step: this.ctx.sampleRate / this.analyser.fftSize };
   }
 
   disconnect(): void {
@@ -262,6 +303,10 @@ export class EffectChain {
   /** Gain reduction (dB, ≤ 0) of an effect at this moment: 0 for the effects that do not reduce. */
   reduction(effectId: string): number {
     return this.effects.find((e) => e.id === effectId)?.reduction() ?? 0;
+  }
+
+  spectrum(effectId: string): EffectSpectrum | null {
+    return this.effects.find((e) => e.id === effectId)?.spectrum() ?? null;
   }
 
   disconnect(): void {

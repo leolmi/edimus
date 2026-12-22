@@ -1,0 +1,366 @@
+{
+ "format": 1,
+ "id": "pianet",
+ "version": "1.0.0",
+ "instrument": "piano",
+ "name": "Hohner Pianet T (Greg Sullivan)",
+ "label": {
+  "it": "Piano elettrico · Pianet",
+  "en": "Electric piano · Pianet"
+ },
+ "summary": {
+  "it": "Hohner Pianet T: morbido e rotondo, senza attacco metallico",
+  "en": "Hohner Pianet T: soft and round, without a metallic attack"
+ },
+ "description": "Hohner Pianet T: soft and round, without a metallic attack",
+ "source": "Greg Sullivan's E-Pianos, SFZ by kinwie",
+ "url": "https://github.com/sfzinstruments/GregSullivan.E-Pianos",
+ "license": "CC-BY-3.0",
+ "mix": "volume set by the velocity and evened out between the notes; Ogg Opus mono 80 kbps",
+ "sampleRate": 48000,
+ "pitched": true,
+ "polyphonic": true,
+ "range": {
+  "lo": 29,
+  "hi": 88
+ },
+ "release": 0.12,
+ "notes": {
+  "29": {
+   "name": "F1",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 82,
+     "db": -26.2,
+     "samples": [
+      "F1-1.ogg"
+     ]
+    },
+    {
+     "lo": 83,
+     "hi": 127,
+     "db": -20.1,
+     "samples": [
+      "F1-2.ogg"
+     ]
+    }
+   ]
+  },
+  "33": {
+   "name": "A1",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 82,
+     "db": -26.2,
+     "samples": [
+      "A1-1.ogg"
+     ]
+    },
+    {
+     "lo": 83,
+     "hi": 127,
+     "db": -20.1,
+     "samples": [
+      "A1-2.ogg"
+     ]
+    }
+   ]
+  },
+  "37": {
+   "name": "C#2",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 82,
+     "db": -26.2,
+     "samples": [
+      "Cs2-1.ogg"
+     ]
+    },
+    {
+     "lo": 83,
+     "hi": 127,
+     "db": -20.1,
+     "samples": [
+      "Cs2-2.ogg"
+     ]
+    }
+   ]
+  },
+  "41": {
+   "name": "F2",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 82,
+     "db": -26.1,
+     "samples": [
+      "F2-1.ogg"
+     ]
+    },
+    {
+     "lo": 83,
+     "hi": 127,
+     "db": -20,
+     "samples": [
+      "F2-2.ogg"
+     ]
+    }
+   ]
+  },
+  "45": {
+   "name": "A2",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 82,
+     "db": -26.1,
+     "samples": [
+      "A2-1.ogg"
+     ]
+    },
+    {
+     "lo": 83,
+     "hi": 127,
+     "db": -20,
+     "samples": [
+      "A2-2.ogg"
+     ]
+    }
+   ]
+  },
+  "49": {
+   "name": "C#3",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 82,
+     "db": -26,
+     "samples": [
+      "Cs3-1.ogg"
+     ]
+    },
+    {
+     "lo": 83,
+     "hi": 127,
+     "db": -19.9,
+     "samples": [
+      "Cs3-2.ogg"
+     ]
+    }
+   ]
+  },
+  "52": {
+   "name": "E3",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 82,
+     "db": -26,
+     "samples": [
+      "E3-1.ogg"
+     ]
+    },
+    {
+     "lo": 83,
+     "hi": 127,
+     "db": -20,
+     "samples": [
+      "E3-2.ogg"
+     ]
+    }
+   ]
+  },
+  "57": {
+   "name": "A3",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 82,
+     "db": -25.7,
+     "samples": [
+      "A3-1.ogg"
+     ]
+    },
+    {
+     "lo": 83,
+     "hi": 127,
+     "db": -19.6,
+     "samples": [
+      "A3-2.ogg"
+     ]
+    }
+   ]
+  },
+  "61": {
+   "name": "C#4",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 82,
+     "db": -25.6,
+     "samples": [
+      "Cs4-1.ogg"
+     ]
+    },
+    {
+     "lo": 83,
+     "hi": 127,
+     "db": -19.5,
+     "samples": [
+      "Cs4-2.ogg"
+     ]
+    }
+   ]
+  },
+  "65": {
+   "name": "F4",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 82,
+     "db": -25.6,
+     "samples": [
+      "F4-1.ogg"
+     ]
+    },
+    {
+     "lo": 83,
+     "hi": 127,
+     "db": -19.6,
+     "samples": [
+      "F4-2.ogg"
+     ]
+    }
+   ]
+  },
+  "69": {
+   "name": "A4",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 82,
+     "db": -25.8,
+     "samples": [
+      "A4-1.ogg"
+     ]
+    },
+    {
+     "lo": 83,
+     "hi": 127,
+     "db": -19.8,
+     "samples": [
+      "A4-2.ogg"
+     ]
+    }
+   ]
+  },
+  "73": {
+   "name": "C#5",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 82,
+     "db": -25.6,
+     "samples": [
+      "Cs5-1.ogg"
+     ]
+    },
+    {
+     "lo": 83,
+     "hi": 127,
+     "db": -19.5,
+     "samples": [
+      "Cs5-2.ogg"
+     ]
+    }
+   ]
+  },
+  "77": {
+   "name": "F5",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 82,
+     "db": -25.9,
+     "samples": [
+      "F5-1.ogg"
+     ]
+    },
+    {
+     "lo": 83,
+     "hi": 127,
+     "db": -19.8,
+     "samples": [
+      "F5-2.ogg"
+     ]
+    }
+   ]
+  },
+  "81": {
+   "name": "A5",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 82,
+     "db": -25.9,
+     "samples": [
+      "A5-1.ogg"
+     ]
+    },
+    {
+     "lo": 83,
+     "hi": 127,
+     "db": -19.8,
+     "samples": [
+      "A5-2.ogg"
+     ]
+    }
+   ]
+  },
+  "85": {
+   "name": "C#6",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 82,
+     "db": -26.5,
+     "samples": [
+      "Cs6-1.ogg"
+     ]
+    },
+    {
+     "lo": 83,
+     "hi": 127,
+     "db": -20.4,
+     "samples": [
+      "Cs6-2.ogg"
+     ]
+    }
+   ]
+  },
+  "88": {
+   "name": "E6",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 82,
+     "db": -28.1,
+     "samples": [
+      "E6-1.ogg"
+     ]
+    },
+    {
+     "lo": 83,
+     "hi": 127,
+     "db": -22,
+     "samples": [
+      "E6-2.ogg"
+     ]
+    }
+   ]
+  }
+ }
+}

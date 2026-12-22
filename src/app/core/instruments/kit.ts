@@ -9,6 +9,11 @@ export interface KitLayer {
   db: number;
   /** Variants of the hit, alternated (file names in the kit folder). */
   samples: string[];
+  /**
+   * Stretch (s) of the samples of a pitched kit repeated while the note is held (organs, synths): the seam is
+   * smoothed in the files. An app that does not know it plays the sample once.
+   */
+  loop?: { start: number; end: number };
 }
 
 /** A piece of a kit, played by one MIDI note; in a pitched kit a sampled note. */
@@ -120,6 +125,24 @@ export function kitVoice(kit: DrumKit, note: number): { piece: KitPiece; rate: n
     if (root === undefined || Math.abs(n - note) < Math.abs(root - note) || (Math.abs(n - note) === Math.abs(root - note) && n > root)) root = n;
   }
   return root === undefined ? undefined : { piece: kit.notes[root], rate: 2 ** ((note - root) / 12) };
+}
+
+/** Fade (s) that joins the end of a loop to its start. */
+const LOOP_JOIN = 0.01;
+
+/**
+ * Joins the end of a loop to its start in a decoded channel (changed in place): the file already fades one into the
+ * other, but the encoding leaves small differences there, heard as a tick at every pass on a clean sound like an organ.
+ */
+export function joinLoop(data: Float32Array, sampleRate: number, loop: { start: number; end: number }): void {
+  const start = Math.round(loop.start * sampleRate);
+  const end = Math.round(loop.end * sampleRate);
+  const n = Math.min(Math.round(LOOP_JOIN * sampleRate), start, end - start);
+  if (n <= 0 || end > data.length) return;
+  for (let i = 0; i < n; i++) {
+    const t = (i + 1) / n;
+    data[end - n + i] += t * (data[start - n + i] - data[end - n + i]);
+  }
 }
 
 /** Notes a kit plays, from the lowest. */

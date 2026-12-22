@@ -1,0 +1,378 @@
+{
+ "format": 1,
+ "id": "dx7",
+ "version": "1.0.0",
+ "instrument": "piano",
+ "name": "FM Piano 1 (FreePats)",
+ "label": {
+  "it": "Piano elettrico FM · anni ’80",
+  "en": "FM electric piano · 80s"
+ },
+ "summary": {
+  "it": "Piano digitale FM in stile DX7: cristallino, ballate anni ’80",
+  "en": "Digital FM piano in the DX7 style: glassy, 80s ballads"
+ },
+ "description": "Digital FM piano in the DX7 style: glassy, 80s ballads",
+ "source": "FreePats project, FM Piano 1 (recorded from Hexter)",
+ "url": "https://github.com/freepats/fm-piano1",
+ "license": "CC0-1.0",
+ "mix": "volume set by the velocity and evened out between the notes; Ogg Opus mono 80 kbps",
+ "sampleRate": 48000,
+ "pitched": true,
+ "polyphonic": true,
+ "range": {
+  "lo": 27,
+  "hi": 98
+ },
+ "release": 0.3,
+ "notes": {
+  "30": {
+   "name": "F#1",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 69,
+     "db": -28.2,
+     "samples": [
+      "Fs1-1.ogg"
+     ]
+    },
+    {
+     "lo": 70,
+     "hi": 109,
+     "db": -21.9,
+     "samples": [
+      "Fs1-2.ogg"
+     ]
+    },
+    {
+     "lo": 110,
+     "hi": 127,
+     "db": -19.7,
+     "samples": [
+      "Fs1-3.ogg"
+     ]
+    }
+   ]
+  },
+  "36": {
+   "name": "C2",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 69,
+     "db": -28.4,
+     "samples": [
+      "C2-1.ogg"
+     ]
+    },
+    {
+     "lo": 70,
+     "hi": 109,
+     "db": -22,
+     "samples": [
+      "C2-2.ogg"
+     ]
+    },
+    {
+     "lo": 110,
+     "hi": 127,
+     "db": -19.9,
+     "samples": [
+      "C2-3.ogg"
+     ]
+    }
+   ]
+  },
+  "42": {
+   "name": "F#2",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 69,
+     "db": -27.9,
+     "samples": [
+      "Fs2-1.ogg"
+     ]
+    },
+    {
+     "lo": 70,
+     "hi": 109,
+     "db": -21.6,
+     "samples": [
+      "Fs2-2.ogg"
+     ]
+    },
+    {
+     "lo": 110,
+     "hi": 127,
+     "db": -19.5,
+     "samples": [
+      "Fs2-3.ogg"
+     ]
+    }
+   ]
+  },
+  "48": {
+   "name": "C3",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 69,
+     "db": -28.9,
+     "samples": [
+      "C3-1.ogg"
+     ]
+    },
+    {
+     "lo": 70,
+     "hi": 109,
+     "db": -22.6,
+     "samples": [
+      "C3-2.ogg"
+     ]
+    },
+    {
+     "lo": 110,
+     "hi": 127,
+     "db": -20.5,
+     "samples": [
+      "C3-3.ogg"
+     ]
+    }
+   ]
+  },
+  "54": {
+   "name": "F#3",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 69,
+     "db": -28.2,
+     "samples": [
+      "Fs3-1.ogg"
+     ]
+    },
+    {
+     "lo": 70,
+     "hi": 109,
+     "db": -21.9,
+     "samples": [
+      "Fs3-2.ogg"
+     ]
+    },
+    {
+     "lo": 110,
+     "hi": 127,
+     "db": -19.7,
+     "samples": [
+      "Fs3-3.ogg"
+     ]
+    }
+   ]
+  },
+  "60": {
+   "name": "C4",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 69,
+     "db": -28.9,
+     "samples": [
+      "C4-1.ogg"
+     ]
+    },
+    {
+     "lo": 70,
+     "hi": 109,
+     "db": -22.6,
+     "samples": [
+      "C4-2.ogg"
+     ]
+    },
+    {
+     "lo": 110,
+     "hi": 127,
+     "db": -20.4,
+     "samples": [
+      "C4-3.ogg"
+     ]
+    }
+   ]
+  },
+  "66": {
+   "name": "F#4",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 69,
+     "db": -28.5,
+     "samples": [
+      "Fs4-1.ogg"
+     ]
+    },
+    {
+     "lo": 70,
+     "hi": 109,
+     "db": -22.2,
+     "samples": [
+      "Fs4-2.ogg"
+     ]
+    },
+    {
+     "lo": 110,
+     "hi": 127,
+     "db": -20.1,
+     "samples": [
+      "Fs4-3.ogg"
+     ]
+    }
+   ]
+  },
+  "72": {
+   "name": "C5",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 69,
+     "db": -28.8,
+     "samples": [
+      "C5-1.ogg"
+     ]
+    },
+    {
+     "lo": 70,
+     "hi": 109,
+     "db": -22.5,
+     "samples": [
+      "C5-2.ogg"
+     ]
+    },
+    {
+     "lo": 110,
+     "hi": 127,
+     "db": -20.4,
+     "samples": [
+      "C5-3.ogg"
+     ]
+    }
+   ]
+  },
+  "78": {
+   "name": "F#5",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 69,
+     "db": -28.7,
+     "samples": [
+      "Fs5-1.ogg"
+     ]
+    },
+    {
+     "lo": 70,
+     "hi": 109,
+     "db": -22.4,
+     "samples": [
+      "Fs5-2.ogg"
+     ]
+    },
+    {
+     "lo": 110,
+     "hi": 127,
+     "db": -20.2,
+     "samples": [
+      "Fs5-3.ogg"
+     ]
+    }
+   ]
+  },
+  "84": {
+   "name": "C6",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 69,
+     "db": -28.5,
+     "samples": [
+      "C6-1.ogg"
+     ]
+    },
+    {
+     "lo": 70,
+     "hi": 109,
+     "db": -22.2,
+     "samples": [
+      "C6-2.ogg"
+     ]
+    },
+    {
+     "lo": 110,
+     "hi": 127,
+     "db": -20.1,
+     "samples": [
+      "C6-3.ogg"
+     ]
+    }
+   ]
+  },
+  "90": {
+   "name": "F#6",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 69,
+     "db": -28.7,
+     "samples": [
+      "Fs6-1.ogg"
+     ]
+    },
+    {
+     "lo": 70,
+     "hi": 109,
+     "db": -22.3,
+     "samples": [
+      "Fs6-2.ogg"
+     ]
+    },
+    {
+     "lo": 110,
+     "hi": 127,
+     "db": -20.2,
+     "samples": [
+      "Fs6-3.ogg"
+     ]
+    }
+   ]
+  },
+  "96": {
+   "name": "C7",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 69,
+     "db": -28.9,
+     "samples": [
+      "C7-1.ogg"
+     ]
+    },
+    {
+     "lo": 70,
+     "hi": 109,
+     "db": -22.6,
+     "samples": [
+      "C7-2.ogg"
+     ]
+    },
+    {
+     "lo": 110,
+     "hi": 127,
+     "db": -20.5,
+     "samples": [
+      "C7-3.ogg"
+     ]
+    }
+   ]
+  }
+ }
+}

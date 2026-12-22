@@ -143,7 +143,9 @@ ExportService: render offline ─▶ f32le ─▶ ffmpeg encoder (wav/mp3/flac/o
   brevi) senza riprogrammarlo; aggiungere, togliere o riordinare effetti riprogramma il mix.
   `PlaybackService.reduction` dà la riduzione del compressore per l'indicatore del pannello;
   `CompressorGraphComponent` disegna curva di trasferimento e risposta attacco/rilascio dai valori
-  (scelto con `EffectDescriptor.graph`).
+  (scelto con `EffectDescriptor.graph`). L'equalizzatore parametrico è una fila fissa di otto `BiquadFilter` descritta da
+  `eqSections` (`parametric-eq.ts`), la stessa da cui `eqResponse` calcola la curva disegnata da `ParametricEqComponent`;
+  `PlaybackService.spectrum` dà lo spettro all'uscita di un effetto (`AnalyserNode` creato alla prima richiesta).
   `audibleRange` dà il tratto udibile del mix (dal primo all'ultimo blocco di 10 ms sopra −60 dBFS
   delle tracce udibili, inviluppi e volumi compresi): barra di stato e `get_state`.
 - **Export** (`ExportService`): render offline da 0 alla fine dell'ultima clip, più la coda degli

@@ -1,0 +1,336 @@
+{
+ "format": 1,
+ "id": "synth-strings-2",
+ "version": "1.0.0",
+ "instrument": "piano",
+ "name": "Synth Strings 2 (FreePats)",
+ "label": {
+  "it": "Synth · archi 2",
+  "en": "Synth · strings 2"
+ },
+ "summary": {
+  "it": "Seconda versione degli archi sintetici",
+  "en": "A second version of the synthetic strings"
+ },
+ "description": "A second version of the synthetic strings",
+ "source": "FreePats project, Synth Strings 2 (ZynAddSubFX)",
+ "url": "https://github.com/freepats/synth-strings-2",
+ "license": "CC0-1.0",
+ "mix": "volume set by the velocity and evened out between the notes, held notes looped; Ogg Opus mono 80 kbps",
+ "sampleRate": 48000,
+ "pitched": true,
+ "polyphonic": true,
+ "range": {
+  "lo": 24,
+  "hi": 98
+ },
+ "release": 0.6,
+ "notes": {
+  "28": {
+   "name": "E1",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 127,
+     "db": -23,
+     "samples": [
+      "E1-1.ogg"
+     ],
+     "loop": {
+      "start": 0.16,
+      "end": 10.0389375
+     }
+    }
+   ]
+  },
+  "32": {
+   "name": "G#1",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 127,
+     "db": -23.2,
+     "samples": [
+      "Gs1-1.ogg"
+     ],
+     "loop": {
+      "start": 0.16,
+      "end": 7.915291666666667
+     }
+    }
+   ]
+  },
+  "36": {
+   "name": "C2",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 127,
+     "db": -22.9,
+     "samples": [
+      "C2-1.ogg"
+     ],
+     "loop": {
+      "start": 0.16,
+      "end": 8.677604166666667
+     }
+    }
+   ]
+  },
+  "40": {
+   "name": "E2",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 127,
+     "db": -23.1,
+     "samples": [
+      "E2-1.ogg"
+     ],
+     "loop": {
+      "start": 0.16,
+      "end": 6.32925
+     }
+    }
+   ]
+  },
+  "44": {
+   "name": "G#2",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 127,
+     "db": -23.1,
+     "samples": [
+      "Gs2-1.ogg"
+     ],
+     "loop": {
+      "start": 0.16,
+      "end": 6.811541666666667
+     }
+    }
+   ]
+  },
+  "48": {
+   "name": "C3",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 127,
+     "db": -22.5,
+     "samples": [
+      "C3-1.ogg"
+     ],
+     "loop": {
+      "start": 0.16,
+      "end": 6.650604166666667
+     }
+    }
+   ]
+  },
+  "52": {
+   "name": "E3",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 127,
+     "db": -22.5,
+     "samples": [
+      "E3-1.ogg"
+     ],
+     "loop": {
+      "start": 0.16,
+      "end": 6.091708333333333
+     }
+    }
+   ]
+  },
+  "56": {
+   "name": "G#3",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 127,
+     "db": -22.9,
+     "samples": [
+      "Gs3-1.ogg"
+     ],
+     "loop": {
+      "start": 0.16,
+      "end": 5.045729166666667
+     }
+    }
+   ]
+  },
+  "60": {
+   "name": "C4",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 127,
+     "db": -23.4,
+     "samples": [
+      "C4-1.ogg"
+     ],
+     "loop": {
+      "start": 0.16,
+      "end": 5.3261875
+     }
+    }
+   ]
+  },
+  "64": {
+   "name": "E4",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 127,
+     "db": -23.2,
+     "samples": [
+      "E4-1.ogg"
+     ],
+     "loop": {
+      "start": 0.16,
+      "end": 5.5023333333333335
+     }
+    }
+   ]
+  },
+  "68": {
+   "name": "G#4",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 127,
+     "db": -23.5,
+     "samples": [
+      "Gs4-1.ogg"
+     ],
+     "loop": {
+      "start": 0.16,
+      "end": 5.4923125
+     }
+    }
+   ]
+  },
+  "72": {
+   "name": "C5",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 127,
+     "db": -23.6,
+     "samples": [
+      "C5-1.ogg"
+     ],
+     "loop": {
+      "start": 0.16,
+      "end": 5.290166666666667
+     }
+    }
+   ]
+  },
+  "76": {
+   "name": "E5",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 127,
+     "db": -22.5,
+     "samples": [
+      "E5-1.ogg"
+     ],
+     "loop": {
+      "start": 0.16,
+      "end": 5.144041666666666
+     }
+    }
+   ]
+  },
+  "80": {
+   "name": "G#5",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 127,
+     "db": -23,
+     "samples": [
+      "Gs5-1.ogg"
+     ],
+     "loop": {
+      "start": 0.16,
+      "end": 4.423375
+     }
+    }
+   ]
+  },
+  "84": {
+   "name": "C6",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 127,
+     "db": -22.9,
+     "samples": [
+      "C6-1.ogg"
+     ],
+     "loop": {
+      "start": 0.16,
+      "end": 4.148375
+     }
+    }
+   ]
+  },
+  "88": {
+   "name": "E6",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 127,
+     "db": -23,
+     "samples": [
+      "E6-1.ogg"
+     ],
+     "loop": {
+      "start": 0.16,
+      "end": 4.237770833333333
+     }
+    }
+   ]
+  },
+  "92": {
+   "name": "G#6",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 127,
+     "db": -23.3,
+     "samples": [
+      "Gs6-1.ogg"
+     ],
+     "loop": {
+      "start": 0.16,
+      "end": 3.7532916666666667
+     }
+    }
+   ]
+  },
+  "96": {
+   "name": "C7",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 127,
+     "db": -22.7,
+     "samples": [
+      "C7-1.ogg"
+     ],
+     "loop": {
+      "start": 0.16,
+      "end": 4.379770833333334
+     }
+    }
+   ]
+  }
+ }
+}

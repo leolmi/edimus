@@ -8,7 +8,7 @@ montaggio: sono parametri salvati nel file `.edimus`, i file audio non vengono t
   scheda **Effetti** (Esc lo chiude; l'altra scheda, Info, ha le impostazioni della traccia). Il pulsante è colorato quando la traccia ha effetti attivi. A pannello
   aperto, selezionando una clip di un'altra traccia il pannello passa agli effetti di quella traccia.
 - In fondo all'intestazione la **catena** mostra gli effetti della traccia in ordine: un quadratino
-  per effetto con colore e sigla del tipo (**EQ** equalizzatore, **C** compressore, **E** eco,
+  per effetto con colore e sigla del tipo (**EQ** equalizzatore, **PQ** equalizzatore parametrico, **C** compressore, **E** eco,
   **R** riverbero, **S** saturazione), vuoto se l'effetto è escluso. Passandoci sopra il tooltip dà
   il nome e i valori; un clic apre il pannello. Lo stesso colore segna l'effetto nel pannello.
 
@@ -67,6 +67,33 @@ Corregge il timbro: toglie i rimbombi, dà presenza o calore.
 | Alti | `high` | −15 – +15 dB | 0 dB | scaffale sopra 4 kHz |
 
 Preset: **Voce**, **Radio** (banda stretta), **Calda**, **Brillante**.
+
+### Equalizzatore parametrico (`peq`)
+
+Sei bande con frequenza propria, per gli interventi precisi; quello semplice resta per le regolazioni veloci.
+
+- La **curva** mostra l'effetto complessivo (uscita esclusa), con un punto numerato per banda: trascinandolo si cambiano frequenza e
+  guadagno (nei tagli solo la frequenza), e una banda spenta si accende. La **rotella** cambia la larghezza della banda dei medi
+  scelta, il **doppio clic** su un punto riporta il guadagno a 0 dB (o spegne il taglio), le frecce spostano il punto scelto
+  (Maiusc = fine).
+- Durante l'ascolto dietro la curva c'è lo **spettro** del suono all'uscita dell'effetto, inclinato di 3 dB per ottava perché la
+  musica risulti circa piana.
+- Sotto, i pulsanti 1–6 scelgono la banda, con il suo interruttore e i valori esatti.
+
+| Banda | id | Intervallo | Iniziale |
+|---|---|---|---|
+| 1 Taglio bassi | `lowCutOn`, `lowCut`, `lowCutSlope` | 20 – 1000 Hz; 12 o 24 dB/ottava | spento, 40 Hz, 12 |
+| 2 Bassi (scaffale) | `lowOn`, `lowFreq`, `low` | 30 – 1000 Hz; ±18 dB | 120 Hz, 0 dB |
+| 3 Medi 1 (campana) | `mid1On`, `mid1Freq`, `mid1`, `mid1Q` | 40 – 16000 Hz; ±18 dB; Q 0,3 – 10 | 500 Hz, 0 dB, 1 |
+| 4 Medi 2 (campana) | `mid2On`, `mid2Freq`, `mid2`, `mid2Q` | 40 – 16000 Hz; ±18 dB; Q 0,3 – 10 | 2500 Hz, 0 dB, 1 |
+| 5 Alti (scaffale) | `highOn`, `highFreq`, `high` | 1000 – 16000 Hz; ±18 dB | 6000 Hz, 0 dB |
+| 6 Taglio acuti | `highCutOn`, `highCut`, `highCutSlope` | 200 – 20000 Hz; 12 o 24 dB/ottava | spento, 12 kHz, 12 |
+| Uscita | `output` | ±18 dB | 0 dB |
+
+Interruttori `on`/`off`, pendenze `12`/`24` come testo. Q più alto = banda più stretta.
+
+Preset: **Basso vellutato**, **Basso, medi in avanti** (verso un fretless col pickup al ponte), **Basso definito**, **Rhodes caldo**,
+**Organo in sottofondo**, **Voce**, **Pulizia bassi**.
 
 ### Compressore (`compressor`)
 

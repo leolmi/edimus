@@ -12,9 +12,9 @@ export const BUNDLE_EXTENSION = 'edimuspack';
  * 7: structure track (chart clips); 8: piano, with its pedal; 9: trumpet; 10: sequences (route tracks), tracks in any order;
  * 11: takes (several recordings of a passage on a track, one heard); 12: master channel (volume and effects of the mix);
  * 13: muted clips; 14: trombone and sax; 15: lead sheet and key of the sections, notes tied between clips;
- * 16: groups of clips.
+ * 16: groups of clips; 17: parametric equalizer.
  */
-export const MONTAGE_VERSION = 16;
+export const MONTAGE_VERSION = 17;
 
 export const AUDIO_EXTENSIONS = ['wav', 'mp3', 'flac', 'ogg', 'oga', 'opus', 'm4a', 'aac', 'aif', 'aiff', 'wma'];
 

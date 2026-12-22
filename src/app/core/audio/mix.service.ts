@@ -1,5 +1,5 @@
 import { Injectable, computed, inject } from '@angular/core';
-import { EffectChain } from '../effects/effect-nodes';
+import { EffectChain, EffectSpectrum } from '../effects/effect-nodes';
 import { TrackEffect, effectsTail } from '../effects/effects';
 import { LoadedKit, InstrumentService } from '../instruments/instrument.service';
 import { kitVoice, velocityLayer } from '../instruments/kit';
@@ -106,6 +106,8 @@ interface PreparedHit {
   buffer: AudioBuffer;
   gain: number;
   rate: number;
+  /** Stretch of the sample (s) repeated until `end`. */
+  loop?: { start: number; end: number };
   end?: number;
   release?: number;
   group?: string;
@@ -154,7 +156,9 @@ function prepareHits(track: Track, kit: LoadedKit, from: number, until: number):
       const { layer, gainDb } = velocityLayer(voice.piece, hit.vel);
       const buffer = kit.samples.get(layer.samples[hit.index % layer.samples.length]);
       if (!buffer) continue;
-      hits.push({ time: hit.time, note: hit.note, buffer, gain: 10 ** (gainDb / 20), rate: voice.rate, duration: hit.duration, group: voice.piece.group, chokes: voice.piece.chokes });
+      // a loop needs an end to stop at, and to fit in the sample
+      const loop = layer.loop && hit.duration !== undefined && layer.loop.start < layer.loop.end && layer.loop.end <= buffer.duration ? layer.loop : undefined;
+      hits.push({ time: hit.time, note: hit.note, loop, buffer, gain: 10 ** (gainDb / 20), rate: voice.rate, duration: hit.duration, group: voice.piece.group, chokes: voice.piece.chokes });
     }
   }
   hits.sort((a, b) => a.time - b.time);
@@ -172,13 +176,18 @@ function prepareHits(track: Track, kit: LoadedKit, from: number, until: number):
 }
 
 /** Montage time a hit stops sounding. */
-const soundEnd = (h: PreparedHit) => Math.min(h.time + h.buffer.duration / h.rate, h.end === undefined ? Infinity : h.end + (h.release ?? 0));
+const soundEnd = (h: PreparedHit) => Math.min(h.loop ? Infinity : h.time + h.buffer.duration / h.rate, h.end === undefined ? Infinity : h.end + (h.release ?? 0));
 
 /** Where the last of some hits stops sounding (0 when none). */
 const lastSound = (hits: readonly PreparedHit[]) => hits.reduce((end, h) => Math.max(end, soundEnd(h)), 0);
 
-/** Longest sound of a kit (s): how long a hit may still sound after it was struck (pitched kits play their samples up to a fifth slower). */
-const longestSample = (kit: LoadedKit) => Math.max(0, ...[...kit.samples.values()].map((b) => b.duration)) * (kit.kit.pitched ? 1.5 : 1);
+/** Where to start a sample `played` seconds (of the sample) after its attack: inside its loop once past the end of it. */
+const sampleOffset = (played: number, loop: PreparedHit['loop']) =>
+  loop && played >= loop.end ? loop.start + ((played - loop.start) % (loop.end - loop.start)) : played;
+
+/** Longest sound of a kit (s): how long a hit may still sound after it was struck (pitched kits play their samples up to a fifth slower); a looped note as long as it is held. */
+const longestSample = (kit: LoadedKit) =>
+  Object.values(kit.kit.notes).some((p) => p.layers.some((l) => l.loop)) ? Infinity : Math.max(0, ...[...kit.samples.values()].map((b) => b.duration)) * (kit.kit.pitched ? 1.5 : 1);
 
 const sameChain = (a: readonly TrackEffect[] = [], b: readonly TrackEffect[] = []) =>
   a.length === b.length && a.every((e, i) => e.id === b[i].id && e.type === b[i].type);
@@ -316,10 +325,15 @@ export class MixService {
         }
         const node = new AudioBufferSourceNode(ctx, { buffer: hit.buffer, playbackRate: hit.rate });
         const gain = new GainNode(ctx, { gain: hit.gain });
+        if (hit.loop) {
+          node.loop = true;
+          node.loopStart = hit.loop.start;
+          node.loopEnd = hit.loop.end;
+        }
         node.connect(gain);
         gain.connect(track.input);
         // the offset is in the time of the buffer, played `rate` times faster
-        node.start(start, skip * hit.rate);
+        node.start(start, sampleOffset(skip * hit.rate, hit.loop));
         let stop = stopAt;
         if (hit.end !== undefined) {
           // a held note: released at its end with a short fade
@@ -542,6 +556,10 @@ export class MasterStrip {
 
   reduction(effectId: string): number {
     return this.effects.reduction(effectId);
+  }
+
+  spectrum(effectId: string): EffectSpectrum | null {
+    return this.effects.spectrum(effectId);
   }
 
   disconnect(): void {

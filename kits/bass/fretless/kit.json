@@ -1,0 +1,290 @@
+{
+ "format": 1,
+ "id": "fretless",
+ "version": "1.0.0",
+ "instrument": "bass",
+ "license": "Public domain",
+ "name": "Otto Fretless",
+ "label": {
+  "it": "Basso fretless · Otto",
+  "en": "Fretless bass · Otto"
+ },
+ "summary": {
+  "it": "Basso elettrico senza tasti: cantabile, attacco corposo che cresce con la forza",
+  "en": "Fretless electric bass: singing, with a full attack that grows with the force"
+ },
+ "description": "Fretless electric bass: singing, with a full attack that grows with the force",
+ "source": "Otto's Fretlessbass SoundFont by C.W. Budde & Otto's Bass (1999)",
+ "url": "https://musical-artifacts.com/artifacts/361",
+ "mix": "plucked notes, tuned and evened out in volume; Ogg Opus mono 64 kbps",
+ "sampleRate": 48000,
+ "pitched": true,
+ "range": {
+  "lo": 21,
+  "hi": 67
+ },
+ "release": 0.08,
+ "notes": {
+  "28": {
+   "name": "E1",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 75,
+     "db": -23.7,
+     "samples": [
+      "E1-1-1.ogg"
+     ]
+    },
+    {
+     "lo": 76,
+     "hi": 108,
+     "db": -24,
+     "samples": [
+      "E1-2-1.ogg"
+     ]
+    },
+    {
+     "lo": 109,
+     "hi": 127,
+     "db": -24.9,
+     "samples": [
+      "E1-3-1.ogg"
+     ]
+    }
+   ]
+  },
+  "33": {
+   "name": "A1",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 75,
+     "db": -24.2,
+     "samples": [
+      "A1-1-1.ogg"
+     ]
+    },
+    {
+     "lo": 76,
+     "hi": 108,
+     "db": -25.8,
+     "samples": [
+      "A1-2-1.ogg"
+     ]
+    },
+    {
+     "lo": 109,
+     "hi": 127,
+     "db": -24.8,
+     "samples": [
+      "A1-3-1.ogg"
+     ]
+    }
+   ]
+  },
+  "38": {
+   "name": "D2",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 75,
+     "db": -22.3,
+     "samples": [
+      "D2-1-1.ogg"
+     ]
+    },
+    {
+     "lo": 76,
+     "hi": 108,
+     "db": -21.5,
+     "samples": [
+      "D2-2-1.ogg"
+     ]
+    },
+    {
+     "lo": 109,
+     "hi": 127,
+     "db": -25.9,
+     "samples": [
+      "D2-3-1.ogg"
+     ]
+    }
+   ]
+  },
+  "43": {
+   "name": "G2",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 75,
+     "db": -23.6,
+     "samples": [
+      "G2-1-1.ogg"
+     ]
+    },
+    {
+     "lo": 76,
+     "hi": 108,
+     "db": -25,
+     "samples": [
+      "G2-2-1.ogg"
+     ]
+    },
+    {
+     "lo": 109,
+     "hi": 127,
+     "db": -25,
+     "samples": [
+      "G2-3-1.ogg"
+     ]
+    }
+   ]
+  },
+  "47": {
+   "name": "B2",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 75,
+     "db": -20,
+     "samples": [
+      "B2-1-1.ogg"
+     ]
+    },
+    {
+     "lo": 76,
+     "hi": 108,
+     "db": -22.2,
+     "samples": [
+      "B2-2-1.ogg"
+     ]
+    },
+    {
+     "lo": 109,
+     "hi": 127,
+     "db": -24.5,
+     "samples": [
+      "B2-3-1.ogg"
+     ]
+    }
+   ]
+  },
+  "50": {
+   "name": "D3",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 75,
+     "db": -26,
+     "samples": [
+      "D3-1-1.ogg"
+     ]
+    },
+    {
+     "lo": 76,
+     "hi": 108,
+     "db": -22.3,
+     "samples": [
+      "D3-2-1.ogg"
+     ]
+    },
+    {
+     "lo": 109,
+     "hi": 127,
+     "db": -24,
+     "samples": [
+      "D3-3-1.ogg"
+     ]
+    }
+   ]
+  },
+  "53": {
+   "name": "F3",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 75,
+     "db": -21.6,
+     "samples": [
+      "F3-1-1.ogg"
+     ]
+    },
+    {
+     "lo": 76,
+     "hi": 108,
+     "db": -23.5,
+     "samples": [
+      "F3-2-1.ogg"
+     ]
+    },
+    {
+     "lo": 109,
+     "hi": 127,
+     "db": -23.5,
+     "samples": [
+      "F3-3-1.ogg"
+     ]
+    }
+   ]
+  },
+  "57": {
+   "name": "A3",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 75,
+     "db": -22.1,
+     "samples": [
+      "A3-1-1.ogg"
+     ]
+    },
+    {
+     "lo": 76,
+     "hi": 108,
+     "db": -23.5,
+     "samples": [
+      "A3-2-1.ogg"
+     ]
+    },
+    {
+     "lo": 109,
+     "hi": 127,
+     "db": -23.5,
+     "samples": [
+      "A3-3-1.ogg"
+     ]
+    }
+   ]
+  },
+  "60": {
+   "name": "C4",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 75,
+     "db": -24.2,
+     "samples": [
+      "C4-1-1.ogg"
+     ]
+    },
+    {
+     "lo": 76,
+     "hi": 108,
+     "db": -24.2,
+     "samples": [
+      "C4-2-1.ogg"
+     ]
+    },
+    {
+     "lo": 109,
+     "hi": 127,
+     "db": -24.2,
+     "samples": [
+      "C4-3-1.ogg"
+     ]
+    }
+   ]
+  }
+ }
+}

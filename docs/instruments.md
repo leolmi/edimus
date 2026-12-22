@@ -126,17 +126,17 @@ public/instruments/<tipo>/<kit>/        (tipo: drums, bass, piano, trumpet, trom
 kits/<tipo>/<kit>/                      (kit solo scaricabili dal catalogo, kits/catalog.json)
   index.json { format, kits: [{ instrument, id }] }   // generato da `npm run kits` (vedi *Kit registrabili*)
   kit.json   { format, id, version, instrument?, name, label, summary, description, source, url, license, mix, sampleRate,
-               notes: { "36": { name: 'kick', group?, chokes?, layers: [{ lo, hi, db, samples: [...] }] } },
+               notes: { "36": { name: 'kick', group?, chokes?, layers: [{ lo, hi, db, samples: [...], loop? }] } },
                aliases: { "35": 36, ... },
                pitched?, polyphonic?, range?: { lo, hi }, release? }      // strumenti intonati (basso, pianoforte, fiati)
   *.ogg      Ogg Opus 48 kHz, un file per colpo
   LICENSE
 ```
 
-- La cartella del kit dipende dal suo tipo (`instrument`: `virtuosity` → `drums`, `meatbass`, `growly` e `sneakybass` →
-  `bass`, `steinway` → `piano`, `vsco` e `iowa` → `trumpet`, `olds` → `trombone`, `vcsl-tenor` → `sax`). Gli id sono unici tra tutti i tipi. I kit disponibili li trova a runtime `KitRegistryService`
+- La cartella del kit dipende dal suo tipo (`instrument`: `virtuosity` → `drums`, `meatbass`, `growly`, `sneakybass`, `swagbass`, `pastabass`, `fretless` e `fretless-soft` →
+  `bass`, `steinway` e le tastiere → `piano`, `vsco` e `iowa` → `trumpet`, `olds` → `trombone`, `vcsl-tenor` → `sax`). Gli id sono unici tra tutti i tipi. I kit disponibili li trova a runtime `KitRegistryService`
   (vedi *Kit registrabili*); il predefinito di ogni tipo è in `DEFAULT_KITS` (`core/instruments/kit.ts`) ed è l'unico fornito
-  con l'app: Growly, Sneakybass e Iowa stanno in `kits/` nel repository e si scaricano dal catalogo (gli script `build-*` li scrivono lì).
+  con l'app: gli altri bassi, Iowa e le tastiere stanno in `kits/` nel repository e si scaricano dal catalogo (gli script `build-*` li scrivono lì).
   Il nome mostrato nell'interfaccia è `label` del `kit.json` nella lingua dell'app (assente: `name`), con `summary` come suggerimento.
 - **Kit intonati** (`pitched: true`): `notes` contiene solo le note campionate; ogni nota di `range`
   suona la campionata più vicina (a pari distanza quella sopra) a velocità `2^(semitoni/12)`
@@ -148,6 +148,10 @@ kits/<tipo>/<kit>/                      (kit solo scaricabili dal catalogo, kits
 - `db`: volume dell'attacco dello strato (RMS dei primi 100 ms; dei primi 0,4 s per il pianoforte, tra 0,1 e 1,1 s per tromba, trombone e sax, che hanno un attacco più lento). Con pochi strati la velocity
   dentro uno strato regola il volume interpolando in dB tra lo strato sotto e il suo (sotto il
   primo, fino a −12 dB a velocity 1).
+- `loop` (facoltativo, solo kit intonati): `{ start, end }` in secondi del campione, il tratto ripetuto finché la nota è tenuta
+  (organi, synth). Il file contiene già la dissolvenza tra fine e inizio del tratto e prosegue un poco oltre; dopo la decodifica
+  `joinLoop` ricongiunge gli ultimi 10 ms, perché le piccole differenze della codifica Opus si sentirebbero come un tic a ogni giro.
+  Una versione dell'app che non conosce il campo suona il campione una volta sola: `KIT_FORMAT` non cambia.
 - `group` / `chokes`: un colpo di una nota con `chokes: ['hh']` spegne in fretta (~0,1 s) le voci
   che suonano di note con `group: 'hh'`.
 - Licenza CC0 o comunque compatibile: `npm run licenses` legge i `kit.json` e mette ogni kit in
@@ -215,6 +219,23 @@ node scripts/build-uprightkit.mjs meatbass|sneakybass <cartella della libreria> 
 - Con un solo strato la velocity di Sneakybass cambia solo il volume (fino a −12 dB), non il timbro.
 - Estensione suonata come quella di Growly (A0–G4): cambiando basso nessuna nota si perde. `release` 0,08 s.
 
+### Bassi elettrici Swagbass, Pastabass e fretless
+
+Stesso script dei contrabbassi (`build-uprightkit.mjs <id> <cartella>`), solo scaricabili, con lo stesso volume percepito di Meatbass
+sulle stesse linee. I picchi d'attacco oltre −1 dBFS sono limitati.
+
+| | Suono | Note campionate | Strati × varianti | Fonte |
+|---|---|---|---|---|
+| `swagbass` | pieno, corde lisce consumate, attacco che cresce molto con la velocity | 19, da A0 ad A4 | 3 × 2 | [Swagbass](https://github.com/sfzinstruments/karoryfer.swagbass), CC0 |
+| `pastabass` | morbido e uniforme, suonato con le dita | 16, ogni 3 semitoni da E1 a C#5 | 4 × 2 | [Pastabass](https://github.com/sfzinstruments/karoryfer.pastabass) (`fetuccine`), CC0 |
+| `fretless` | senza tasti, cantabile | 9, da E1 a C4 | 3 × 1 | [Otto's Fretlessbass](https://musical-artifacts.com/artifacts/361), pubblico dominio |
+| `fretless-soft` | senza tasti, più semplice | 5, da B0 a G2 | 1 × 1 | [LightCool](https://musical-artifacts.com/artifacts/5323), pubblico dominio |
+
+- I due fretless sono SoundFont con campioni di 0,4–2 s: `scripts/extract-fretless.mjs otto|forfs <file.sf2> <cartella>` li prolunga a 5 s
+  con il loro loop, facendoli calare e scurire come una corda; la cartella è quella da dare a `build-uprightkit.mjs`. Il file si scarica
+  a mano dal sito.
+- Le varianti ottenibili con l'equalizzatore (es. più scure) non sono kit a parte.
+
 ### Pianoforte Steinway B
 
 Ricavato dallo Steinway B di [VCSL](https://github.com/sgossner/VCSL) (CC0, Versilian Community Sample
@@ -233,6 +254,22 @@ node scripts/build-pianokit.mjs <cartella> [--max 10] [--bitrate 96]
   volume tra le note. Taglia a −55 dB, al massimo a 10 s con 2 s di dissolvenza.
 - Estensione suonata: gli 88 tasti, A0 (21)–C8 (108); `release` 0,25 s. Risultato: 126 file stereo, ~14 MB;
   decodificati occupano ~400 MB di memoria (il motivo del limite a 10 s), solo se un montaggio lo usa.
+
+### Tastiere
+
+Kit del tipo `piano` (nell'interfaccia *Pianoforte e tastiere*): stesso comportamento del pianoforte, compresi pedale e due righi.
+Li costruisce `scripts/build-keyskits.mjs` da strumenti SFZ liberi (fonti, licenze e parametri in `KITS`, in testa allo script):
+
+```
+node scripts/build-keyskits.mjs <cartella> [--only rhodes,organ] [--out kits/piano]
+```
+
+- Dodici kit, tutti solo scaricabili (`kits/piano/`, ~34 MB): `rhodes` (jRhodes3d, CC-BY 4.0), `wurlitzer`, `pianet` e
+  `cp80` (Greg Sullivan, CC-BY 3.0), `dx7`, `organ`, `organ-perc`, `organ-rock`, `synth-strings`, `synth-strings-2`,
+  `synth-brass` e `synth-choir` (FreePats, CC0).
+- Lo script legge dall'SFZ campione, intonazione e loop di ogni tasto e velocity; se uno strato è campionato su altre note le porta
+  all'altezza della nota del kit. I suoni che si spengono sono scritti per intero (al massimo 10 s), quelli tenuti con il loro `loop`.
+- Organi e synth hanno un solo strato: la velocity ne cambia solo il volume.
 
 ### Tromba Iowa
 
@@ -682,7 +719,7 @@ richieste musicali (sincopi, ghost note, fill, swing) in modifiche.
 ## Interfaccia
 
 - **Nuova traccia**: il `+` sotto le tracce apre il menu *Traccia audio* / *Traccia MIDI*, che
-  ha il sottomenu degli strumenti (*Batteria*, *Basso*, *Pianoforte*, *Tromba*, *Trombone*, *Sax*). La traccia nasce con una clip vuota di 4
+  ha il sottomenu degli strumenti (*Batteria*, *Basso*, *Pianoforte e tastiere*, *Tromba*, *Trombone*, *Sax*). La traccia nasce con una clip vuota di 4
   battute, aperta nell'editor: con tempo, metro e inizio della prima clip MIDI del montaggio, se c'è,
   altrimenti a 120 BPM 4/4 in 0.
 - **Scelta del kit**: menu *Strumento* nella scheda Info del pannello della traccia, con i kit installati del suo tipo, forniti e utente
@@ -772,8 +809,8 @@ richieste musicali (sincopi, ghost note, fill, swing) in modifiche.
    forti; griglia delle battute della clip). ✔
 3. Strumenti MCP e guida: da qui si compone a parole. ✔
 4. Traccia di batteria dal "+", clip con doppio clic ed editor delle note. ✔
-5. Import/export `.mid` (✔ batteria, basso, pianoforte e fiati), basso (✔: kit Growly e contrabbassi Meatbass e Sneakybass, note con `len`, editor e griglia
-   MCP), pianoforte (✔: Steinway B, polifonico, con il pedale), tromba (✔: VSCO senza vibrato e Iowa, solista), trombone e sax tenore (✔: Olds e VCSL, sezione fiati con la tromba), altri strumenti (da fare).
+5. Import/export `.mid` (✔ batteria, basso, pianoforte e fiati), basso (✔: contrabbassi Meatbass e Sneakybass, elettrici Growly, Swagbass, Pastabass e due fretless, note con `len`, editor e griglia
+   MCP), pianoforte (✔: Steinway B, polifonico, con il pedale; tastiere scaricabili: piani elettrici, organi e synth), tromba (✔: VSCO senza vibrato e Iowa, solista), trombone e sax tenore (✔: Olds e VCSL, sezione fiati con la tromba), altri strumenti (da fare).
 
 ## Tempo e allineamento
 

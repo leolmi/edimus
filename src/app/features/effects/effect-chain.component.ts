@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, booleanAttribute, inject, input } f
 import { MatTooltip } from '@angular/material/tooltip';
 import { EffectColor, effectColor } from '../../core/effects/effect-colors';
 import { TrackEffect, effectDescriptor, formatParam, paramValue } from '../../core/effects/effects';
+import { describeBands } from '../../core/effects/parametric-eq';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { ThemeColorsService } from '../../core/theme-colors.service';
 
@@ -84,6 +85,8 @@ export class EffectChainComponent {
   protected describe(effect: TrackEffect): string {
     const descriptor = effectDescriptor(effect.type);
     const name = this.i18n.t(descriptor.label) + (effect.bypass ? ` (${this.i18n.t('fx.bypassed')})` : '');
+    // of the many values of the parametric equalizer only the bands that do something
+    if (effect.type === 'peq') return [name, ...describeBands(effect, (key) => this.i18n.t(key))].join(' · ');
     const values = descriptor.params.map((p) => `${this.i18n.t(p.label)} ${formatParam(p, paramValue(effect, p))}`);
     return [name, ...values].join(' · ');
   }

@@ -1,0 +1,733 @@
+{
+ "format": 1,
+ "id": "cp80",
+ "version": "1.0.0",
+ "instrument": "piano",
+ "name": "Yamaha CP80 (Greg Sullivan)",
+ "label": {
+  "it": "Piano elettrico a coda · CP80",
+  "en": "Electric grand · CP80"
+ },
+ "summary": {
+  "it": "Yamaha CP80: corde vere amplificate, brillante, pop e rock anni ’80",
+  "en": "Yamaha CP80: real strings amplified, bright, 80s pop and rock"
+ },
+ "description": "Yamaha CP80: real strings amplified, bright, 80s pop and rock",
+ "source": "Greg Sullivan's E-Pianos, SFZ by kinwie",
+ "url": "https://github.com/sfzinstruments/GregSullivan.E-Pianos",
+ "license": "CC-BY-3.0",
+ "mix": "volume set by the velocity and evened out between the notes; Ogg Opus mono 80 kbps",
+ "sampleRate": 48000,
+ "pitched": true,
+ "polyphonic": true,
+ "range": {
+  "lo": 24,
+  "hi": 108
+ },
+ "release": 0.2,
+ "notes": {
+  "27": {
+   "name": "D#1",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 49,
+     "db": -33.4,
+     "samples": [
+      "Ds1-1.ogg"
+     ]
+    },
+    {
+     "lo": 50,
+     "hi": 81,
+     "db": -26.4,
+     "samples": [
+      "Ds1-2.ogg"
+     ]
+    },
+    {
+     "lo": 82,
+     "hi": 103,
+     "db": -23,
+     "samples": [
+      "Ds1-3.ogg"
+     ]
+    },
+    {
+     "lo": 104,
+     "hi": 127,
+     "db": -20.1,
+     "samples": [
+      "Ds1-4.ogg"
+     ]
+    }
+   ]
+  },
+  "34": {
+   "name": "A#1",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 49,
+     "db": -32.8,
+     "samples": [
+      "As1-1.ogg"
+     ]
+    },
+    {
+     "lo": 50,
+     "hi": 81,
+     "db": -25.8,
+     "samples": [
+      "As1-2.ogg"
+     ]
+    },
+    {
+     "lo": 82,
+     "hi": 103,
+     "db": -22.5,
+     "samples": [
+      "As1-3.ogg"
+     ]
+    },
+    {
+     "lo": 104,
+     "hi": 127,
+     "db": -19.6,
+     "samples": [
+      "As1-4.ogg"
+     ]
+    }
+   ]
+  },
+  "42": {
+   "name": "F#2",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 49,
+     "db": -32.6,
+     "samples": [
+      "Fs2-1.ogg"
+     ]
+    },
+    {
+     "lo": 50,
+     "hi": 81,
+     "db": -25.6,
+     "samples": [
+      "Fs2-2.ogg"
+     ]
+    },
+    {
+     "lo": 82,
+     "hi": 103,
+     "db": -22.2,
+     "samples": [
+      "Fs2-3.ogg"
+     ]
+    },
+    {
+     "lo": 104,
+     "hi": 127,
+     "db": -19.3,
+     "samples": [
+      "Fs2-4.ogg"
+     ]
+    }
+   ]
+  },
+  "46": {
+   "name": "A#2",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 49,
+     "db": -32.3,
+     "samples": [
+      "As2-1.ogg"
+     ]
+    },
+    {
+     "lo": 50,
+     "hi": 81,
+     "db": -25.3,
+     "samples": [
+      "As2-2.ogg"
+     ]
+    },
+    {
+     "lo": 82,
+     "hi": 103,
+     "db": -22,
+     "samples": [
+      "As2-3.ogg"
+     ]
+    },
+    {
+     "lo": 104,
+     "hi": 127,
+     "db": -19.1,
+     "samples": [
+      "As2-4.ogg"
+     ]
+    }
+   ]
+  },
+  "50": {
+   "name": "D3",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 49,
+     "db": -32,
+     "samples": [
+      "D3-1.ogg"
+     ]
+    },
+    {
+     "lo": 50,
+     "hi": 81,
+     "db": -25.1,
+     "samples": [
+      "D3-2.ogg"
+     ]
+    },
+    {
+     "lo": 82,
+     "hi": 103,
+     "db": -21.7,
+     "samples": [
+      "D3-3.ogg"
+     ]
+    },
+    {
+     "lo": 104,
+     "hi": 127,
+     "db": -18.8,
+     "samples": [
+      "D3-4.ogg"
+     ]
+    }
+   ]
+  },
+  "53": {
+   "name": "F3",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 49,
+     "db": -32.5,
+     "samples": [
+      "F3-1.ogg"
+     ]
+    },
+    {
+     "lo": 50,
+     "hi": 81,
+     "db": -25.5,
+     "samples": [
+      "F3-2.ogg"
+     ]
+    },
+    {
+     "lo": 82,
+     "hi": 103,
+     "db": -22.1,
+     "samples": [
+      "F3-3.ogg"
+     ]
+    },
+    {
+     "lo": 104,
+     "hi": 127,
+     "db": -19.2,
+     "samples": [
+      "F3-4.ogg"
+     ]
+    }
+   ]
+  },
+  "57": {
+   "name": "A3",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 49,
+     "db": -32.2,
+     "samples": [
+      "A3-1.ogg"
+     ]
+    },
+    {
+     "lo": 50,
+     "hi": 81,
+     "db": -25.2,
+     "samples": [
+      "A3-2.ogg"
+     ]
+    },
+    {
+     "lo": 82,
+     "hi": 103,
+     "db": -21.8,
+     "samples": [
+      "A3-3.ogg"
+     ]
+    },
+    {
+     "lo": 104,
+     "hi": 127,
+     "db": -18.9,
+     "samples": [
+      "A3-4.ogg"
+     ]
+    }
+   ]
+  },
+  "60": {
+   "name": "C4",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 49,
+     "db": -32,
+     "samples": [
+      "C4-1.ogg"
+     ]
+    },
+    {
+     "lo": 50,
+     "hi": 81,
+     "db": -25,
+     "samples": [
+      "C4-2.ogg"
+     ]
+    },
+    {
+     "lo": 82,
+     "hi": 103,
+     "db": -21.7,
+     "samples": [
+      "C4-3.ogg"
+     ]
+    },
+    {
+     "lo": 104,
+     "hi": 127,
+     "db": -18.8,
+     "samples": [
+      "C4-4.ogg"
+     ]
+    }
+   ]
+  },
+  "63": {
+   "name": "D#4",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 49,
+     "db": -31.8,
+     "samples": [
+      "Ds4-1.ogg"
+     ]
+    },
+    {
+     "lo": 50,
+     "hi": 81,
+     "db": -24.8,
+     "samples": [
+      "Ds4-2.ogg"
+     ]
+    },
+    {
+     "lo": 82,
+     "hi": 103,
+     "db": -21.5,
+     "samples": [
+      "Ds4-3.ogg"
+     ]
+    },
+    {
+     "lo": 104,
+     "hi": 127,
+     "db": -18.6,
+     "samples": [
+      "Ds4-4.ogg"
+     ]
+    }
+   ]
+  },
+  "68": {
+   "name": "G#4",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 49,
+     "db": -32.6,
+     "samples": [
+      "Gs4-1.ogg"
+     ]
+    },
+    {
+     "lo": 50,
+     "hi": 81,
+     "db": -25.6,
+     "samples": [
+      "Gs4-2.ogg"
+     ]
+    },
+    {
+     "lo": 82,
+     "hi": 103,
+     "db": -22.3,
+     "samples": [
+      "Gs4-3.ogg"
+     ]
+    },
+    {
+     "lo": 104,
+     "hi": 127,
+     "db": -19.4,
+     "samples": [
+      "Gs4-4.ogg"
+     ]
+    }
+   ]
+  },
+  "72": {
+   "name": "C5",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 49,
+     "db": -33.4,
+     "samples": [
+      "C5-1.ogg"
+     ]
+    },
+    {
+     "lo": 50,
+     "hi": 81,
+     "db": -26.4,
+     "samples": [
+      "C5-2.ogg"
+     ]
+    },
+    {
+     "lo": 82,
+     "hi": 103,
+     "db": -23.1,
+     "samples": [
+      "C5-3.ogg"
+     ]
+    },
+    {
+     "lo": 104,
+     "hi": 127,
+     "db": -20.1,
+     "samples": [
+      "C5-4.ogg"
+     ]
+    }
+   ]
+  },
+  "76": {
+   "name": "E5",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 49,
+     "db": -34.6,
+     "samples": [
+      "E5-1.ogg"
+     ]
+    },
+    {
+     "lo": 50,
+     "hi": 81,
+     "db": -27.6,
+     "samples": [
+      "E5-2.ogg"
+     ]
+    },
+    {
+     "lo": 82,
+     "hi": 103,
+     "db": -24.3,
+     "samples": [
+      "E5-3.ogg"
+     ]
+    },
+    {
+     "lo": 104,
+     "hi": 127,
+     "db": -21.4,
+     "samples": [
+      "E5-4.ogg"
+     ]
+    }
+   ]
+  },
+  "80": {
+   "name": "G#5",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 49,
+     "db": -34.9,
+     "samples": [
+      "Gs5-1.ogg"
+     ]
+    },
+    {
+     "lo": 50,
+     "hi": 81,
+     "db": -27.9,
+     "samples": [
+      "Gs5-2.ogg"
+     ]
+    },
+    {
+     "lo": 82,
+     "hi": 103,
+     "db": -24.6,
+     "samples": [
+      "Gs5-3.ogg"
+     ]
+    },
+    {
+     "lo": 104,
+     "hi": 127,
+     "db": -21.7,
+     "samples": [
+      "Gs5-4.ogg"
+     ]
+    }
+   ]
+  },
+  "85": {
+   "name": "C#6",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 49,
+     "db": -35.4,
+     "samples": [
+      "Cs6-1.ogg"
+     ]
+    },
+    {
+     "lo": 50,
+     "hi": 81,
+     "db": -28.4,
+     "samples": [
+      "Cs6-2.ogg"
+     ]
+    },
+    {
+     "lo": 82,
+     "hi": 103,
+     "db": -25.1,
+     "samples": [
+      "Cs6-3.ogg"
+     ]
+    },
+    {
+     "lo": 104,
+     "hi": 127,
+     "db": -22.2,
+     "samples": [
+      "Cs6-4.ogg"
+     ]
+    }
+   ]
+  },
+  "88": {
+   "name": "E6",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 49,
+     "db": -35.4,
+     "samples": [
+      "E6-1.ogg"
+     ]
+    },
+    {
+     "lo": 50,
+     "hi": 81,
+     "db": -28.4,
+     "samples": [
+      "E6-2.ogg"
+     ]
+    },
+    {
+     "lo": 82,
+     "hi": 103,
+     "db": -25.1,
+     "samples": [
+      "E6-3.ogg"
+     ]
+    },
+    {
+     "lo": 104,
+     "hi": 127,
+     "db": -22.2,
+     "samples": [
+      "E6-4.ogg"
+     ]
+    }
+   ]
+  },
+  "91": {
+   "name": "G6",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 49,
+     "db": -35.2,
+     "samples": [
+      "G6-1.ogg"
+     ]
+    },
+    {
+     "lo": 50,
+     "hi": 81,
+     "db": -28.3,
+     "samples": [
+      "G6-2.ogg"
+     ]
+    },
+    {
+     "lo": 82,
+     "hi": 103,
+     "db": -24.9,
+     "samples": [
+      "G6-3.ogg"
+     ]
+    },
+    {
+     "lo": 104,
+     "hi": 127,
+     "db": -22,
+     "samples": [
+      "G6-4.ogg"
+     ]
+    }
+   ]
+  },
+  "95": {
+   "name": "B6",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 49,
+     "db": -34.8,
+     "samples": [
+      "B6-1.ogg"
+     ]
+    },
+    {
+     "lo": 50,
+     "hi": 81,
+     "db": -27.8,
+     "samples": [
+      "B6-2.ogg"
+     ]
+    },
+    {
+     "lo": 82,
+     "hi": 103,
+     "db": -24.4,
+     "samples": [
+      "B6-3.ogg"
+     ]
+    },
+    {
+     "lo": 104,
+     "hi": 127,
+     "db": -21.5,
+     "samples": [
+      "B6-4.ogg"
+     ]
+    }
+   ]
+  },
+  "102": {
+   "name": "F#7",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 49,
+     "db": -36.6,
+     "samples": [
+      "Fs7-1.ogg"
+     ]
+    },
+    {
+     "lo": 50,
+     "hi": 81,
+     "db": -29.6,
+     "samples": [
+      "Fs7-2.ogg"
+     ]
+    },
+    {
+     "lo": 82,
+     "hi": 103,
+     "db": -26.3,
+     "samples": [
+      "Fs7-3.ogg"
+     ]
+    },
+    {
+     "lo": 104,
+     "hi": 127,
+     "db": -23.4,
+     "samples": [
+      "Fs7-4.ogg"
+     ]
+    }
+   ]
+  },
+  "107": {
+   "name": "B7",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 49,
+     "db": -35.7,
+     "samples": [
+      "B7-1.ogg"
+     ]
+    },
+    {
+     "lo": 50,
+     "hi": 81,
+     "db": -28.7,
+     "samples": [
+      "B7-2.ogg"
+     ]
+    },
+    {
+     "lo": 82,
+     "hi": 103,
+     "db": -25.3,
+     "samples": [
+      "B7-3.ogg"
+     ]
+    },
+    {
+     "lo": 104,
+     "hi": 127,
+     "db": -22.4,
+     "samples": [
+      "B7-4.ogg"
+     ]
+    }
+   ]
+  }
+ }
+}

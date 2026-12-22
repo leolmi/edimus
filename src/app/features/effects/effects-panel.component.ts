@@ -31,6 +31,7 @@ import { MeterComponent } from '../../shared/controls/meter.component';
 import { PowerToggleComponent } from '../../shared/controls/power-toggle.component';
 import { SelectorComponent } from '../../shared/controls/selector.component';
 import { CompressorGraphComponent } from './compressor-graph.component';
+import { ParametricEqComponent } from './parametric-eq.component';
 
 /** Gain reduction shown full scale by the meter (dB). */
 const METER_RANGE = 20;
@@ -67,6 +68,7 @@ interface ParamTools {
     PowerToggleComponent,
     MeterComponent,
     CompressorGraphComponent,
+    ParametricEqComponent,
   ],
   template: `
     @if (track(); as track) {
@@ -94,7 +96,9 @@ interface ParamTools {
                   <mat-icon>close</mat-icon>
                 </button>
               </div>
-              @if (descriptor.graph) {
+              @if (descriptor.graph === 'peq') {
+                <app-parametric-eq [effect]="fx" [trackId]="track.id" />
+              } @else if (descriptor.graph) {
                 <!-- graph and meter side by side, the faders under the meter: a compact front -->
                 <div class="graph-layout">
                   <app-compressor-graph class="graph" [effect]="fx" [label]="'fx.compressorGraph' | t" />
@@ -204,6 +208,7 @@ interface ParamTools {
       border-radius: var(--mat-sys-corner-small);
       margin-bottom: 8px;
     }
+    .card.bypassed app-parametric-eq,
     .card.bypassed .params,
     .card.bypassed .side,
     .card.bypassed .graph {

@@ -1,0 +1,637 @@
+{
+ "format": 1,
+ "id": "swagbass",
+ "version": "1.0.0",
+ "instrument": "bass",
+ "license": "CC0-1.0",
+ "name": "Swagbass",
+ "label": {
+  "it": "Basso elettrico morbido · Swagbass",
+  "en": "Mellow electric bass · Swagbass"
+ },
+ "summary": {
+  "it": "Basso elettrico con corde lisce consumate: pieno e rotondo, pochi acuti",
+  "en": "Electric bass with worn flatwound strings: full and round, little treble"
+ },
+ "description": "Electric bass with worn flatwound strings: full and round, little treble",
+ "source": "Swagbass by Karoryfer Samples (Karoryfer Lecolds)",
+ "url": "https://github.com/sfzinstruments/karoryfer.swagbass",
+ "mix": "plucked notes, tuned and evened out in volume; Ogg Opus mono 64 kbps",
+ "sampleRate": 48000,
+ "pitched": true,
+ "range": {
+  "lo": 21,
+  "hi": 67
+ },
+ "release": 0.08,
+ "notes": {
+  "21": {
+   "name": "A0",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 60,
+     "db": -27,
+     "samples": [
+      "A0-1-1.ogg",
+      "A0-1-2.ogg"
+     ]
+    },
+    {
+     "lo": 61,
+     "hi": 100,
+     "db": -21.2,
+     "samples": [
+      "A0-2-1.ogg",
+      "A0-2-2.ogg"
+     ]
+    },
+    {
+     "lo": 101,
+     "hi": 127,
+     "db": -17.3,
+     "samples": [
+      "A0-3-1.ogg",
+      "A0-3-2.ogg"
+     ]
+    }
+   ]
+  },
+  "24": {
+   "name": "C1",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 60,
+     "db": -28,
+     "samples": [
+      "C1-1-1.ogg",
+      "C1-1-2.ogg"
+     ]
+    },
+    {
+     "lo": 61,
+     "hi": 100,
+     "db": -21.8,
+     "samples": [
+      "C1-2-1.ogg",
+      "C1-2-2.ogg"
+     ]
+    },
+    {
+     "lo": 101,
+     "hi": 127,
+     "db": -16.8,
+     "samples": [
+      "C1-3-1.ogg",
+      "C1-3-2.ogg"
+     ]
+    }
+   ]
+  },
+  "27": {
+   "name": "D#1",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 60,
+     "db": -26.8,
+     "samples": [
+      "Ds1-1-1.ogg",
+      "Ds1-1-2.ogg"
+     ]
+    },
+    {
+     "lo": 61,
+     "hi": 100,
+     "db": -20.3,
+     "samples": [
+      "Ds1-2-1.ogg",
+      "Ds1-2-2.ogg"
+     ]
+    },
+    {
+     "lo": 101,
+     "hi": 127,
+     "db": -15.9,
+     "samples": [
+      "Ds1-3-1.ogg",
+      "Ds1-3-2.ogg"
+     ]
+    }
+   ]
+  },
+  "30": {
+   "name": "F#1",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 60,
+     "db": -28.1,
+     "samples": [
+      "Fs1-1-1.ogg",
+      "Fs1-1-2.ogg"
+     ]
+    },
+    {
+     "lo": 61,
+     "hi": 100,
+     "db": -21.4,
+     "samples": [
+      "Fs1-2-1.ogg",
+      "Fs1-2-2.ogg"
+     ]
+    },
+    {
+     "lo": 101,
+     "hi": 127,
+     "db": -15.3,
+     "samples": [
+      "Fs1-3-1.ogg",
+      "Fs1-3-2.ogg"
+     ]
+    }
+   ]
+  },
+  "31": {
+   "name": "G1",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 60,
+     "db": -27.3,
+     "samples": [
+      "G1-1-1.ogg",
+      "G1-1-2.ogg"
+     ]
+    },
+    {
+     "lo": 61,
+     "hi": 100,
+     "db": -21.9,
+     "samples": [
+      "G1-2-1.ogg",
+      "G1-2-2.ogg"
+     ]
+    },
+    {
+     "lo": 101,
+     "hi": 127,
+     "db": -16.2,
+     "samples": [
+      "G1-3-1.ogg",
+      "G1-3-2.ogg"
+     ]
+    }
+   ]
+  },
+  "33": {
+   "name": "A1",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 60,
+     "db": -25.7,
+     "samples": [
+      "A1-1-1.ogg",
+      "A1-1-2.ogg"
+     ]
+    },
+    {
+     "lo": 61,
+     "hi": 100,
+     "db": -20,
+     "samples": [
+      "A1-2-1.ogg",
+      "A1-2-2.ogg"
+     ]
+    },
+    {
+     "lo": 101,
+     "hi": 127,
+     "db": -15.6,
+     "samples": [
+      "A1-3-1.ogg",
+      "A1-3-2.ogg"
+     ]
+    }
+   ]
+  },
+  "36": {
+   "name": "C2",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 60,
+     "db": -25.6,
+     "samples": [
+      "C2-1-1.ogg",
+      "C2-1-2.ogg"
+     ]
+    },
+    {
+     "lo": 61,
+     "hi": 100,
+     "db": -20,
+     "samples": [
+      "C2-2-1.ogg",
+      "C2-2-2.ogg"
+     ]
+    },
+    {
+     "lo": 101,
+     "hi": 127,
+     "db": -15.7,
+     "samples": [
+      "C2-3-1.ogg",
+      "C2-3-2.ogg"
+     ]
+    }
+   ]
+  },
+  "38": {
+   "name": "D2",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 60,
+     "db": -29.5,
+     "samples": [
+      "D2-1-1.ogg",
+      "D2-1-2.ogg"
+     ]
+    },
+    {
+     "lo": 61,
+     "hi": 100,
+     "db": -21.2,
+     "samples": [
+      "D2-2-1.ogg",
+      "D2-2-2.ogg"
+     ]
+    },
+    {
+     "lo": 101,
+     "hi": 127,
+     "db": -17.3,
+     "samples": [
+      "D2-3-1.ogg",
+      "D2-3-2.ogg"
+     ]
+    }
+   ]
+  },
+  "39": {
+   "name": "D#2",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 60,
+     "db": -26.2,
+     "samples": [
+      "Ds2-1-1.ogg",
+      "Ds2-1-2.ogg"
+     ]
+    },
+    {
+     "lo": 61,
+     "hi": 100,
+     "db": -18.8,
+     "samples": [
+      "Ds2-2-1.ogg",
+      "Ds2-2-2.ogg"
+     ]
+    },
+    {
+     "lo": 101,
+     "hi": 127,
+     "db": -16.3,
+     "samples": [
+      "Ds2-3-1.ogg",
+      "Ds2-3-2.ogg"
+     ]
+    }
+   ]
+  },
+  "42": {
+   "name": "F#2",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 60,
+     "db": -24.5,
+     "samples": [
+      "Fs2-1-1.ogg",
+      "Fs2-1-2.ogg"
+     ]
+    },
+    {
+     "lo": 61,
+     "hi": 100,
+     "db": -18.2,
+     "samples": [
+      "Fs2-2-1.ogg",
+      "Fs2-2-2.ogg"
+     ]
+    },
+    {
+     "lo": 101,
+     "hi": 127,
+     "db": -15.8,
+     "samples": [
+      "Fs2-3-1.ogg",
+      "Fs2-3-2.ogg"
+     ]
+    }
+   ]
+  },
+  "45": {
+   "name": "A2",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 60,
+     "db": -24.9,
+     "samples": [
+      "A2-1-1.ogg",
+      "A2-1-2.ogg"
+     ]
+    },
+    {
+     "lo": 61,
+     "hi": 100,
+     "db": -20,
+     "samples": [
+      "A2-2-1.ogg",
+      "A2-2-2.ogg"
+     ]
+    },
+    {
+     "lo": 101,
+     "hi": 127,
+     "db": -16.6,
+     "samples": [
+      "A2-3-1.ogg",
+      "A2-3-2.ogg"
+     ]
+    }
+   ]
+  },
+  "48": {
+   "name": "C3",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 60,
+     "db": -28,
+     "samples": [
+      "C3-1-1.ogg",
+      "C3-1-2.ogg"
+     ]
+    },
+    {
+     "lo": 61,
+     "hi": 100,
+     "db": -21.2,
+     "samples": [
+      "C3-2-1.ogg",
+      "C3-2-2.ogg"
+     ]
+    },
+    {
+     "lo": 101,
+     "hi": 127,
+     "db": -16.5,
+     "samples": [
+      "C3-3-1.ogg",
+      "C3-3-2.ogg"
+     ]
+    }
+   ]
+  },
+  "51": {
+   "name": "D#3",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 60,
+     "db": -25.7,
+     "samples": [
+      "Ds3-1-1.ogg",
+      "Ds3-1-2.ogg"
+     ]
+    },
+    {
+     "lo": 61,
+     "hi": 100,
+     "db": -20.2,
+     "samples": [
+      "Ds3-2-1.ogg",
+      "Ds3-2-2.ogg"
+     ]
+    },
+    {
+     "lo": 101,
+     "hi": 127,
+     "db": -16.5,
+     "samples": [
+      "Ds3-3-1.ogg",
+      "Ds3-3-2.ogg"
+     ]
+    }
+   ]
+  },
+  "54": {
+   "name": "F#3",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 60,
+     "db": -28.3,
+     "samples": [
+      "Fs3-1-1.ogg",
+      "Fs3-1-2.ogg"
+     ]
+    },
+    {
+     "lo": 61,
+     "hi": 100,
+     "db": -20.7,
+     "samples": [
+      "Fs3-2-1.ogg",
+      "Fs3-2-2.ogg"
+     ]
+    },
+    {
+     "lo": 101,
+     "hi": 127,
+     "db": -16.7,
+     "samples": [
+      "Fs3-3-1.ogg",
+      "Fs3-3-2.ogg"
+     ]
+    }
+   ]
+  },
+  "57": {
+   "name": "A3",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 60,
+     "db": -24.9,
+     "samples": [
+      "A3-1-1.ogg",
+      "A3-1-2.ogg"
+     ]
+    },
+    {
+     "lo": 61,
+     "hi": 100,
+     "db": -20.2,
+     "samples": [
+      "A3-2-1.ogg",
+      "A3-2-2.ogg"
+     ]
+    },
+    {
+     "lo": 101,
+     "hi": 127,
+     "db": -16.3,
+     "samples": [
+      "A3-3-1.ogg",
+      "A3-3-2.ogg"
+     ]
+    }
+   ]
+  },
+  "60": {
+   "name": "C4",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 60,
+     "db": -23.7,
+     "samples": [
+      "C4-1-1.ogg",
+      "C4-1-2.ogg"
+     ]
+    },
+    {
+     "lo": 61,
+     "hi": 100,
+     "db": -18.9,
+     "samples": [
+      "C4-2-1.ogg",
+      "C4-2-2.ogg"
+     ]
+    },
+    {
+     "lo": 101,
+     "hi": 127,
+     "db": -16.5,
+     "samples": [
+      "C4-3-1.ogg",
+      "C4-3-2.ogg"
+     ]
+    }
+   ]
+  },
+  "63": {
+   "name": "D#4",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 60,
+     "db": -23.7,
+     "samples": [
+      "Ds4-1-1.ogg",
+      "Ds4-1-2.ogg"
+     ]
+    },
+    {
+     "lo": 61,
+     "hi": 100,
+     "db": -19,
+     "samples": [
+      "Ds4-2-1.ogg",
+      "Ds4-2-2.ogg"
+     ]
+    },
+    {
+     "lo": 101,
+     "hi": 127,
+     "db": -16.6,
+     "samples": [
+      "Ds4-3-1.ogg",
+      "Ds4-3-2.ogg"
+     ]
+    }
+   ]
+  },
+  "66": {
+   "name": "F#4",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 60,
+     "db": -26.4,
+     "samples": [
+      "Fs4-1-1.ogg",
+      "Fs4-1-2.ogg"
+     ]
+    },
+    {
+     "lo": 61,
+     "hi": 100,
+     "db": -17.6,
+     "samples": [
+      "Fs4-2-1.ogg",
+      "Fs4-2-2.ogg"
+     ]
+    },
+    {
+     "lo": 101,
+     "hi": 127,
+     "db": -15.3,
+     "samples": [
+      "Fs4-3-1.ogg",
+      "Fs4-3-2.ogg"
+     ]
+    }
+   ]
+  },
+  "69": {
+   "name": "A4",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 60,
+     "db": -27.6,
+     "samples": [
+      "A4-1-1.ogg",
+      "A4-1-2.ogg"
+     ]
+    },
+    {
+     "lo": 61,
+     "hi": 100,
+     "db": -16.4,
+     "samples": [
+      "A4-2-1.ogg",
+      "A4-2-2.ogg"
+     ]
+    },
+    {
+     "lo": 101,
+     "hi": 127,
+     "db": -14.3,
+     "samples": [
+      "A4-3-1.ogg",
+      "A4-3-2.ogg"
+     ]
+    }
+   ]
+  }
+ }
+}

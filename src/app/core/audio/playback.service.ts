@@ -8,6 +8,7 @@ import { AudioDevicesService } from './audio-devices.service';
 import { AudioLibraryService } from './audio-library.service';
 import { InstrumentService, KitRef } from '../instruments/instrument.service';
 import { kitVoice, velocityLayer } from '../instruments/kit';
+import type { EffectSpectrum } from '../effects/effect-nodes';
 import { MASTER_ID } from '../montage/montage.model';
 import { MIDI_LOOKAHEAD, MasterStrip, MixService, ScheduledMix, differsOnlyLive, releaseMix } from './mix.service';
 import { ProcessedAudioService } from './processed-audio.service';
@@ -309,6 +310,13 @@ export class PlaybackService {
     if (!this.playing()) return 0;
     if (trackId === MASTER_ID) return this.strip?.reduction(effectId) ?? 0;
     return this.mixes[0]?.tracks.get(trackId)?.effects.reduction(effectId) ?? 0;
+  }
+
+  /** Spectrum after an effect of a track (or of the master) at this moment of the playback; null when stopped. */
+  spectrum(trackId: string, effectId: string): EffectSpectrum | null {
+    if (!this.playing()) return null;
+    if (trackId === MASTER_ID) return this.strip?.spectrum(effectId) ?? null;
+    return this.mixes[0]?.tracks.get(trackId)?.effects.spectrum(effectId) ?? null;
   }
 
   /** The master channel of the current montage between the bus and the listening volume: built again when its chain changed. */

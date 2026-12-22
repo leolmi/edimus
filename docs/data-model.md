@@ -58,12 +58,12 @@ Formato, durata, canali e tempo rilevato **non** sono nel file: vengono ricavati
 Tipi e logica in `core/effects/effects.ts`, nodi audio in `core/effects/effect-nodes.ts`.
 
 ```ts
-TrackEffect { id: string /* unico nella traccia */; type: 'eq' | 'compressor' | 'echo' | 'reverb' | 'saturation';
+TrackEffect { id: string /* unico nella traccia */; type: 'eq' | 'peq' | 'compressor' | 'echo' | 'reverb' | 'saturation';
               bypass?: boolean; params: Record<string, number | string> }
 ```
 
 - Ogni tipo ha un `EffectDescriptor` (`EFFECTS`): parametri con id, etichetta, minimo, massimo,
-  valore iniziale, unità (`dB`, `Hz`, `%`, `ms`, `ratio`), scala logaritmica, fader al posto della
+  valore iniziale, unità (`dB`, `Hz`, `%`, `ms`, `ratio`, `q`), scala logaritmica, fader al posto della
   manopola; oppure scelta tra valori fissi (`choice`, es. la divisione dell'eco). Più i preset. Il
   pannello costruisce i controlli dalla scheda, la lettura del file e l'MCP ne validano i valori
   (`sanitizeEffects`: tipi sconosciuti scartati, valori riportati nell'intervallo, mancanti = iniziale).
@@ -297,3 +297,5 @@ Migrazioni:
   che non riconosce.
 - **15 → 16**: aggiunge solo i gruppi di clip (`Clip.group`, `MidiClip.group`, vedi *Gruppi*), nulla da convertire: le
   versioni precedenti li perderebbero al salvataggio.
+- **16 → 17**: aggiunge solo l'equalizzatore parametrico (effetto `peq`), nulla da convertire: le versioni precedenti lo
+  scarterebbero.

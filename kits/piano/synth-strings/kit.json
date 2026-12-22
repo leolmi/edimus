@@ -1,0 +1,234 @@
+{
+ "format": 1,
+ "id": "synth-strings",
+ "version": "1.0.0",
+ "instrument": "piano",
+ "name": "Synth Strings 1 (FreePats)",
+ "label": {
+  "it": "Synth · archi",
+  "en": "Synth · strings"
+ },
+ "summary": {
+  "it": "Archi sintetici larghi, per tappeti",
+  "en": "Wide synthetic strings, for backgrounds"
+ },
+ "description": "Wide synthetic strings, for backgrounds",
+ "source": "FreePats project, Synth Strings 1 (ZynAddSubFX)",
+ "url": "https://github.com/freepats/synth-strings-1",
+ "license": "CC0-1.0",
+ "mix": "volume set by the velocity and evened out between the notes, held notes looped; Ogg Opus mono 80 kbps",
+ "sampleRate": 48000,
+ "pitched": true,
+ "polyphonic": true,
+ "range": {
+  "lo": 24,
+  "hi": 100
+ },
+ "release": 0.6,
+ "notes": {
+  "30": {
+   "name": "F#1",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 127,
+     "db": -23.3,
+     "samples": [
+      "Fs1-1.ogg"
+     ],
+     "loop": {
+      "start": 0.16,
+      "end": 14.228958333333333
+     }
+    }
+   ]
+  },
+  "36": {
+   "name": "C2",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 127,
+     "db": -22.5,
+     "samples": [
+      "C2-1.ogg"
+     ],
+     "loop": {
+      "start": 0.16,
+      "end": 5.101
+     }
+    }
+   ]
+  },
+  "42": {
+   "name": "F#2",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 127,
+     "db": -22.7,
+     "samples": [
+      "Fs2-1.ogg"
+     ],
+     "loop": {
+      "start": 0.16,
+      "end": 8.943291666666667
+     }
+    }
+   ]
+  },
+  "48": {
+   "name": "C3",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 127,
+     "db": -23,
+     "samples": [
+      "C3-1.ogg"
+     ],
+     "loop": {
+      "start": 0.16,
+      "end": 5.1214375
+     }
+    }
+   ]
+  },
+  "54": {
+   "name": "F#3",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 127,
+     "db": -22.8,
+     "samples": [
+      "Fs3-1.ogg"
+     ],
+     "loop": {
+      "start": 0.16,
+      "end": 5.074458333333333
+     }
+    }
+   ]
+  },
+  "60": {
+   "name": "C4",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 127,
+     "db": -23.3,
+     "samples": [
+      "C4-1.ogg"
+     ],
+     "loop": {
+      "start": 0.16,
+      "end": 8.207770833333333
+     }
+    }
+   ]
+  },
+  "66": {
+   "name": "F#4",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 127,
+     "db": -23.3,
+     "samples": [
+      "Fs4-1.ogg"
+     ],
+     "loop": {
+      "start": 0.16,
+      "end": 5.847895833333333
+     }
+    }
+   ]
+  },
+  "72": {
+   "name": "C5",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 127,
+     "db": -23.1,
+     "samples": [
+      "C5-1.ogg"
+     ],
+     "loop": {
+      "start": 0.16,
+      "end": 4.186395833333333
+     }
+    }
+   ]
+  },
+  "78": {
+   "name": "F#5",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 127,
+     "db": -22.9,
+     "samples": [
+      "Fs5-1.ogg"
+     ],
+     "loop": {
+      "start": 0.16,
+      "end": 2.9945416666666667
+     }
+    }
+   ]
+  },
+  "84": {
+   "name": "C6",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 127,
+     "db": -22.8,
+     "samples": [
+      "C6-1.ogg"
+     ],
+     "loop": {
+      "start": 0.16,
+      "end": 1.8631458333333333
+     }
+    }
+   ]
+  },
+  "90": {
+   "name": "F#6",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 127,
+     "db": -22.8,
+     "samples": [
+      "Fs6-1.ogg"
+     ],
+     "loop": {
+      "start": 0.16,
+      "end": 4.2947291666666665
+     }
+    }
+   ]
+  },
+  "96": {
+   "name": "C7",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 127,
+     "db": -23,
+     "samples": [
+      "C7-1.ogg"
+     ],
+     "loop": {
+      "start": 0.16,
+      "end": 3.014625
+     }
+    }
+   ]
+  }
+ }
+}

@@ -1,0 +1,302 @@
+{
+ "format": 1,
+ "id": "organ-perc",
+ "version": "1.0.0",
+ "instrument": "piano",
+ "name": "Percussive organ (FreePats)",
+ "label": {
+  "it": "Organo Hammond · percussivo",
+  "en": "Tonewheel organ · percussive"
+ },
+ "summary": {
+  "it": "Organo a ruote foniche con la percussione sull’attacco: assoli e jazz",
+  "en": "Tonewheel organ with percussion on the attack: solos and jazz"
+ },
+ "description": "Tonewheel organ with percussion on the attack: solos and jazz",
+ "source": "FreePats project, Percussive organ emulation (recorded from setBfree)",
+ "url": "https://freepats.zenvoid.org/Organ/electric-organ.html",
+ "license": "CC0-1.0",
+ "mix": "volume set by the velocity and evened out between the notes, held notes looped; Ogg Opus stereo 112 kbps",
+ "sampleRate": 48000,
+ "pitched": true,
+ "polyphonic": true,
+ "range": {
+  "lo": 31,
+  "hi": 98
+ },
+ "release": 0.08,
+ "notes": {
+  "36": {
+   "name": "C2",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 127,
+     "db": -22.2,
+     "samples": [
+      "C2-1.ogg"
+     ],
+     "loop": {
+      "start": 1.89,
+      "end": 6.67675
+     }
+    }
+   ]
+  },
+  "40": {
+   "name": "E2",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 127,
+     "db": -23,
+     "samples": [
+      "E2-1.ogg"
+     ],
+     "loop": {
+      "start": 1.47,
+      "end": 4.540625
+     }
+    }
+   ]
+  },
+  "44": {
+   "name": "G#2",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 127,
+     "db": -23.6,
+     "samples": [
+      "Gs2-1.ogg"
+     ],
+     "loop": {
+      "start": 0.84,
+      "end": 5.803020833333333
+     }
+    }
+   ]
+  },
+  "48": {
+   "name": "C3",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 127,
+     "db": -23.5,
+     "samples": [
+      "C3-1.ogg"
+     ],
+     "loop": {
+      "start": 1.68,
+      "end": 4.341333333333333
+     }
+    }
+   ]
+  },
+  "52": {
+   "name": "E3",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 127,
+     "db": -22.7,
+     "samples": [
+      "E3-1.ogg"
+     ],
+     "loop": {
+      "start": 1.89,
+      "end": 5.203666666666667
+     }
+    }
+   ]
+  },
+  "56": {
+   "name": "G#3",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 127,
+     "db": -23,
+     "samples": [
+      "Gs3-1.ogg"
+     ],
+     "loop": {
+      "start": 0.84,
+      "end": 4.1540625
+     }
+    }
+   ]
+  },
+  "60": {
+   "name": "C4",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 127,
+     "db": -22.4,
+     "samples": [
+      "C4-1.ogg"
+     ],
+     "loop": {
+      "start": 1.05,
+      "end": 4.384125
+     }
+    }
+   ]
+  },
+  "64": {
+   "name": "E4",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 127,
+     "db": -22.7,
+     "samples": [
+      "E4-1.ogg"
+     ],
+     "loop": {
+      "start": 1.89,
+      "end": 3.5468125
+     }
+    }
+   ]
+  },
+  "68": {
+   "name": "G#4",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 127,
+     "db": -22.8,
+     "samples": [
+      "Gs4-1.ogg"
+     ],
+     "loop": {
+      "start": 0.84,
+      "end": 2.4827708333333334
+     }
+    }
+   ]
+  },
+  "72": {
+   "name": "C5",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 127,
+     "db": -22.3,
+     "samples": [
+      "C5-1.ogg"
+     ],
+     "loop": {
+      "start": 1.89,
+      "end": 3.5761875
+     }
+    }
+   ]
+  },
+  "76": {
+   "name": "E5",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 127,
+     "db": -23,
+     "samples": [
+      "E5-1.ogg"
+     ],
+     "loop": {
+      "start": 1.89,
+      "end": 3.495125
+     }
+    }
+   ]
+  },
+  "80": {
+   "name": "G#5",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 127,
+     "db": -24.2,
+     "samples": [
+      "Gs5-1.ogg"
+     ],
+     "loop": {
+      "start": 1.26,
+      "end": 4.5894375
+     }
+    }
+   ]
+  },
+  "84": {
+   "name": "C6",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 127,
+     "db": -25.2,
+     "samples": [
+      "C6-1.ogg"
+     ],
+     "loop": {
+      "start": 0.84,
+      "end": 2.342625
+     }
+    }
+   ]
+  },
+  "88": {
+   "name": "E6",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 127,
+     "db": -23.8,
+     "samples": [
+      "E6-1.ogg"
+     ],
+     "loop": {
+      "start": 1.47,
+      "end": 2.972875
+     }
+    }
+   ]
+  },
+  "92": {
+   "name": "G#6",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 127,
+     "db": -24.3,
+     "samples": [
+      "Gs6-1.ogg"
+     ],
+     "loop": {
+      "start": 1.26,
+      "end": 2.7643125
+     }
+    }
+   ]
+  },
+  "96": {
+   "name": "C7",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 127,
+     "db": -23.9,
+     "samples": [
+      "C7-1.ogg"
+     ],
+     "loop": {
+      "start": 1.05,
+      "end": 5.5063125
+     }
+    }
+   ]
+  }
+ }
+}

@@ -1,0 +1,94 @@
+{
+ "format": 1,
+ "id": "fretless-soft",
+ "version": "1.0.0",
+ "instrument": "bass",
+ "license": "Public domain",
+ "name": "LightCool Fretless",
+ "label": {
+  "it": "Basso fretless morbido · LightCool",
+  "en": "Soft fretless bass · LightCool"
+ },
+ "summary": {
+  "it": "Basso elettrico senza tasti, morbido e semplice",
+  "en": "Fretless electric bass, soft and simple"
+ },
+ "description": "Fretless electric bass, soft and simple",
+ "source": "GM LightCool Fretless Bass by Mr Forfs, adapted by Mike77154",
+ "url": "https://musical-artifacts.com/artifacts/5323",
+ "mix": "plucked notes, tuned and evened out in volume; Ogg Opus mono 64 kbps",
+ "sampleRate": 48000,
+ "pitched": true,
+ "range": {
+  "lo": 21,
+  "hi": 67
+ },
+ "release": 0.08,
+ "notes": {
+  "23": {
+   "name": "B0",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 127,
+     "db": -19.6,
+     "samples": [
+      "B0-1-1.ogg"
+     ]
+    }
+   ]
+  },
+  "28": {
+   "name": "E1",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 127,
+     "db": -19.8,
+     "samples": [
+      "E1-1-1.ogg"
+     ]
+    }
+   ]
+  },
+  "33": {
+   "name": "A1",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 127,
+     "db": -19.3,
+     "samples": [
+      "A1-1-1.ogg"
+     ]
+    }
+   ]
+  },
+  "38": {
+   "name": "D2",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 127,
+     "db": -19,
+     "samples": [
+      "D2-1-1.ogg"
+     ]
+    }
+   ]
+  },
+  "43": {
+   "name": "G2",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 127,
+     "db": -19.1,
+     "samples": [
+      "G2-1-1.ogg"
+     ]
+    }
+   ]
+  }
+ }
+}

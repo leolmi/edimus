@@ -1,0 +1,234 @@
+{
+ "format": 1,
+ "id": "synth-brass",
+ "version": "1.0.0",
+ "instrument": "piano",
+ "name": "Synth Brass 1 (FreePats)",
+ "label": {
+  "it": "Synth · ottoni",
+  "en": "Synth · brass"
+ },
+ "summary": {
+  "it": "Ottoni sintetici anni ’80, per accordi e stacchi",
+  "en": "80s synthetic brass, for chords and stabs"
+ },
+ "description": "80s synthetic brass, for chords and stabs",
+ "source": "FreePats project, Synth Brass 1 (ZynAddSubFX)",
+ "url": "https://github.com/freepats/synth-brass-1",
+ "license": "CC0-1.0",
+ "mix": "volume set by the velocity and evened out between the notes, held notes looped; Ogg Opus mono 80 kbps",
+ "sampleRate": 48000,
+ "pitched": true,
+ "polyphonic": true,
+ "range": {
+  "lo": 27,
+  "hi": 98
+ },
+ "release": 0.25,
+ "notes": {
+  "30": {
+   "name": "F#1",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 127,
+     "db": -22.9,
+     "samples": [
+      "Fs1-1.ogg"
+     ],
+     "loop": {
+      "start": 2.0835416666666666,
+      "end": 8.828958333333333
+     }
+    }
+   ]
+  },
+  "36": {
+   "name": "C2",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 127,
+     "db": -23.2,
+     "samples": [
+      "C2-1.ogg"
+     ],
+     "loop": {
+      "start": 2.2100625,
+      "end": 8.5955625
+     }
+    }
+   ]
+  },
+  "42": {
+   "name": "F#2",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 127,
+     "db": -23.3,
+     "samples": [
+      "Fs2-1.ogg"
+     ],
+     "loop": {
+      "start": 1.6533125,
+      "end": 9.5463125
+     }
+    }
+   ]
+  },
+  "48": {
+   "name": "C3",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 127,
+     "db": -23,
+     "samples": [
+      "C3-1.ogg"
+     ],
+     "loop": {
+      "start": 2.01825,
+      "end": 8.255145833333334
+     }
+    }
+   ]
+  },
+  "54": {
+   "name": "F#3",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 127,
+     "db": -22.7,
+     "samples": [
+      "Fs3-1.ogg"
+     ],
+     "loop": {
+      "start": 2.1059791666666667,
+      "end": 7.177041666666667
+     }
+    }
+   ]
+  },
+  "60": {
+   "name": "C4",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 127,
+     "db": -23,
+     "samples": [
+      "C4-1.ogg"
+     ],
+     "loop": {
+      "start": 3.0705,
+      "end": 5.8455625
+     }
+    }
+   ]
+  },
+  "66": {
+   "name": "F#4",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 127,
+     "db": -23.4,
+     "samples": [
+      "Fs4-1.ogg"
+     ],
+     "loop": {
+      "start": 2.599645833333333,
+      "end": 7.569395833333333
+     }
+    }
+   ]
+  },
+  "72": {
+   "name": "C5",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 127,
+     "db": -23,
+     "samples": [
+      "C5-1.ogg"
+     ],
+     "loop": {
+      "start": 1.4917291666666668,
+      "end": 3.988625
+     }
+    }
+   ]
+  },
+  "78": {
+   "name": "F#5",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 127,
+     "db": -22.4,
+     "samples": [
+      "Fs5-1.ogg"
+     ],
+     "loop": {
+      "start": 1.5980208333333332,
+      "end": 6.077833333333333
+     }
+    }
+   ]
+  },
+  "84": {
+   "name": "C6",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 127,
+     "db": -22.9,
+     "samples": [
+      "C6-1.ogg"
+     ],
+     "loop": {
+      "start": 1.7010208333333334,
+      "end": 5.099645833333334
+     }
+    }
+   ]
+  },
+  "90": {
+   "name": "F#6",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 127,
+     "db": -23,
+     "samples": [
+      "Fs6-1.ogg"
+     ],
+     "loop": {
+      "start": 2.1963958333333333,
+      "end": 6.216541666666667
+     }
+    }
+   ]
+  },
+  "96": {
+   "name": "C7",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 127,
+     "db": -23.6,
+     "samples": [
+      "C7-1.ogg"
+     ],
+     "loop": {
+      "start": 1.8271458333333332,
+      "end": 6.87525
+     }
+    }
+   ]
+  }
+ }
+}

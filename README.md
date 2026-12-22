@@ -23,7 +23,7 @@ Monta, taglia, metti a tempo e mixa i tuoi brani senza mai toccare i file origin
   l'intonazione) oppure varispeed come un nastro, clip per clip.
 - **Volume preciso**: inviluppo per clip con curve, fade e dissolvenze incrociate che seguono la
   clip, più il volume per traccia.
-- **Effetti per traccia**: equalizzatore, compressore, eco a tempo, riverbero e saturazione, con
+- **Effetti per traccia**: equalizzatore semplice e parametrico (6 bande, curva e spettro), compressore, eco a tempo, riverbero e saturazione, con
   preset e controlli in stile studio; si sentono mentre li regoli. Dettagli in
   [docs/effects.md](docs/effects.md).
 - **Canale master**: una striscia a sinistra delle tracce con il livello del mix, il suo volume e gli

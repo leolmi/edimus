@@ -31,10 +31,12 @@ stereo mix, which is rendered by \`export\`.
   (-100 left … 0 centre … 100 right, after the volume), \`effects\`, the audio \`input\` it records
   from (device and channels, set with \`set_track\`; devices from \`list_inputs\`; none = the input of
   the Settings) and clips. Tracks are mixed together; when any track is soloed only soloed tracks are heard.
-- **effects** — a chain per track (eq, compressor, echo, reverb, saturation), applied in order to the
+- **effects** — a chain per track (eq, peq, compressor, echo, reverb, saturation), applied in order to the
   sum of its clips, before the track volume; heard live and in the export (which keeps the tails of
   echoes and reverbs). Each has \`params\` in human units (dB, Hz, %, ms, ratio; the echo time is a
   note division following the tempo of the track's first clip) and may be \`bypass\`ed.
+  \`eq\` is the quick equalizer; \`peq\` the parametric one: low cut, low shelf, two bells (\`mid1\`, \`mid2\`, width \`mid1Q\`: higher =
+  narrower), high shelf, high cut (slopes "12" or "24" dB/octave as strings) and \`output\`. The cuts are off until \`lowCutOn\` / \`highCutOn\`: "on".
   \`list_effects\` gives ids, ranges, defaults and presets; \`set_effects\` replaces the chain.
 - **master** — the master channel (\`master\` in \`get_state\`): the sum of all the tracks goes through
   its effect chain, then its \`volumeDb\`; what is heard and exported. Use trackId \`"master"\` with
@@ -77,7 +79,7 @@ stereo mix, which is rendered by \`export\`.
   \`set_track\` {trackId, kit} changes the kit, the notes stay).
   A kit not installed (a montage from another PC) stays written in the montage: \`get_state\` marks the track
   \`kitMissing\` and it plays \`playedKit\`, the default kit of its instrument.
-  Only the default kit of each instrument ships with the app; the others (e.g. \`growly\`, \`sneakybass\`, \`iowa\`) are
+  Only the default kit of each instrument ships with the app; the others (e.g. \`growly\`, \`sneakybass\`, \`rhodes\`, \`organ\`, \`iowa\`) are
   downloaded from the catalog of edimus: \`list_instruments\` {catalog: true} lists them, \`install_kit\` {kit} downloads one.
   Both go to the network: use them only when the user asks (or agrees when you propose it, e.g. for a \`kitMissing\` track).
   Volume, pan, effects, mute and solo work as for audio tracks; the export includes it.
@@ -186,8 +188,10 @@ stereo mix, which is rendered by \`export\`.
 ## Bass: composing in words
 0. Kits: \`meatbass\` double bass, warm with a clear attack (default; walking lines, swing), \`growly\` electric
    bass (rock, funk, pop), \`sneakybass\` double bass played very softly, dark and mellow (ballads, quiet jazz);
-   \`growly\` and \`sneakybass\` are downloaded from the catalog (\`install_kit\`) when not installed.
-   For jazz prefer a double bass.
+   \`swagbass\` electric with worn flatwounds, full, the attack grows a lot with the velocity (fusion, modern jazz, smooth jazz),
+   \`pastabass\` electric, fingered, soft and even (smooth jazz, ballads), \`fretless\` fretless with three dynamics (singing lines),
+   \`fretless-soft\` fretless, simpler and softer (the velocity changes only the volume). All but \`meatbass\` are downloaded from the
+   catalog (\`install_kit\`) when not installed. For swing prefer a double bass; for a darker or brighter electric one use the parametric equalizer of the track (\`peq\`).
 1. \`add_midi_track\` {instrument: "bass", kit}, then a clip with \`set_midi_clip\`: same start, bpm and meter
    as the drum clip it plays with (its bar lines must match).
 2. \`set_pattern\` with a grid whose rows are **notes** (sounding pitch, C4 = 60; the bass reads from
@@ -239,6 +243,11 @@ stereo mix, which is rendered by \`export\`.
   octaves or fifths (close chords get muddy). Jazz comping: short chords on off-beats (the "and" of 2 and 4, Charleston = 1 and
   the "and" of 2), leaving space; ballad: held chords or slow arpeggios; pop: steady quarters or broken chords.
   humanize 0.1-0.3.
+- **Keyboards**: kits of the same instrument "piano", downloaded with \`install_kit\`, then \`set_track\` {trackId, kit}. Electric pianos:
+  \`rhodes\` (warm, bell tone, barks above 95), \`wurlitzer\` (reedy, soul), \`pianet\` (soft, round), \`cp80\` (bright electric grand),
+  \`dx7\` (glassy 80s FM): write them like the piano. Tonewheel organs: \`organ\` (full), \`organ-perc\` (percussive attack, solos), \`organ-rock\`
+  (aggressive). Synths: \`synth-strings\`, \`synth-strings-2\`, \`synth-choir\` (pads), \`synth-brass\` (chords and stabs). Organs and synths hold
+  as long as the note, at the same level: write the real lengths, tie common notes between chords, no pedal; the velocity changes only the volume.
 
 ## Trumpet: composing in words
 1. \`add_midi_track\` {instrument: "trumpet"} (kit \`vsco\`, an open trumpet without vibrato, soft and breathy, recorded in a room; kit \`iowa\`, warm with a light vibrato, dry, downloaded from the catalog with \`install_kit\`; both E3-D6), then a clip with the
@@ -303,6 +312,8 @@ without leading and trailing silences; null while some audio is not ready.
 - Glue the whole mix and keep its peaks under control: \`set_effects\` {trackId: "master", effects:
   [{type: "compressor", params: {threshold: -12, ratio: 2, attack: 30}}, {type: "compressor",
   params: {threshold: -3, ratio: 20, attack: 1}}]} (a gentle compressor, then a limiter).
+- Make an electric bass darker and rounder: \`set_effects\` {trackId, effects: [{type: "peq", params: {lowFreq: 100, low: 2.5,
+  mid1Freq: 700, mid1: -2, mid1Q: 0.7, highCutOn: "on", highCut: 1100}}]}; other starting points in the presets of \`list_effects\`.
 - Warm up a voice: \`set_effects\` {trackId, effects: [{type: "eq", params: {lowCut: 100, high: 3}},
   {type: "compressor"}, {type: "reverb", params: {size: 35, mix: 15}}]}. To process only part of a
   clip, move that part to a new track (\`split\`, then \`move_clip\` with newTrack) and set effects there.

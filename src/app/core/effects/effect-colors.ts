@@ -1,7 +1,7 @@
 import type { EffectType } from './effects';
 
 /** Hue of each effect type: far apart, so the order of a chain reads at a glance. */
-const HUES: Record<EffectType, number> = { eq: 205, compressor: 32, echo: 275, reverb: 165, saturation: 355 };
+const HUES: Record<EffectType, number> = { eq: 205, peq: 240, compressor: 32, echo: 275, reverb: 165, saturation: 355 };
 
 /** Color of an effect type and of the text on it. */
 export interface EffectColor {

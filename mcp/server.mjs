@@ -506,14 +506,14 @@ appTool(
   'Set track effects',
   'Replaces the effect chain of a track (applied in order to the sum of its clips, before the track volume; empty list = no effects). ' +
     'trackId "master": the chain of the master channel, applied to the mix of all the tracks before the master volume (e.g. a gentle compressor and a limiter at the end). ' +
-    'Types: eq, compressor, echo, reverb, saturation; parameter ids, units and ranges from list_effects (missing parameters keep ' +
+    'Types: eq, peq (parametric equalizer, 6 bands), compressor, echo, reverb, saturation; parameter ids, units and ranges from list_effects (missing parameters keep ' +
     'their current value when the effect stays in the same position with the same type, otherwise their default). ' +
     'bypass: true keeps the effect but lets the audio through unchanged. The export keeps the tails of echoes and reverbs.',
   {
     trackId: z.string().describe('Track id, or "master" for the master channel'),
     effects: z.array(
       z.object({
-        type: z.enum(['eq', 'compressor', 'echo', 'reverb', 'saturation']),
+        type: z.enum(['eq', 'peq', 'compressor', 'echo', 'reverb', 'saturation']),
         bypass: z.boolean().optional(),
         params: z.record(z.string(), z.union([z.number(), z.string()])).optional().describe('Values by parameter id, in the units of list_effects'),
       }),
@@ -544,7 +544,7 @@ appTool(
   'Downloads a kit from the catalog of edimus (list_instruments with catalog: true) and installs it among the user kits: a track whose kit was ' +
     'missing (get_state kitMissing) then plays its own kit, and add_midi_track / set_track accept it. Downloads several MB from the network: ' +
     'use it only when the user asks or agrees.',
-  { kit: z.string().describe('Kit id from the catalog, e.g. growly, sneakybass, iowa') },
+  { kit: z.string().describe('Kit id from the catalog, e.g. growly, sneakybass, rhodes, organ, iowa') },
   { openWorldHint: true },
   // a slow connection: several MB
   10 * 60_000,
@@ -557,7 +557,7 @@ appTool(
   {
     instrument: z.enum(['drums', 'bass', 'piano', 'trumpet', 'trombone', 'sax']).optional().describe('Default drums'),
     name: z.string().optional().describe('Default: Drums / Bass / Piano / Trumpet / Trombone / Sax, in the language of the app'),
-    kit: z.string().optional().describe('Kit id of the instrument; default the first of list_instruments (virtuosity; double basses: meatbass, sneakybass; growly: electric bass; steinway: grand piano; vsco: open trumpet without vibrato; iowa: warm trumpet with vibrato; olds: tenor trombone; vcsl-tenor: tenor sax without vibrato). Only the defaults ship with the app: sneakybass, growly and iowa are installed with install_kit'),
+    kit: z.string().optional().describe('Kit id of the instrument; default the first of list_instruments (virtuosity; double basses: meatbass, sneakybass; electric basses: growly, swagbass, pastabass, fretless, fretless-soft; steinway: grand piano; keyboards, instrument piano: rhodes, wurlitzer, pianet, cp80, dx7 electric pianos, organ, organ-perc, organ-rock, synth-strings, synth-strings-2, synth-brass, synth-choir; vsco: open trumpet without vibrato; iowa: warm trumpet with vibrato; olds: tenor trombone; vcsl-tenor: tenor sax without vibrato). Only the defaults ship with the app: the others are installed with install_kit'),
   },
 );
 appTool(

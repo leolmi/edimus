@@ -1,0 +1,302 @@
+{
+ "format": 1,
+ "id": "organ",
+ "version": "1.0.0",
+ "instrument": "piano",
+ "name": "Drawbar organ (FreePats)",
+ "label": {
+  "it": "Organo Hammond · drawbar",
+  "en": "Tonewheel organ · drawbar"
+ },
+ "summary": {
+  "it": "Organo a ruote foniche: pieno e tenuto, jazz e gospel",
+  "en": "Tonewheel organ: full and sustained, jazz and gospel"
+ },
+ "description": "Tonewheel organ: full and sustained, jazz and gospel",
+ "source": "FreePats project, Drawbar organ emulation (recorded from setBfree)",
+ "url": "https://freepats.zenvoid.org/Organ/electric-organ.html",
+ "license": "CC0-1.0",
+ "mix": "volume set by the velocity and evened out between the notes, held notes looped; Ogg Opus mono 80 kbps",
+ "sampleRate": 48000,
+ "pitched": true,
+ "polyphonic": true,
+ "range": {
+  "lo": 33,
+  "hi": 98
+ },
+ "release": 0.08,
+ "notes": {
+  "36": {
+   "name": "C2",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 127,
+     "db": -23,
+     "samples": [
+      "C2-1.ogg"
+     ],
+     "loop": {
+      "start": 1.3189375,
+      "end": 8.002270833333334
+     }
+    }
+   ]
+  },
+  "40": {
+   "name": "E2",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 127,
+     "db": -23,
+     "samples": [
+      "E2-1.ogg"
+     ],
+     "loop": {
+      "start": 1.3583541666666668,
+      "end": 4.69625
+     }
+    }
+   ]
+  },
+  "44": {
+   "name": "G#2",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 127,
+     "db": -22.9,
+     "samples": [
+      "Gs2-1.ogg"
+     ],
+     "loop": {
+      "start": 2.3722916666666665,
+      "end": 5.640645833333333
+     }
+    }
+   ]
+  },
+  "48": {
+   "name": "C3",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 127,
+     "db": -22.6,
+     "samples": [
+      "C3-1.ogg"
+     ],
+     "loop": {
+      "start": 1.6748333333333334,
+      "end": 5.0011875
+     }
+    }
+   ]
+  },
+  "52": {
+   "name": "E3",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 127,
+     "db": -22.7,
+     "samples": [
+      "E3-1.ogg"
+     ],
+     "loop": {
+      "start": 1.6485,
+      "end": 5.0038125
+     }
+    }
+   ]
+  },
+  "56": {
+   "name": "G#3",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 127,
+     "db": -22.9,
+     "samples": [
+      "Gs3-1.ogg"
+     ],
+     "loop": {
+      "start": 0.7984375,
+      "end": 4.041729166666666
+     }
+    }
+   ]
+  },
+  "60": {
+   "name": "C4",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 127,
+     "db": -22.6,
+     "samples": [
+      "C4-1.ogg"
+     ],
+     "loop": {
+      "start": 0.8799166666666667,
+      "end": 4.221625
+     }
+    }
+   ]
+  },
+  "64": {
+   "name": "E4",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 127,
+     "db": -23.4,
+     "samples": [
+      "E4-1.ogg"
+     ],
+     "loop": {
+      "start": 1.0982916666666667,
+      "end": 4.121541666666666
+     }
+    }
+   ]
+  },
+  "68": {
+   "name": "G#4",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 127,
+     "db": -22.8,
+     "samples": [
+      "Gs4-1.ogg"
+     ],
+     "loop": {
+      "start": 1.2370208333333332,
+      "end": 4.628833333333334
+     }
+    }
+   ]
+  },
+  "72": {
+   "name": "C5",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 127,
+     "db": -22.9,
+     "samples": [
+      "C5-1.ogg"
+     ],
+     "loop": {
+      "start": 1.1395208333333333,
+      "end": 4.481458333333333
+     }
+    }
+   ]
+  },
+  "76": {
+   "name": "E5",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 127,
+     "db": -23.3,
+     "samples": [
+      "E5-1.ogg"
+     ],
+     "loop": {
+      "start": 1.1177916666666667,
+      "end": 4.428541666666667
+     }
+    }
+   ]
+  },
+  "80": {
+   "name": "G#5",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 127,
+     "db": -22.9,
+     "samples": [
+      "Gs5-1.ogg"
+     ],
+     "loop": {
+      "start": 1.2793125,
+      "end": 4.4400625
+     }
+    }
+   ]
+  },
+  "84": {
+   "name": "C6",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 127,
+     "db": -23.7,
+     "samples": [
+      "C6-1.ogg"
+     ],
+     "loop": {
+      "start": 1.3235208333333333,
+      "end": 4.3073125
+     }
+    }
+   ]
+  },
+  "88": {
+   "name": "E6",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 127,
+     "db": -23,
+     "samples": [
+      "E6-1.ogg"
+     ],
+     "loop": {
+      "start": 0.7488125,
+      "end": 3.7267916666666667
+     }
+    }
+   ]
+  },
+  "92": {
+   "name": "G#6",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 127,
+     "db": -23.5,
+     "samples": [
+      "Gs6-1.ogg"
+     ],
+     "loop": {
+      "start": 0.6052916666666667,
+      "end": 3.5735
+     }
+    }
+   ]
+  },
+  "96": {
+   "name": "C7",
+   "layers": [
+    {
+     "lo": 1,
+     "hi": 127,
+     "db": -23.1,
+     "samples": [
+      "C7-1.ogg"
+     ],
+     "loop": {
+      "start": 0.43245833333333333,
+      "end": 3.4017291666666667
+     }
+    }
+   ]
+  }
+ }
+}

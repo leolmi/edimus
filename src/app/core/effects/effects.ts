@@ -7,7 +7,7 @@ import { MASTER_ID, type Montage, type Track, withMaster } from '../montage/mont
  * and its presets): the panel builds its controls from it, the montage file is validated with
  * it, the MCP tool takes its parameter ids. The audio nodes are in `effect-nodes.ts`.
  */
-export type EffectType = 'eq' | 'compressor' | 'echo' | 'reverb' | 'saturation';
+export type EffectType = 'eq' | 'peq' | 'compressor' | 'echo' | 'reverb' | 'saturation';
 export type EffectValue = number | string;
 
 /** An effect in the chain of a track. */
@@ -21,7 +21,7 @@ export interface TrackEffect {
   params: Record<string, EffectValue>;
 }
 
-export type ParamUnit = 'dB' | 'Hz' | '%' | 'ms' | 'ratio';
+export type ParamUnit = 'dB' | 'Hz' | '%' | 'ms' | 'ratio' | 'q';
 
 export interface NumberParam {
   kind: 'number';
@@ -62,8 +62,11 @@ export interface EffectDescriptor {
   presets: readonly EffectPreset[];
   /** Shows how much the effect is reducing the level, while playing (compressor). */
   meter?: 'reduction';
-  /** Picture of the settings above the controls (compressor: transfer curve and attack/release). */
-  graph?: 'compressor';
+  /**
+   * Picture of the settings above the controls (compressor: transfer curve and attack/release), or
+   * the whole front of the parametric equalizer (curve with its points, controls of the chosen band).
+   */
+  graph?: 'compressor' | 'peq';
 }
 
 /** Echo divisions, as fractions of a whole note ("1/8." = dotted eighth), in beats (quarter notes). */
@@ -101,6 +104,12 @@ const ms = (id: string, label: TranslationKey, min: number, max: number, def: nu
   log,
 });
 
+/** Switch of a band. */
+const onOff = (id: string, on: boolean): ChoiceParam => ({ kind: 'choice', id, label: 'fx.bandOn', options: ['off', 'on'], default: on ? 'on' : 'off' });
+/** Slope of a cut (dB per octave). */
+const slope = (id: string): ChoiceParam => ({ kind: 'choice', id, label: 'fx.slope', options: ['12', '24'], default: '12' });
+const width = (id: string): NumberParam => ({ kind: 'number', id, label: 'fx.width', min: 0.3, max: 10, default: 1, unit: 'q', log: true });
+
 export const EFFECTS: readonly EffectDescriptor[] = [
   {
     type: 'eq',
@@ -118,6 +127,54 @@ export const EFFECTS: readonly EffectDescriptor[] = [
       { name: 'fx.preset.radio', params: { lowCut: 500, low: -15, mid: 6, midFreq: 1500, high: -15 } },
       { name: 'fx.preset.warm', params: { low: 4, mid: -1, midFreq: 800, high: -3 } },
       { name: 'fx.preset.bright', params: { lowCut: 60, mid: 1, midFreq: 5000, high: 5 } },
+    ],
+  },
+  {
+    // the bands are described in parametric-eq.ts
+    type: 'peq',
+    label: 'fx.peq',
+    short: 'fx.short.peq',
+    graph: 'peq',
+    params: [
+      onOff('lowCutOn', false),
+      hz('lowCut', 'fx.freq', 20, 1000, 40),
+      slope('lowCutSlope'),
+      onOff('lowOn', true),
+      hz('lowFreq', 'fx.freq', 30, 1000, 120),
+      db('low', 'fx.gain', -18, 18, 0),
+      onOff('mid1On', true),
+      hz('mid1Freq', 'fx.freq', 40, 16000, 500),
+      db('mid1', 'fx.gain', -18, 18, 0),
+      width('mid1Q'),
+      onOff('mid2On', true),
+      hz('mid2Freq', 'fx.freq', 40, 16000, 2500),
+      db('mid2', 'fx.gain', -18, 18, 0),
+      width('mid2Q'),
+      onOff('highOn', true),
+      hz('highFreq', 'fx.freq', 1000, 16000, 6000),
+      db('high', 'fx.gain', -18, 18, 0),
+      onOff('highCutOn', false),
+      hz('highCut', 'fx.freq', 200, 20000, 12000),
+      slope('highCutSlope'),
+      db('output', 'fx.output', -18, 18, 0, true),
+    ],
+    presets: [
+      { name: 'fx.preset.bassVelvet', params: { lowFreq: 100, low: 2.5, mid1Freq: 700, mid1: -2, mid1Q: 0.7, highCutOn: 'on', highCut: 1100 } },
+      {
+        name: 'fx.preset.bassForward',
+        params: { lowCutOn: 'on', lowCut: 35, lowFreq: 90, low: -2, mid1Freq: 800, mid1: 5, mid1Q: 0.9, mid2Freq: 1600, mid2: 2, highCutOn: 'on', highCut: 5000, output: -2 },
+      },
+      {
+        name: 'fx.preset.bassDefined',
+        params: { lowCutOn: 'on', lowCut: 35, lowFreq: 80, low: 1.5, mid1Freq: 300, mid1: -3, mid2Freq: 2200, mid2: 3, mid2Q: 0.9, highFreq: 5000, high: 2.5 },
+      },
+      { name: 'fx.preset.rhodesWarm', params: { lowFreq: 150, low: 2, mid1Freq: 450, mid1: -1.5, highFreq: 3500, high: -3, highCutOn: 'on', highCut: 9000 } },
+      { name: 'fx.preset.organBack', params: { lowCutOn: 'on', lowCut: 120, mid1Freq: 1000, mid1: -3, mid1Q: 0.7, highFreq: 3000, high: -4, highCutOn: 'on', highCut: 6000 } },
+      {
+        name: 'fx.preset.voice',
+        params: { lowCutOn: 'on', lowCut: 90, lowCutSlope: '24', mid1Freq: 300, mid1: -2.5, mid1Q: 1.2, mid2Freq: 3200, mid2: 2.5, highFreq: 9000, high: 2 },
+      },
+      { name: 'fx.preset.lowCleanup', params: { lowCutOn: 'on', lowCut: 40, lowCutSlope: '24', mid1Freq: 250, mid1: -3, mid1Q: 1.2 } },
     ],
   },
   {
@@ -204,6 +261,8 @@ export function roundParam(param: NumberParam, value: number): number {
       return Math.round(v * 10) / 10;
     case 'Hz':
       return v >= 1000 ? Math.round(v / 10) * 10 : Math.round(v);
+    case 'q':
+      return Math.round(v * 100) / 100;
     default:
       return Math.round(v);
   }
@@ -233,6 +292,8 @@ export function formatParam(param: EffectParam, value: EffectValue): string {
       return v >= 1000 ? `${(v / 1000).toFixed(v >= 10000 ? 1 : 2)} kHz` : `${Math.round(v)} Hz`;
     case 'ratio':
       return `${v.toFixed(1)}:1`;
+    case 'q':
+      return v.toFixed(2);
     case '%':
       return `${Math.round(v)}%`;
     case 'ms':

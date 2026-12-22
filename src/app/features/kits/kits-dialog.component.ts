@@ -281,7 +281,7 @@ export class KitsDialogComponent {
     return TYPES.map((type) => {
       const installed = this.registry.kits(type);
       const offered = catalog.filter((k) => k.instrument === type && this.catalog.status(k) !== 'installed');
-      return { type, title: `midi.${type}` as TranslationKey, installed, catalog: offered, count: installed.length + offered.length };
+      return { type, title: (type === 'piano' ? 'midi.keys' : `midi.${type}`) as TranslationKey, installed, catalog: offered, count: installed.length + offered.length };
     });
   });
 
