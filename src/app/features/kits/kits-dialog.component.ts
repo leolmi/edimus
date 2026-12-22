@@ -1,9 +1,10 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
-import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MAT_DIALOG_DATA, MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
+import { MatListModule } from '@angular/material/list';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
+import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSelectModule } from '@angular/material/select';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { AskService } from '../../core/ask.service';
@@ -11,11 +12,13 @@ import { I18nService } from '../../core/i18n/i18n.service';
 import type { TranslationKey } from '../../core/i18n/it';
 import { TranslatePipe } from '../../core/i18n/translate.pipe';
 import { DEFAULT_KITS } from '../../core/instruments/kit';
-import { CatalogKit, DownloadResult, KitCatalogService } from '../../core/instruments/kit-catalog.service';
+import { CatalogKit, CatalogStatus, DownloadResult, KitCatalogService } from '../../core/instruments/kit-catalog.service';
+import { KitPreviewService } from '../../core/instruments/kit-preview.service';
 import { AvailableKit, KitRegistryService } from '../../core/instruments/kit-registry.service';
 import type { InstrumentType } from '../../core/montage/montage.model';
 import { MontageService } from '../../core/montage/montage.service';
 import type { KitEntry } from '../../core/platform/kit-store.port';
+import { ShellPort } from '../../core/platform/shell.port';
 import { SettingsService } from '../../core/settings.service';
 import { FieldComponent } from '../../shared/controls/field.component';
 
@@ -43,115 +46,162 @@ export function openKitsDialog(dialogs: MatDialog, data: KitsDialogData = {}): v
     if (data.download?.length) void window.download(data.download);
     return;
   }
-  dialogs.open(KitsDialogComponent, { id: KITS_DIALOG, data, autoFocus: 'dialog' });
+  dialogs.open(KitsDialogComponent, { id: KITS_DIALOG, data, autoFocus: 'dialog', maxWidth: '95vw' });
+}
+
+/** A kit as listed: installed, or of the catalog (to download, to update, too new for the app). */
+interface KitRow {
+  key: string;
+  name: string;
+  summary: string;
+  meta: string;
+  icon: string;
+  installed?: AvailableKit;
+  catalog?: CatalogKit;
+  status?: CatalogStatus;
+  /** It can be heard. */
+  preview: boolean;
+  source?: string;
+  url?: string;
+  license?: string;
 }
 
 /**
- * Instruments window: one category (kind of instrument) at a time, with a search on name, id and description and a
- * filter (all, installed, to download); in it the kits installed (with Remove for the user ones), in the catalog of
- * the repository (Download, Update; read when the window opens, never by itself) and those that cannot be used, with
- * the reason; Add from folder, Open the kits folder and Refresh.
+ * Instruments window: the kinds of instrument at the side, the kits of the chosen one in the middle, with a search on
+ * name, id and description and a filter (all, installed, to download). Each kit has a preview to hear, its information
+ * (author, license) and, by its state, Download, Update or Remove; the catalog of the repository is read when the
+ * window opens, never by itself. The kits that cannot be used have a category of their own, with the reason. Below:
+ * Add from folder, Open the kits folder and Refresh.
  */
 @Component({
   selector: 'app-kits-dialog',
-  imports: [MatButtonModule, MatButtonToggleModule, MatDialogModule, MatIconModule, MatProgressBarModule, MatSelectModule, MatTooltipModule, FieldComponent, TranslatePipe],
+  imports: [MatButtonModule, MatDialogModule, MatIconModule, MatListModule, MatProgressBarModule, MatProgressSpinnerModule, MatSelectModule, MatTooltipModule, FieldComponent, TranslatePipe],
   template: `
     <h2 mat-dialog-title>{{ 'kits.title' | t }}</h2>
     <mat-dialog-content class="content">
-      <p class="hint">{{ 'kits.intro' | t }}</p>
-      <mat-button-toggle-group class="types" hideSingleSelectionIndicator [value]="type()" (change)="type.set($event.value)" [attr.aria-label]="'kits.category' | t">
+      <mat-nav-list class="types" [attr.aria-label]="'kits.category' | t">
         @for (group of groups(); track group.type) {
-          <mat-button-toggle [value]="group.type">{{ group.title | t }} ({{ group.count }})</mat-button-toggle>
+          <button mat-list-item [activated]="type() === group.type" [attr.aria-current]="type() === group.type" (click)="choose(group.type)">
+            <span matListItemTitle>{{ group.title | t }}</span>
+            <span matListItemMeta>{{ group.count }}</span>
+          </button>
         }
         @if (invalid().length) {
-          <mat-button-toggle value="invalid">{{ 'kits.invalid' | t }} ({{ invalid().length }})</mat-button-toggle>
+          <button mat-list-item [activated]="type() === 'invalid'" [attr.aria-current]="type() === 'invalid'" (click)="choose('invalid')">
+            <span matListItemTitle>{{ 'kits.invalid' | t }}</span>
+            <span matListItemMeta>{{ invalid().length }}</span>
+          </button>
         }
-      </mat-button-toggle-group>
-      <div class="filters">
-        <app-field class="search">
-          <mat-icon class="search-icon">search</mat-icon>
-          <input #search [value]="query()" (input)="query.set(search.value)" [placeholder]="'kits.search' | t" [attr.aria-label]="'kits.search' | t" />
-        </app-field>
-        <app-field class="show">
-          <mat-select [value]="show()" (selectionChange)="show.set($event.value)" [attr.aria-label]="'kits.show' | t">
-            <mat-option value="all">{{ 'kits.show.all' | t }}</mat-option>
-            <mat-option value="installed">{{ 'kits.show.installed' | t }}</mat-option>
-            <mat-option value="catalog">{{ 'kits.show.catalog' | t }}</mat-option>
-          </mat-select>
-        </app-field>
-      </div>
-      <div class="list">
-        @if (type() === 'invalid') {
-          @for (entry of shownInvalid(); track entry.instrument + '/' + entry.id) {
-            <div class="row">
-              <mat-icon class="state error">error</mat-icon>
-              <div class="text">
-                <span class="name">{{ entry.instrument }}/{{ entry.id }}</span>
-                <span class="meta">{{ problem(entry) }}</span>
-              </div>
-              @if (entry.origin === 'user') {
-                <button mat-button [disabled]="busy()" (click)="remove(entry)">{{ 'kits.remove' | t }}</button>
-              }
-            </div>
-          } @empty {
-            <p class="hint">{{ 'kits.none' | t }}</p>
-          }
-        } @else {
-          @let group = shown();
-          @for (kit of group.installed; track kit.id) {
-            <div class="row">
-              <mat-icon class="state">check_circle</mat-icon>
-              <div class="text">
-                <span class="name" [matTooltip]="registry.summary(kit.kit)" matTooltipPosition="above">{{ registry.label(kit.kit) }}</span>
-                <span class="meta">{{ meta(kit) }}</span>
-              </div>
-              @if (kit.origin === 'user') {
-                <button mat-button [disabled]="busy()" (click)="remove(kit)">{{ 'kits.remove' | t }}</button>
-              }
-            </div>
-          }
-          @for (kit of group.catalog; track kit.id) {
-            @let status = catalog.status(kit);
-            <div class="row">
-              <mat-icon class="state other">{{ status === 'newer' ? 'block' : 'cloud_download' }}</mat-icon>
-              <div class="text">
-                <span class="name" [matTooltip]="kit.summary?.[language()] ?? ''" matTooltipPosition="above">{{ kit.label?.[language()] || kit.id }}</span>
-                <span class="meta">
-                  @if (status === 'newer') {
-                    {{ 'kits.newer' | t }}
-                  } @else {
-                    {{ 'kits.catalogMeta' | t: { version: kit.version, mb: mb(catalog.size(kit)), license: kit.license ?? '—' } }}
-                  }
-                </span>
-              </div>
-              @if (status !== 'newer') {
-                <button mat-stroked-button [disabled]="busy()" (click)="install([kit])">
-                  {{ (status === 'update' ? 'kits.update' : 'kits.download') | t }}
-                </button>
-              }
-            </div>
-          }
-          @if (!group.installed.length && !group.catalog.length) {
-            <p class="hint">{{ 'kits.none' | t }}</p>
-          }
-        }
-      </div>
-
-      @if (catalog.progress(); as progress) {
-        <div class="progress">
-          <span>{{ 'kits.progress' | t: { name: catalogLabel(progress.id), done: mb(progress.done), total: mb(progress.total) } }}</span>
-          <mat-progress-bar mode="determinate" [value]="progress.total ? (progress.done / progress.total) * 100 : 0" />
-          <button mat-button (click)="catalog.cancel()">{{ 'common.cancel' | t }}</button>
+      </mat-nav-list>
+      <div class="main">
+        <div class="filters">
+          <app-field class="search">
+            <mat-icon class="search-icon">search</mat-icon>
+            <input #search [value]="query()" (input)="query.set(search.value)" [placeholder]="'kits.search' | t" [attr.aria-label]="'kits.search' | t" />
+          </app-field>
+          <app-field class="show">
+            <mat-select [value]="show()" (selectionChange)="show.set($event.value)" [attr.aria-label]="'kits.show' | t">
+              <mat-option value="all">{{ 'kits.show.all' | t }}</mat-option>
+              <mat-option value="installed">{{ 'kits.show.installed' | t }}</mat-option>
+              <mat-option value="catalog">{{ 'kits.show.catalog' | t }}</mat-option>
+            </mat-select>
+          </app-field>
         </div>
-      } @else if (catalog.loading()) {
-        <p class="hint">{{ 'kits.catalogLoading' | t }}</p>
-        <mat-progress-bar mode="indeterminate" />
-      } @else if (catalog.error(); as error) {
-        <p class="hint error">{{ 'kits.catalogError' | t: { message: error } }}</p>
-      }
-      @if (message(); as message) {
-        <p class="hint" [class.error]="message.error">{{ message.text }}</p>
-      }
+        <div class="list">
+          @if (type() === 'invalid') {
+            @for (entry of shownInvalid(); track entry.instrument + '/' + entry.id) {
+              <div class="row">
+                <mat-icon class="state error">error</mat-icon>
+                <div class="text">
+                  <span class="name">{{ entry.instrument }}/{{ entry.id }}</span>
+                  <span class="meta">{{ problem(entry) }}</span>
+                </div>
+                @if (entry.origin === 'user') {
+                  <button mat-button [disabled]="busy()" (click)="remove(entry)">{{ 'kits.remove' | t }}</button>
+                }
+              </div>
+            } @empty {
+              <p class="hint">{{ 'kits.none' | t }}</p>
+            }
+          } @else {
+            @for (row of rows(); track row.key) {
+              @let heard = previews.current()?.key === row.key ? previews.current() : null;
+              @let open = info()?.key === row.key;
+              <div class="kit">
+                <div class="row">
+                  <mat-icon class="state" [class.other]="!row.installed">{{ row.icon }}</mat-icon>
+                  <div class="text">
+                    <span class="name">{{ row.name }}</span>
+                    <span class="summary">{{ row.summary }}</span>
+                    <span class="meta">{{ row.meta }}</span>
+                  </div>
+                  @if (row.preview) {
+                    @let tip = (heard ? 'kits.previewStop' : 'kits.preview') | t;
+                    <button mat-icon-button (click)="listen(row)" [matTooltip]="tip" [attr.aria-label]="tip + ': ' + row.name">
+                      @if (heard?.loading) {
+                        <mat-progress-spinner mode="indeterminate" diameter="22" />
+                      } @else {
+                        <mat-icon>{{ heard ? 'stop' : 'play_arrow' }}</mat-icon>
+                      }
+                    </button>
+                  }
+                  <button mat-icon-button (click)="toggleInfo(row)" [matTooltip]="'kits.info' | t" [attr.aria-label]="('kits.info' | t) + ': ' + row.name" [attr.aria-expanded]="open">
+                    <mat-icon>info</mat-icon>
+                  </button>
+                  <div class="action">
+                    @if (row.catalog; as kit) {
+                      @if (row.status !== 'newer') {
+                        <button mat-stroked-button [disabled]="busy()" (click)="install([kit])">
+                          {{ (row.status === 'update' ? 'kits.update' : 'kits.download') | t }}
+                        </button>
+                      }
+                    } @else if (row.installed?.origin === 'user') {
+                      <button mat-button [disabled]="busy()" (click)="remove(row.installed!)">{{ 'kits.remove' | t }}</button>
+                    }
+                  </div>
+                </div>
+                @if (open) {
+                  <div class="info">
+                    <dl>
+                      <dt>{{ 'kits.source' | t }}</dt>
+                      <dd>{{ row.source || '—' }}</dd>
+                      @if (row.url; as url) {
+                        <dt>{{ 'kits.page' | t }}</dt>
+                        <dd><a [href]="url" (click)="openPage($event, url)">{{ url }}</a></dd>
+                      }
+                      <dt>{{ 'kits.license' | t }}</dt>
+                      <dd>{{ row.license || '—' }}</dd>
+                    </dl>
+                    @if (info()?.license === null) {
+                      <mat-progress-bar mode="indeterminate" />
+                    } @else if (info()?.license; as text) {
+                      <pre tabindex="0" [attr.aria-label]="'kits.license' | t">{{ text }}</pre>
+                    }
+                  </div>
+                }
+              </div>
+            } @empty {
+              <p class="hint">{{ 'kits.none' | t }}</p>
+            }
+          }
+        </div>
+
+        @if (catalog.progress(); as progress) {
+          <div class="progress">
+            <span>{{ 'kits.progress' | t: { name: catalogLabel(progress.id), done: mb(progress.done), total: mb(progress.total) } }}</span>
+            <mat-progress-bar mode="determinate" [value]="progress.total ? (progress.done / progress.total) * 100 : 0" />
+            <button mat-button (click)="catalog.cancel()">{{ 'common.cancel' | t }}</button>
+          </div>
+        } @else if (catalog.loading()) {
+          <p class="hint">{{ 'kits.catalogLoading' | t }}</p>
+          <mat-progress-bar mode="indeterminate" />
+        } @else if (catalog.error(); as error) {
+          <p class="hint error">{{ 'kits.catalogError' | t: { message: error } }}</p>
+        }
+        @if (message(); as message) {
+          <p class="hint" [class.error]="message.error">{{ message.text }}</p>
+        }
+      </div>
     </mat-dialog-content>
     <mat-dialog-actions>
       <button mat-stroked-button [disabled]="busy()" (click)="addFolder()">
@@ -174,16 +224,29 @@ export function openKitsDialog(dialogs: MatDialog, data: KitsDialogData = {}): v
   `,
   styles: `
     .content {
-      width: min(620px, 88vw);
+      display: flex;
+      gap: 20px;
+      width: min(1000px, 94vw);
+      box-sizing: border-box;
     }
-    .content {
+    .types {
+      flex: 0 0 220px;
+      padding: 0;
+      button {
+        border: none;
+        background: none;
+        text-align: start;
+        &[aria-current='true'] {
+          background: var(--mat-sys-secondary-container);
+        }
+      }
+    }
+    .main {
+      flex: 1 1 auto;
+      min-width: 0;
       display: flex;
       flex-direction: column;
       gap: 8px;
-    }
-    .types {
-      flex: none;
-      flex-wrap: wrap;
     }
     .filters {
       display: flex;
@@ -201,7 +264,7 @@ export function openKitsDialog(dialogs: MatDialog, data: KitsDialogData = {}): v
     }
     /* fixed height: the window does not change size with the category or the search */
     .list {
-      height: min(340px, 45vh);
+      height: min(500px, 55vh);
       overflow-y: auto;
     }
     .hint {
@@ -212,13 +275,20 @@ export function openKitsDialog(dialogs: MatDialog, data: KitsDialogData = {}): v
         color: var(--mat-sys-error);
       }
     }
+    .kit + .kit {
+      border-top: 1px solid var(--mat-sys-outline-variant);
+    }
     .row {
       display: flex;
       align-items: center;
-      gap: 10px;
-      min-height: 44px;
+      gap: 4px;
+      min-height: 68px;
+      padding: 6px 8px 6px 4px;
+      box-sizing: border-box;
     }
     .state {
+      flex: none;
+      margin-right: 10px;
       color: var(--mat-sys-primary);
       &.other {
         color: var(--mat-sys-on-surface-variant);
@@ -234,11 +304,50 @@ export function openKitsDialog(dialogs: MatDialog, data: KitsDialogData = {}): v
       flex-direction: column;
     }
     .name {
+      font: var(--mat-sys-title-small);
+    }
+    .summary {
       font: var(--mat-sys-body-medium);
     }
     .meta {
       font: var(--mat-sys-body-small);
       color: var(--mat-sys-on-surface-variant);
+    }
+    /* same width in every row: preview and information stay in a column */
+    .action {
+      flex: 0 0 104px;
+      display: flex;
+      justify-content: flex-end;
+    }
+    .info {
+      padding: 0 8px 12px 38px;
+      dl {
+        display: grid;
+        grid-template-columns: max-content 1fr;
+        gap: 4px 16px;
+        margin: 0 0 8px;
+        font: var(--mat-sys-body-medium);
+      }
+      dt {
+        color: var(--mat-sys-on-surface-variant);
+      }
+      dd {
+        margin: 0;
+        overflow-wrap: anywhere;
+      }
+      a {
+        color: var(--mat-sys-primary);
+      }
+      pre {
+        max-height: 180px;
+        margin: 0;
+        padding: 10px 12px;
+        overflow-y: auto;
+        white-space: pre-wrap;
+        border-radius: 4px;
+        background: var(--mat-sys-surface-container-highest);
+        font: 12px/1.5 Consolas, 'Cascadia Mono', monospace;
+      }
     }
     .progress {
       display: flex;
@@ -252,6 +361,21 @@ export function openKitsDialog(dialogs: MatDialog, data: KitsDialogData = {}): v
     .spacer {
       flex: 1 1 auto;
     }
+    /* narrow window: the instruments above the kits */
+    @media (max-width: 720px) {
+      .content {
+        flex-direction: column;
+        gap: 8px;
+      }
+      .types {
+        flex: none;
+        max-height: 150px;
+        overflow-y: auto;
+      }
+      .list {
+        height: 40vh;
+      }
+    }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -262,6 +386,8 @@ export class KitsDialogComponent {
   private readonly asks = inject(AskService);
   private readonly i18n = inject(I18nService);
   private readonly settings = inject(SettingsService);
+  private readonly shell = inject(ShellPort);
+  protected readonly previews = inject(KitPreviewService);
 
   protected readonly language = this.settings.language;
   protected readonly mb = mb;
@@ -288,15 +414,50 @@ export class KitsDialogComponent {
   protected readonly invalid = computed(() => this.registry.entries().filter((e) => !e.kit));
 
   /** The kits of the category that match the search and the filter. */
-  protected readonly shown = computed(() => {
-    const group = this.groups().find((g) => g.type === this.type()) ?? this.groups()[0];
+  protected readonly rows = computed((): KitRow[] => {
+    const group = this.groups().find((g) => g.type === this.type());
+    if (!group) return [];
     const words = this.words();
     const show = this.show();
-    return {
-      installed: show === 'catalog' ? [] : group.installed.filter((k) => this.matches(words, k.id, this.registry.label(k.kit), this.registry.summary(k.kit))),
-      catalog: show === 'installed' ? [] : group.catalog.filter((k) => this.matches(words, k.id, k.label?.it, k.label?.en, k.summary?.it, k.summary?.en)),
+    const installed = group.installed.map(
+      (entry): KitRow => ({
+        key: `installed/${entry.id}`,
+        name: this.registry.label(entry.kit),
+        summary: this.registry.summary(entry.kit),
+        meta: this.meta(entry),
+        icon: 'check_circle',
+        installed: entry,
+        preview: true,
+        source: entry.kit.source,
+        url: entry.kit.url,
+        license: entry.kit.license,
+      }),
+    );
+    const offered = group.catalog.map((kit): KitRow => {
+      const status = this.catalog.status(kit);
+      return {
+        key: `catalog/${kit.id}`,
+        name: kit.label?.[this.language()] || kit.id,
+        summary: kit.summary?.[this.language()] ?? '',
+        meta: status === 'newer' ? this.i18n.t('kits.newer') : this.i18n.t('kits.catalogMeta', { version: kit.version, mb: mb(this.catalog.size(kit)), license: kit.license ?? '—' }),
+        icon: status === 'newer' ? 'block' : 'cloud_download',
+        catalog: kit,
+        status,
+        preview: !!kit.preview,
+        source: kit.source,
+        url: kit.url,
+        license: kit.license,
+      };
+    });
+    const texts = (row: KitRow) => {
+      const kit = row.installed?.kit ?? row.catalog;
+      return [kit?.id, row.name, row.summary, kit?.label?.it, kit?.label?.en, kit?.summary?.it, kit?.summary?.en];
     };
+    return [...(show === 'catalog' ? [] : installed), ...(show === 'installed' ? [] : offered)].filter((row) => this.matches(words, ...texts(row)));
   });
+
+  /** The kit whose information is open, and the text of its license (null: being read; empty: none, or not available). */
+  protected readonly info = signal<{ key: string; license: string | null } | null>(null);
 
   protected readonly shownInvalid = computed(() => {
     const words = this.words();
@@ -311,18 +472,54 @@ export class KitsDialogComponent {
     return words.every((w) => all.includes(w));
   }
 
+  protected choose(type: Category): void {
+    if (type === this.type()) return;
+    this.type.set(type);
+    this.info.set(null);
+    this.previews.stop();
+  }
+
   /** Shows the category of this kind of instrument, with no search. */
   showType(type: InstrumentType): void {
-    this.type.set(type);
+    this.choose(type);
     this.query.set('');
     this.show.set('all');
   }
 
   constructor() {
+    inject(DestroyRef).onDestroy(() => this.previews.stop());
     const data = inject<KitsDialogData | null>(MAT_DIALOG_DATA, { optional: true });
     if (data?.instrument) this.type.set(data.instrument);
     if (data?.download?.length) this.download(data.download);
     else void this.catalog.load();
+  }
+
+  protected async listen(row: KitRow): Promise<void> {
+    this.message.set(null);
+    try {
+      await this.previews.toggle(row.key, row.installed ? { installed: row.installed } : { catalog: row.catalog! });
+    } catch (err) {
+      this.message.set({ text: this.i18n.t('kits.previewError', { message: String((err as { message?: string })?.message ?? err) }), error: true });
+    }
+  }
+
+  /** Opens or closes the information about a kit, reading the text of its license. */
+  protected async toggleInfo(row: KitRow): Promise<void> {
+    if (this.info()?.key === row.key) return this.info.set(null);
+    this.info.set({ key: row.key, license: null });
+    let license: string | undefined;
+    try {
+      license = row.installed ? new TextDecoder().decode(await this.registry.read(row.installed, 'LICENSE')) : await this.catalog.license(row.catalog!);
+    } catch {
+      // the name of the license stays
+    }
+    if (this.info()?.key === row.key) this.info.set({ key: row.key, license: license?.trim() ?? '' });
+  }
+
+  /** The page of a kit opens in the system browser. */
+  protected openPage(event: Event, url: string): void {
+    event.preventDefault();
+    void this.shell.openUrl(url);
   }
 
   /** Downloads the kits with these ids that the catalog has, saying which it lacks. */

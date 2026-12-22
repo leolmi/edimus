@@ -18,6 +18,11 @@
    "source": "Virtuosity Drums 0.925 by Versilian Studios / Karoryfer Samples (Sam Gossner)",
    "url": "https://versilian-studios.com/?p=694",
    "path": "public/instruments/drums/virtuosity",
+   "preview": {
+    "path": "kits/previews/virtuosity.ogg",
+    "size": 101000,
+    "sha256": "30fc5762b8872ff71f66adce460223bb2cf7ae5894e7d1556f960ed85b345325"
+   },
    "files": [
     {
      "name": "bell-1-1.ogg",
@@ -893,6 +898,11 @@
    "source": "Meatbass 1.001 by Karoryfer Samples (Karoryfer Lecolds)",
    "url": "https://github.com/sfzinstruments/karoryfer.meatbass",
    "path": "public/instruments/bass/meatbass",
+   "preview": {
+    "path": "kits/previews/meatbass.ogg",
+    "size": 103828,
+    "sha256": "7fd027f181945b2ba48780d6d793c9025d12e62fbc3d345233561a16820e2433"
+   },
    "files": [
     {
      "name": "A0-1-1.ogg",
@@ -1483,6 +1493,11 @@
    "source": "Growlybass 1.002 by Karoryfer Samples (Karoryfer Lecolds)",
    "url": "https://github.com/sfzinstruments/karoryfer.growlybass",
    "path": "kits/bass/growly",
+   "preview": {
+    "path": "kits/previews/growly.ogg",
+    "size": 125709,
+    "sha256": "4754add6dc367aef6ce542976273b42f6759f923369092c73df8ba099246b315"
+   },
    "files": [
     {
      "name": "A1-1-1.ogg",
@@ -2073,6 +2088,11 @@
    "source": "GM LightCool Fretless Bass by Mr Forfs, adapted by Mike77154",
    "url": "https://musical-artifacts.com/artifacts/5323",
    "path": "kits/bass/fretless-soft",
+   "preview": {
+    "path": "kits/previews/fretless-soft.ogg",
+    "size": 122676,
+    "sha256": "52459833a99752d9db408d0b72fca7b871b03be7b9f8acbdae45006c72727bae"
+   },
    "files": [
     {
      "name": "A1-1-1.ogg",
@@ -2128,6 +2148,11 @@
    "source": "Otto's Fretlessbass SoundFont by C.W. Budde & Otto's Bass (1999)",
    "url": "https://musical-artifacts.com/artifacts/361",
    "path": "kits/bass/fretless",
+   "preview": {
+    "path": "kits/previews/fretless.ogg",
+    "size": 124218,
+    "sha256": "b85348f5cdabc53657b5fb3b9fb821396b53cf376d0e72622e5159a8e9abc3d4"
+   },
    "files": [
     {
      "name": "A1-1-1.ogg",
@@ -2293,6 +2318,11 @@
    "source": "Pastabass (fetuccine) by Karoryfer Samples, recorded by spacecoyote",
    "url": "https://github.com/sfzinstruments/karoryfer.pastabass",
    "path": "kits/bass/pastabass",
+   "preview": {
+    "path": "kits/previews/pastabass.ogg",
+    "size": 98023,
+    "sha256": "e8c5f35a689a578e08239f81254185f15d8f394e5fa099bbdb4b394c4f59661d"
+   },
    "files": [
     {
      "name": "As1-1-1.ogg",
@@ -2963,6 +2993,11 @@
    "source": "Sneakybass 1.000 by Karoryfer Samples (Karoryfer Lecolds)",
    "url": "https://github.com/sfzinstruments/karoryfer.sneakybass",
    "path": "kits/bass/sneakybass",
+   "preview": {
+    "path": "kits/previews/sneakybass.ogg",
+    "size": 103299,
+    "sha256": "53e9ec475fe82444a79036247ee1948277b8840cbf5aa7468246d227805d7fd6"
+   },
    "files": [
     {
      "name": "A1-1-1.ogg",
@@ -3733,6 +3768,11 @@
    "source": "Swagbass by Karoryfer Samples (Karoryfer Lecolds)",
    "url": "https://github.com/sfzinstruments/karoryfer.swagbass",
    "path": "kits/bass/swagbass",
+   "preview": {
+    "path": "kits/previews/swagbass.ogg",
+    "size": 106922,
+    "sha256": "f9b884675a58e6aa630248b0ee9ccef646361f37e350b3f9eb6f3a9a7ead3afe"
+   },
    "files": [
     {
      "name": "A0-1-1.ogg",
@@ -4333,6 +4373,11 @@
    "source": "Versilian Community Sample Library (VCSL), Grand Piano, Steinway B",
    "url": "https://github.com/sgossner/VCSL",
    "path": "public/instruments/piano/steinway",
+   "preview": {
+    "path": "kits/previews/steinway.ogg",
+    "size": 115858,
+    "sha256": "fbbb3ff094a13c64250a37387071670fb3d2d6e29234cc71e6016a17fc6c085d"
+   },
    "files": [
     {
      "name": "As0-1.ogg",
@@ -4993,6 +5038,11 @@
    "source": "FreePats project, Drawbar organ emulation (recorded from setBfree)",
    "url": "https://freepats.zenvoid.org/Organ/electric-organ.html",
    "path": "kits/piano/organ",
+   "preview": {
+    "path": "kits/previews/organ.ogg",
+    "size": 125442,
+    "sha256": "4ff79a4f86b55b5e3e24525270fbf1982e966d61d48d25585323c949fe38a691"
+   },
    "files": [
     {
      "name": "C2-1.ogg",
@@ -5103,6 +5153,11 @@
    "source": "FreePats project, FM Piano 1 (recorded from Hexter)",
    "url": "https://github.com/freepats/fm-piano1",
    "path": "kits/piano/dx7",
+   "preview": {
+    "path": "kits/previews/dx7.ogg",
+    "size": 130400,
+    "sha256": "afa43b4780425abd79b7b8b0ac492bcc9adcf5b9e43ced50e7b8f28aedb24e32"
+   },
    "files": [
     {
      "name": "C2-1.ogg",
@@ -5313,6 +5368,11 @@
    "source": "Greg Sullivan's E-Pianos, SFZ by kinwie",
    "url": "https://github.com/sfzinstruments/GregSullivan.E-Pianos",
    "path": "kits/piano/pianet",
+   "preview": {
+    "path": "kits/previews/pianet.ogg",
+    "size": 112186,
+    "sha256": "7d44fbb964d60311387ad57bae4625be994d29fb54850849e55f230e398dd40d"
+   },
    "files": [
     {
      "name": "A1-1.ogg",
@@ -5503,6 +5563,11 @@
    "source": "FreePats project, Percussive organ emulation (recorded from setBfree)",
    "url": "https://freepats.zenvoid.org/Organ/electric-organ.html",
    "path": "kits/piano/organ-perc",
+   "preview": {
+    "path": "kits/previews/organ-perc.ogg",
+    "size": 160458,
+    "sha256": "69687a75c16f962eb19c6b7e699ab2e85acd05888410ab7282219e3a1e108922"
+   },
    "files": [
     {
      "name": "C2-1.ogg",
@@ -5613,6 +5678,11 @@
    "source": "jRhodes3d by Jeff Learman",
    "url": "https://github.com/sfzinstruments/jlearman.jRhodes3d",
    "path": "kits/piano/rhodes",
+   "preview": {
+    "path": "kits/previews/rhodes.ogg",
+    "size": 111730,
+    "sha256": "897b7013fb5cb57c1846bda529afa85aa617c38f3d8267dc9d70851ee1b5d825"
+   },
    "files": [
     {
      "name": "A2-1.ogg",
@@ -6018,6 +6088,11 @@
    "source": "FreePats project, Rock organ emulation (recorded from setBfree)",
    "url": "https://freepats.zenvoid.org/Organ/electric-organ.html",
    "path": "kits/piano/organ-rock",
+   "preview": {
+    "path": "kits/previews/organ-rock.ogg",
+    "size": 106938,
+    "sha256": "ad4e6158407162fe4edf2826dc64b7e3e3b6b6a862c2ae528c32484eb68536b7"
+   },
    "files": [
     {
      "name": "C2-1.ogg",
@@ -6128,6 +6203,11 @@
    "source": "FreePats project, Synth Brass 1 (ZynAddSubFX)",
    "url": "https://github.com/freepats/synth-brass-1",
    "path": "kits/piano/synth-brass",
+   "preview": {
+    "path": "kits/previews/synth-brass.ogg",
+    "size": 90484,
+    "sha256": "aec4afb897be09f084cdd42fe2bb2601680fa9b76762024b7c7c160e35c11567"
+   },
    "files": [
     {
      "name": "C2-1.ogg",
@@ -6218,6 +6298,11 @@
    "source": "FreePats project, Synth Pad Choir (ZynAddSubFX)",
    "url": "https://github.com/freepats/synth-pad-choir",
    "path": "kits/piano/synth-choir",
+   "preview": {
+    "path": "kits/previews/synth-choir.ogg",
+    "size": 149238,
+    "sha256": "d8319a5d9c81eb40521ecbd0d890b148dd7c004150cb7224cd0befcb6a6cd57c"
+   },
    "files": [
     {
      "name": "C2-1.ogg",
@@ -6308,6 +6393,11 @@
    "source": "FreePats project, Synth Strings 1 (ZynAddSubFX)",
    "url": "https://github.com/freepats/synth-strings-1",
    "path": "kits/piano/synth-strings",
+   "preview": {
+    "path": "kits/previews/synth-strings.ogg",
+    "size": 111661,
+    "sha256": "9c4850c491b1e5de3a4ad8ffece51b5405c69e055712b828f2f3fd236d2c6542"
+   },
    "files": [
     {
      "name": "C2-1.ogg",
@@ -6398,6 +6488,11 @@
    "source": "FreePats project, Synth Strings 2 (ZynAddSubFX)",
    "url": "https://github.com/freepats/synth-strings-2",
    "path": "kits/piano/synth-strings-2",
+   "preview": {
+    "path": "kits/previews/synth-strings-2.ogg",
+    "size": 103434,
+    "sha256": "d923ab9eadefa058b4bdcb0a943fa2c1f0bc765a20dcc37c4874938cd3684cd4"
+   },
    "files": [
     {
      "name": "C2-1.ogg",
@@ -6518,6 +6613,11 @@
    "source": "Greg Sullivan's E-Pianos, SFZ by kinwie",
    "url": "https://github.com/sfzinstruments/GregSullivan.E-Pianos",
    "path": "kits/piano/wurlitzer",
+   "preview": {
+    "path": "kits/previews/wurlitzer.ogg",
+    "size": 109147,
+    "sha256": "d6a6a9c48a1ac409e703d61bdfb3e0f127b870d7be623559847be69abfc5c985"
+   },
    "files": [
     {
      "name": "A1-1.ogg",
@@ -6828,6 +6928,11 @@
    "source": "Greg Sullivan's E-Pianos, SFZ by kinwie",
    "url": "https://github.com/sfzinstruments/GregSullivan.E-Pianos",
    "path": "kits/piano/cp80",
+   "preview": {
+    "path": "kits/previews/cp80.ogg",
+    "size": 106733,
+    "sha256": "1227cfe0a4639247b486f8b09255a8b0eba2d80f6d214439a521016c6a07bf8d"
+   },
    "files": [
     {
      "name": "A3-1.ogg",
@@ -7238,6 +7343,11 @@
    "source": "VS Chamber Orchestra: Community Edition (Versilian Studios), Trumpet sustain without vibrato",
    "url": "https://github.com/sgossner/VSCO-2-CE",
    "path": "public/instruments/trumpet/vsco",
+   "preview": {
+    "path": "kits/previews/vsco.ogg",
+    "size": 123865,
+    "sha256": "cc13b2d6b86353189887c748731db0972248a44afc864b9a5823d9f3de66156e"
+   },
    "files": [
     {
      "name": "A3-1.ogg",
@@ -7368,6 +7478,11 @@
    "source": "University of Iowa Musical Instrument Samples, Bb Trumpet with vibrato (Aren Van Houzen, 2003)",
    "url": "https://theremin.music.uiowa.edu/MISBbtrumpet.html",
    "path": "kits/trumpet/iowa",
+   "preview": {
+    "path": "kits/previews/iowa.ogg",
+    "size": 123294,
+    "sha256": "5a9eed7ca143ea2d153db9b689eec1be42076607f1e4146f055424112bce2c55"
+   },
    "files": [
     {
      "name": "A3-1.ogg",
@@ -7923,6 +8038,11 @@
    "source": "VS Chamber Orchestra: Community Edition (Versilian Studios), Old Trombone (Olds Super) sustain",
    "url": "https://github.com/sgossner/VSCO-2-CE",
    "path": "public/instruments/trombone/olds",
+   "preview": {
+    "path": "kits/previews/olds.ogg",
+    "size": 135522,
+    "sha256": "45d9e6d149fc839dc8b717d7b0738762990cf3dfcbbf18e7d1c4fe3f7d986e1b"
+   },
    "files": [
     {
      "name": "A2-1.ogg",
@@ -8193,6 +8313,11 @@
    "source": "Versilian Community Sample Library (VCSL), Tenor Saxophone, non-vibrato",
    "url": "https://github.com/sgossner/VCSL",
    "path": "public/instruments/sax/vcsl-tenor",
+   "preview": {
+    "path": "kits/previews/vcsl-tenor.ogg",
+    "size": 132232,
+    "sha256": "9d7e0f70c166c1dff58c0ad823f2fdff72438050870a350d06ab0fc1381b7bd8"
+   },
    "files": [
     {
      "name": "As2-1.ogg",

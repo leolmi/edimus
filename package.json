@@ -1,6 +1,6 @@
 {
   "name": "edimus",
-  "version": "1.22.27",
+  "version": "1.22.28",
   "license": "MIT",
   "scripts": {
     "ng": "ng",
@@ -12,6 +12,7 @@
     "build:web": "ng build --configuration production,web",
     "typecheck": "tsc -p tsconfig.app.json --noEmit",
     "kits": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/kits.mjs",
+    "previews": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/kit-previews.mjs",
     "package": "npm run kits && npm run build && npm run mcp:build && node scripts/package.mjs",
     "mcp:install": "npm --prefix mcp install",
     "mcp:test": "node mcp/test-client.mjs",

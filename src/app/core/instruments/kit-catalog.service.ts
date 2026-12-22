@@ -30,6 +30,8 @@ export interface CatalogKit {
   url?: string;
   /** Folder in the repository. */
   path: string;
+  /** A short phrase to hear before downloading the kit, apart from its files. */
+  preview?: { path: string; size: number; sha256: string };
   /** kit.json included. */
   files: CatalogFile[];
 }
@@ -193,13 +195,31 @@ export class KitCatalogService {
     return { ...(await this.install(wanted)), unknown };
   }
 
+  /** The preview of a kit of the catalog (Ogg Opus), downloaded when asked. */
+  preview(kit: CatalogKit, signal: AbortSignal): Promise<ArrayBuffer> {
+    if (!kit.preview) throw new Error(`${kit.id}: no preview in the catalog`);
+    return this.fetchFile(kit.preview.path, kit.preview, signal);
+  }
+
+  /** The LICENSE file of a kit of the catalog, downloaded when asked; undefined when it has none. */
+  async license(kit: CatalogKit): Promise<string | undefined> {
+    const file = kit.files.find((f) => f.name === 'LICENSE');
+    return file && new TextDecoder().decode(await this.fetchFile(`${kit.path}/${file.name}`, file, AbortSignal.timeout(20000)));
+  }
+
+  /** A file of the repository, checked against the catalog. */
+  private async fetchFile(path: string, expected: { size: number; sha256: string }, signal: AbortSignal): Promise<ArrayBuffer> {
+    const response = await fetch(this.url(path), { cache: 'no-cache', signal });
+    if (!response.ok) throw new Error(`${path}: ${response.status}`);
+    const data = await response.arrayBuffer();
+    if (data.byteLength !== expected.size || (await sha256(data)) !== expected.sha256) throw new Error(`${path}: the file is not the one of the catalog`);
+    return data;
+  }
+
   /** The files of a kit, downloaded and checked one by one. */
   private async *files(kit: CatalogKit, signal: AbortSignal, downloaded: (bytes: number) => void) {
     for (const file of kit.files) {
-      const response = await fetch(this.url(`${kit.path}/${file.name}`), { cache: 'no-cache', signal });
-      if (!response.ok) throw new Error(`${kit.id}/${file.name}: ${response.status}`);
-      const data = await response.arrayBuffer();
-      if (data.byteLength !== file.size || (await sha256(data)) !== file.sha256) throw new Error(`${kit.id}/${file.name}: the file is not the one of the catalog`);
+      const data = await this.fetchFile(`${kit.path}/${file.name}`, file, signal);
       downloaded(data.byteLength);
       yield { name: file.name, data };
     }

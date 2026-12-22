@@ -305,6 +305,29 @@ export class PlaybackService {
     }
   }
 
+  /** Plays a sound of its own (the preview of a kit), dry, at the listening volume; returns what stops it. `ended`: it finished by itself. */
+  playBuffer(buffer: AudioBuffer, ended: () => void): () => void {
+    const ctx = this.audioContext();
+    void ctx.resume();
+    const node = new AudioBufferSourceNode(ctx, { buffer });
+    const gain = new GainNode(ctx);
+    node.connect(gain);
+    gain.connect(this.master!);
+    let stopped = false;
+    node.onended = () => {
+      gain.disconnect();
+      if (!stopped) ended();
+    };
+    node.start();
+    return () => {
+      if (stopped) return;
+      stopped = true;
+      // a short fade: cut at once it would click
+      gain.gain.setTargetAtTime(0, ctx.currentTime, 0.01);
+      node.stop(ctx.currentTime + 0.06);
+    };
+  }
+
   /** Gain reduction (dB, ≤ 0) of an effect of a track (or of the master, `MASTER_ID`) at this moment of the playback; 0 when stopped. */
   reduction(trackId: string, effectId: string): number {
     if (!this.playing()) return 0;

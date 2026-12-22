@@ -439,6 +439,7 @@ catalog.json {
   kits: {
     id, version, instrument, format, label, summary, license, source, url;
     path: string;                          // cartella nel repository: public/instruments/piano/steinway
+    preview: { path: string; size: number; sha256: string };    // kits/previews/<id>.ogg, vedi *Anteprime*
     files: { name: string; size: number; sha256: string }[];   // kit.json compreso
   }[]
 }
@@ -450,6 +451,14 @@ catalog.json {
   - un errore lascia la cartella senza `kit.json`, che sparirà alla scoperta successiva;
   - mostra l'avanzamento in MB e si può annullare;
   - alla fine `registry.refresh()`, anche dopo un errore (la cartella senza `kit.json` si cancella lì).
+- **Anteprime**: `kits/previews/<id>.ogg` (Ogg Opus a 96 kbit/s, circa 10 s, 120 KB), una breve frase uguale per tutti i kit
+  di uno strumento (accordi lenti per i pad, cioè i polifonici con `release` di almeno 0,5 s) e portata a un livello simile, per confrontarli.
+  - Le genera `npm run previews` (senza argomenti quelle che mancano; `-- <id>` per rifarne una, `-- --all` tutte), poi `npm run kits`,
+    che rifiuta un kit senza anteprima. Non sono file del kit: rifarle non ne cambia la versione.
+  - Frase e sintesi sono in `core/instruments/kit-preview.ts`, puro: lo usano lo script e l'app.
+  - Nell'app (`KitPreviewService`) quella di un kit del catalogo si scarica solo quando la si chiede, con lo stesso controllo dei file;
+    un kit installato suona la frase con i suoi campioni, quindi senza rete e anche se è stato aggiunto a mano.
+  - Una per volta, all'ascolto diretto (senza master); mette in pausa il montaggio e si ferma quando il montaggio parte, si cambia strumento o si chiude la finestra.
 - **Aggiornamenti**: un kit installato con una versione più vecchia di quella del catalogo mostra *Aggiorna*. Il catalogo
   si legge all'apertura della finestra *Strumenti*, mai in automatico.
 - Un kit del catalogo con `format` più nuovo dell'app compare con *Richiede una versione più recente di edimus*.
@@ -500,11 +509,12 @@ montaggio aperto su un altro PC, che non ha i kit utente di chi l'ha fatto.
 ### Interfaccia
 
 - Finestra **Strumenti** (`features/kits/kits-dialog.component.ts`, `openKitsDialog`), aperta dal menu *Strumento* della scheda Info (*Altri kit…*), da *Scarica…* di un kit mancante, dalla domanda all'apertura di un montaggio e dall'Aiuto (scheda Info, *Strumenti…*).
-  Mostra una categoria per volta, scelta in alto (una per tipo di strumento, con il numero di kit; *Non validi* solo se
-  ce ne sono). Aperta da una traccia o per scaricare kit mancanti parte dalla categoria di quello strumento
-  (`KitsDialogData.instrument`). Sotto le categorie una ricerca (parole tutte presenti in id, nome o descrizione, nelle
+  Barra a sinistra con le categorie (una per tipo di strumento, con il numero di kit; *Non validi* solo se
+  ce ne sono) e al centro i kit di quella scelta; nelle finestre strette la barra va sopra. Aperta da una traccia o per scaricare kit mancanti parte dalla categoria di quello strumento
+  (`KitsDialogData.instrument`). Sopra i kit una ricerca (parole tutte presenti in id, nome o descrizione, nelle
   due lingue per il catalogo) e il filtro *Tutti* / *Installati* / *Da scaricare*. L'elenco ha altezza fissa e scorre;
-  avanzamento del download e messaggi restano sotto. Nella categoria:
+  avanzamento del download e messaggi restano sotto. Ogni kit ha nome, descrizione, l'anteprima (▶ / ■) e le informazioni (si aprono sotto la riga:
+  autore e origine, pagina, licenza con il testo di `LICENSE`, che per un kit del catalogo si scarica in quel momento). Nella categoria:
   - **installati**: nome, origine (fornito / scaricato / aggiunto: un kit utente risulta scaricato se il catalogo ha la stessa versione), versione, dimensione, licenza, *Rimuovi* (solo kit utente).
     Rimuovere un kit usato nel montaggio aperto lo chiede prima, con `AskService`.
   - **nel catalogo**: quelli non installati, con dimensione e *Scarica*; quelli più nuovi di quello installato, con *Aggiorna*.
@@ -526,7 +536,7 @@ Gli script `build-*.mjs` restano il modo di ricavare un kit da una raccolta di c
 
 1. Cartella `<tipo>/<id>/` con i campioni in Ogg Opus 48 kHz e il `kit.json` (i `db` si misurano come in *Kit di campioni*).
 2. Prova: si copia nella cartella `kits/` e si preme *Aggiorna* nella finestra *Strumenti*.
-3. Per pubblicarlo: si mette in `kits/` nel repository e si lancia `npm run kits`, che aggiorna `catalog.json`.
+3. Per pubblicarlo: si mette in `kits/` nel repository e si lanciano `npm run previews` e `npm run kits`, che aggiorna `catalog.json`.
 
 ### Kit forniti
 
