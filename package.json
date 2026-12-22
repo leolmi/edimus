@@ -1,6 +1,6 @@
 {
   "name": "edimus",
-  "version": "1.22.29",
+  "version": "1.22.30",
   "license": "MIT",
   "scripts": {
     "ng": "ng",
