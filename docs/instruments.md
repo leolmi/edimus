@@ -574,7 +574,7 @@ Un montaggio che li usa li trova come kit mancanti e all'apertura offre di scari
 - Kit intonati (basso, pianoforte, tromba): `playbackRate` della nota campionata più vicina; la nota finisce alla sua
   `len` (`MidiHit.duration`, con lo swing anche sulla fine) o quando ne inizia una successiva sulla
   stessa traccia (una nota alla volta, come un basso o una tromba; note che iniziano insieme suonano insieme), poi
-  sfuma linearmente in `release`. Senza `len` suona fino alla nota dopo o alla fine del campione.
+  sfuma linearmente in `release` (del kit, o della traccia: vedi *Suono della traccia*). Senza `len` suona fino alla nota dopo o alla fine del campione.
   Con `polyphonic` (pianoforte) ogni nota dura la sua `len` qualunque cosa suoni intorno; la ferma prima
   solo la stessa nota ribattuta sulla stessa traccia.
 - **Legature tra clip** (`resolveTies`, solo kit intonati): una nota con `tie` che dura fino alla fine della sua clip continua
@@ -600,6 +600,24 @@ Un montaggio che li usa li trova come kit mancanti e all'apertura offre di scari
   subito.
 - Export: la coda dei colpi vicini alla fine entra in `MixService.tail`; `isComplete` aspetta il
   caricamento dei kit usati; il sample rate naturale tiene conto di quello dei kit.
+
+### Suono della traccia
+
+`Instrument.sound` cambia come la traccia suona il suo kit, senza toccare le note (`core/instruments/sound.ts`, funzioni pure).
+Un valore assente è quello del kit; cambiando kit i valori restano.
+
+| Campo | Valori | Effetto |
+|---|---|---|
+| `attack?` | −1..1, 0 = come registrato | sotto 0 una dissolvenza in entrata di 0,4 s × valore² (−0,25 = 25 ms, −0,5 = 100 ms); sopra 0 l'inizio della nota sale fino a +9 dB e torna al livello normale in 80 ms |
+| `release?` | 0,02–3 s | dissolvenza di una nota quando finisce, al posto di `release` del kit |
+| `dynamics?` | 0–2, 1 = come scritto | allontana o avvicina le velocity a 80 (0 tutte uguali), prima di scegliere lo strato: cambia anche il timbro |
+
+- Attacco e rilascio valgono solo per i kit intonati; la batteria ha solo la dinamica.
+- Con uno strumento che suona una nota alla volta (e per la stessa nota ribattuta su un pianoforte) un rilascio lungo cede alla nota dopo:
+  la coda finisce al più tardi un `release` del kit dopo il suo inizio.
+- Un campione che finisce prima (pianoforte, basso) non si allunga: il rilascio può solo sfumarlo.
+- Durante la riproduzione una modifica vale dalle note non ancora programmate, senza far ripartire la riproduzione (`MixService.update`).
+- Vale anche per l'ascolto delle note nell'editor. Non entra nei file `.mid` né nello spartito, che hanno le velocity scritte.
 
 ## File MIDI (.mid)
 
@@ -713,7 +731,7 @@ E1:   x=== ..x= .... .... | x=== ..x= .... ....
 | `list_instruments` | kit installati, con `version` e `origin` (`shipped` / `user`): batterie con pezzi (nome breve, nota, note alias, gruppi di choke), bassi, pianoforti e fiati (trombe, tromboni, sax) con estensione (`monophonic`); simboli delle due griglie e risoluzioni (il `kit.json` senza decodificare i campioni: `InstrumentService.info`). Con `catalog: true` legge anche il catalogo e aggiunge `catalog`: i kit da scaricare (`not installed`, `update available`, `needs a newer edimus`) con versione, licenza e `sizeMB` |
 | `install_kit` | `{ kit }`: scarica un kit dal catalogo (`KitCatalogService.installIds`) e lo installa tra i kit utente; solo su richiesta dell'utente, perché scarica dalla rete |
 | `add_midi_track` | nuova traccia MIDI vuota: `instrument` `drums` (default), `bass`, `piano`, `trumpet`, `trombone` o `sax`, `kit` (default il predefinito del tipo, `DEFAULT_KITS`), nome "Batteria"/"Basso"/"Pianoforte"/"Tromba"/"Trombone"/"Sax" nella lingua dell'app |
-| `set_track` | con `kit` cambia il kit di una traccia MIDI, tra quelli installati del suo tipo di strumento (le note restano) |
+| `set_track` | con `kit` cambia il kit di una traccia MIDI, tra quelli installati del suo tipo di strumento (le note restano); `attack` (−100..100), `release` (secondi, `null` = del kit) e `dynamics` (0..200) cambiano il suono (vedi *Suono della traccia*), che `get_state` riporta in `sound` |
 | `set_midi_clip` | con `trackId` crea una clip vuota (di default dopo l'ultima della traccia, con il suo tempo e metro, altrimenti 120 BPM 4/4; 4 battute); con `clipId` cambia inizio, tempo, metro (`beatsPerBar`, `beatUnit` 4 o 8), battute, swing, humanize (le note restano nei loro battiti) |
 | `get_pattern` | schema di una clip in griglia (tutte le battute o `fromBar`..`toBar`; risoluzione a scelta) o in eventi |
 | `set_pattern` | scrive uno schema in griglia o in eventi (vedi *Scrittura*); `replace`, `overwrite` o `merge`, `repeat` |

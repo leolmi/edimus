@@ -45,7 +45,7 @@ Formato, durata, canali e tempo rilevato **non** sono nel file: vengono ricavati
 | `name` | nome mostrato; le copie prendono `"nome (n)"` (`copyName`) |
 | `kind?` | `'midi'`: traccia suonata da uno strumento virtuale; `'chart'`: struttura del pezzo, non suona; `'route'`: sequenza, l'ordine in cui suonare le sezioni ([structure.md](structure.md)); assente = audio (`trackKind`, `isMidiTrack`, `isChartTrack`, `isRouteTrack`; `isSoundTrack`: audio e MIDI) |
 | `route?` | sequenza: `id` delle sezioni nell'ordine in cui si suonano (la traccia non ha clip) |
-| `instrument?` | strumento di una traccia MIDI: `{ type: 'drums' \| 'bass' \| 'piano' \| 'trumpet' \| 'trombone' \| 'sax', kit }` (vedi [instruments.md](instruments.md)) |
+| `instrument?` | strumento di una traccia MIDI: `{ type: 'drums' \| 'bass' \| 'piano' \| 'trumpet' \| 'trombone' \| 'sax', kit, sound? }` (`sound`: attacco, rilascio e dinamica della traccia; vedi [instruments.md](instruments.md)) |
 | `clips` | clip della traccia (possono sovrapporsi; la selezionata è disegnata sopra): `Clip` audio, `MidiClip` su una traccia MIDI o `ChartClip` sulla struttura (`TrackClip`, `clipKind`, `isMidiClip`, `isChartClip`, `isAudioClip`, `audioClips`) |
 | `muted?`, `solo?` | udibili = non mute e, se qualche traccia è in solo, in solo; struttura e sequenze mai (`audibleTracks`) |
 | `volume?` | volume di tutta la traccia, gain lineare (0..`MAX_GAIN`); assente = 1 (`trackVolume`) |
@@ -299,3 +299,5 @@ Migrazioni:
   versioni precedenti li perderebbero al salvataggio.
 - **16 → 17**: aggiunge solo l'equalizzatore parametrico (effetto `peq`), nulla da convertire: le versioni precedenti lo
   scarterebbero.
+- **17 → 18**: aggiunge solo il suono degli strumenti (`Instrument.sound`: attacco, rilascio, dinamica), nulla da convertire:
+  le versioni precedenti lo perderebbero al salvataggio. La lettura scarta i valori non validi e quelli che lasciano il kit com'è.

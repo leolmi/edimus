@@ -33,6 +33,7 @@ import {
   trackPan,
   trackVolume,
   type Clip,
+  type InstrumentSound,
   type InstrumentType,
   INSTRUMENT_TYPES,
   type MidiClip,
@@ -58,6 +59,7 @@ import { InstrumentService } from '../instruments/instrument.service';
 import { MidiFilesService } from '../midi-files.service';
 import { DEFAULT_KITS, DrumKit, defaultInstrument, kitNotes, noteName } from '../instruments/kit';
 import { KitCatalogService } from '../instruments/kit-catalog.service';
+import { withSound } from '../instruments/sound';
 import { SettingsService } from '../settings.service';
 import { AvailableKit, KitRegistryService } from '../instruments/kit-registry.service';
 import {
@@ -150,7 +152,10 @@ const WRITING_COMMANDS = new Set(['new_montage', 'open', 'save', 'lock_clip', 'm
 
 /** set_track changing only mute and solo: how the montage is heard, allowed while locked. */
 const onlyListening = (p: Params) =>
-  p['name'] === undefined && p['volumeDb'] === undefined && p['pan'] === undefined && p['input'] === undefined && p['kit'] === undefined;
+  p['name'] === undefined && p['volumeDb'] === undefined && p['pan'] === undefined && p['input'] === undefined && p['kit'] === undefined && !SOUND_PARAMS.some((k) => p[k] !== undefined);
+
+/** Parameters of set_track for the sound of an instrument. */
+const SOUND_PARAMS = ['attack', 'release', 'dynamics'] as const;
 
 /** A clip sent to a track of another kind. */
 const ONE_KIND = 'Each kind of clip goes on its own tracks only: audio clips, MIDI clips, sections of the structure (none on a sequence)';
@@ -443,6 +448,16 @@ export class AiCommandsService {
         await this.kitRegistry.whenLoaded();
         if (!this.kitRegistry.has(type, kit)) throw new Error(this.unknownKit(type, kit));
       }
+      const sound: InstrumentSound = {};
+      if (SOUND_PARAMS.some((k) => p[k] !== undefined)) {
+        if (!track.instrument) throw new Error('Only MIDI tracks have attack, release and dynamics');
+        const pitched = (await this.instruments.info(kit === undefined ? track.instrument : { ...track.instrument, kit })).pitched;
+        if (!pitched && (p['attack'] !== undefined || p['release'] !== undefined)) throw new Error('Attack and release are for the pitched instruments: the drums have only dynamics');
+        if (p['attack'] !== undefined) sound.attack = Number(p['attack']) / 100;
+        if (p['release'] !== undefined) sound.release = p['release'] === null ? undefined : Number(p['release']);
+        if (p['dynamics'] !== undefined) sound.dynamics = Number(p['dynamics']) / 100;
+      }
+      const changed = Object.keys(sound).length > 0;
       this.montages.updateTrack(track.id, (t) => ({
         ...t,
         name: p['name'] !== undefined ? String(p['name']) : t.name,
@@ -452,7 +467,8 @@ export class AiCommandsService {
         pan: p['pan'] !== undefined ? Math.max(-1, Math.min(1, Number(p['pan']) / 100)) || undefined : t.pan,
         input,
         // the same object when the kit stays: the playback goes on without scheduling again
-        instrument: t.instrument && kit !== undefined && kit !== t.instrument.kit ? { ...t.instrument, kit } : t.instrument,
+        instrument:
+          t.instrument && (changed || (kit !== undefined && kit !== t.instrument.kit)) ? withSound({ ...t.instrument, kit: kit ?? t.instrument.kit }, sound) : t.instrument,
       }), onlyListening(p));
       return this.trackState(this.track(track.id));
     },
@@ -1202,7 +1218,9 @@ export class AiCommandsService {
       ...(isMidiTrack(track)
         ? {
             kind: 'midi',
-            instrument: track.instrument,
+            instrument: track.instrument && { type: track.instrument.type, kit: track.instrument.kit },
+            // in the units of set_track; only what differs from the kit
+            ...(track.instrument?.sound ? { sound: this.soundState(track.instrument.sound) } : {}),
             // a kit not installed is kept in the montage, the track plays the default one
             ...(track.instrument && this.kitRegistry.missing(track.instrument) ? { kitMissing: true, playedKit: this.kitRegistry.played(track.instrument) } : {}),
           }
@@ -1211,6 +1229,14 @@ export class AiCommandsService {
         ? { input: { device: track.input.label, ...(track.input.channels ? { channels: track.input.channels.map((c) => c + 1) } : {}) } }
         : {}),
       clips: track.clips.map((c) => this.clipState(c.id)),
+    };
+  }
+
+  private soundState({ attack, release, dynamics }: InstrumentSound): Params {
+    return {
+      ...(attack !== undefined ? { attack: Math.round(attack * 100) } : {}),
+      ...(release !== undefined ? { release } : {}),
+      ...(dynamics !== undefined ? { dynamics: Math.round(dynamics * 100) } : {}),
     };
   }
 

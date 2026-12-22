@@ -8,6 +8,7 @@ import { sanitizeMidiClip } from './midi';
 import { normalizeKey } from './keys';
 import { INSTRUMENT_TYPES, ChartClip, InstrumentType, LEAD_SHEET_PARTS, LeadSheet, MONTAGE_VERSION, MidiClip, Montage, Track, audioClips, withMaster, dirName, fileName, isBundleFile, isChartTrack, isRouteTrack, toSource } from './montage.model';
 import { defaultInstrument } from '../instruments/kit';
+import { sanitizeSound } from '../instruments/sound';
 
 /** Track of a version 1 montage: one volume envelope over the timeline. */
 type TrackV1 = Track & { envelope?: EnvelopePoint[] };
@@ -62,7 +63,7 @@ function parseMontage(text: string, path: string): ReadMontage {
   // 12 → 13 the muted clips (the versions before would play them), 13 → 14 the trombone and the sax (the versions before
   // would play them with the drums), 14 → 15 the lead sheet and the key of the sections (the versions before would lose
   // them), 15 → 16 the groups of clips (the versions before would lose them),
-  // 16 → 17 the parametric equalizer (the versions before would drop it): nothing to convert
+  // 16 → 17 the parametric equalizer, 17 → 18 the sound of the instruments (the versions before would drop them): nothing to convert
   if (montage.version >= 2 && montage.version < MONTAGE_VERSION) montage = { ...montage, version: MONTAGE_VERSION };
   if (montage.version !== MONTAGE_VERSION) throw new Error(`Unsupported montage format: ${path}`);
   return { montage: withValidLeadSheet(withValidTitle(withValidMarkers(withValidChart(withValidEffects(withValidMidi(montage)))))), fileVersion };
@@ -127,7 +128,8 @@ function withValidMidi(montage: Montage): Montage {
       const type = INSTRUMENT_TYPES.includes(track.instrument?.type as InstrumentType) ? track.instrument!.type : 'drums';
       // a kit not installed stays written (its track plays the default kit), so saving does not lose it
       const kit = track.instrument?.kit;
-      const instrument = typeof kit === 'string' && /^[a-z0-9-]+$/.test(kit) ? { type, kit } : defaultInstrument(type);
+      const sound = sanitizeSound(track.instrument?.sound);
+      const instrument = { ...(typeof kit === 'string' && /^[a-z0-9-]+$/.test(kit) ? { type, kit } : defaultInstrument(type)), ...(sound ? { sound } : {}) };
       const clips = track.clips.map(sanitizeMidiClip).filter((c): c is MidiClip => c !== null);
       return { ...track, instrument, clips };
     }),

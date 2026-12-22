@@ -3,6 +3,7 @@ import { EffectChain, EffectSpectrum } from '../effects/effect-nodes';
 import { TrackEffect, effectsTail } from '../effects/effects';
 import { LoadedKit, InstrumentService } from '../instruments/instrument.service';
 import { kitVoice, velocityLayer } from '../instruments/kit';
+import { AttackShape, DEFAULT_RELEASE, attackShape, automateNote, playedVelocity } from '../instruments/sound';
 import { midiHits, resolveTies } from '../montage/midi';
 import { automate, clipEnvelopeOnTimeline, clipGainAt } from '../montage/envelope';
 import {
@@ -110,16 +111,19 @@ interface PreparedHit {
   loop?: { start: number; end: number };
   end?: number;
   release?: number;
+  /** Attack of the track, when not the one of the sample. */
+  attack?: AttackShape;
   group?: string;
   chokes?: string[];
 }
 
-/** Fade (s) of the notes of a pitched kit that does not say it. */
-const DEFAULT_RELEASE = 0.05;
-
 /** Hits of a MIDI track still to schedule, and the voices sounding that a choke may cut. */
 interface MidiSchedule {
   input: AudioNode;
+  /** The track as scheduled (on a sequence, unrolled) and the span of its hits, to prepare them again with another sound. */
+  track: Track;
+  from: number;
+  until: number;
   hits: PreparedHit[];
   next: number;
   ringing: { group: string; gain: GainNode; start: number; end: number }[];
@@ -143,17 +147,19 @@ export interface ScheduledMix {
  * Hits of the MIDI clips of a track in `[from, until)`, with their samples (none when the kit is not loaded).
  * A pitched kit plays one note at a time, like a bass line or a trumpet: a note ends at its length or when a later one
  * starts (notes struck together, a chord, ring together). In a polyphonic one (piano) every note lasts its
- * length, or until the pedal comes up, cut only by the same note struck again.
+ * length, or until the pedal comes up, cut only by the same note struck again. The sound of the track (attack, release,
+ * dynamics) never changes which hits there are nor their order.
  */
 function prepareHits(track: Track, kit: LoadedKit, from: number, until: number): PreparedHit[] {
   const hits: (PreparedHit & { note: number; duration?: number })[] = [];
   const clips = track.clips.filter(isMidiClip).filter((c) => !c.muted);
+  const sound = track.instrument?.sound;
   const ties = kit.kit.pitched ? resolveTies(clips, kit.kit.polyphonic) : undefined;
   for (const clip of clips) {
     for (const hit of midiHits(clip, from, until, kit.kit.polyphonic, ties?.get(clip))) {
       const voice = kitVoice(kit.kit, hit.note);
       if (!voice) continue;
-      const { layer, gainDb } = velocityLayer(voice.piece, hit.vel);
+      const { layer, gainDb } = velocityLayer(voice.piece, playedVelocity(hit.vel, sound));
       const buffer = kit.samples.get(layer.samples[hit.index % layer.samples.length]);
       if (!buffer) continue;
       // a loop needs an end to stop at, and to fit in the sample
@@ -163,15 +169,22 @@ function prepareHits(track: Track, kit: LoadedKit, from: number, until: number):
   }
   hits.sort((a, b) => a.time - b.time);
   if (!kit.kit.pitched) return hits;
-  const release = kit.kit.release ?? DEFAULT_RELEASE;
+  const kitRelease = kit.kit.release ?? DEFAULT_RELEASE;
+  const ownRelease = sound?.release ?? kitRelease;
+  const attack = attackShape(sound);
   return hits.map((h, i) => {
     let end = h.time + (h.duration ?? Infinity);
-    for (let j = i + 1; j < hits.length && hits[j].time < end; j++) {
+    let release = ownRelease;
+    for (let j = i + 1; j < hits.length && hits[j].time < end + release; j++) {
       const next = hits[j];
-      if (next.time > h.time + 1e-4 && (!kit.kit.polyphonic || next.note === h.note)) end = next.time;
+      if (next.time <= h.time + 1e-4 || (kit.kit.polyphonic && next.note !== h.note)) continue;
+      end = Math.min(end, next.time);
+      // one note at a time: a long release of the track gives way to the next note, as fast as the kit does
+      release = Math.min(release, next.time - end + kitRelease);
+      break;
     }
     const { duration: _, note: __, ...hit } = h;
-    return Number.isFinite(end) ? { ...hit, end, release } : hit;
+    return { ...hit, attack, ...(Number.isFinite(end) ? { end, release } : {}) };
   });
 }
 
@@ -194,14 +207,14 @@ const sameChain = (a: readonly TrackEffect[] = [], b: readonly TrackEffect[] = [
 
 /**
  * True when `b` differs from `a` only in what a scheduled mix changes live (track and master volumes,
- * values and bypass of the effects): no need to schedule it again.
+ * values and bypass of the effects, sound of the instruments): no need to schedule it again.
  */
 export function differsOnlyLive(a: Montage, b: Montage): boolean {
   if (a.sources !== b.sources || a.channels !== b.channels || a.tracks.length !== b.tracks.length) return false;
   if (!sameChain(a.master?.effects, b.master?.effects)) return false;
   return a.tracks.every((t, i) => {
     const u = b.tracks[i];
-    return t.id === u.id && t.clips === u.clips && t.instrument === u.instrument && !!t.muted === !!u.muted && !!t.solo === !!u.solo && t.route === u.route && sameChain(t.effects, u.effects);
+    return t.id === u.id && t.clips === u.clips && t.instrument?.type === u.instrument?.type && t.instrument?.kit === u.instrument?.kit && !!t.muted === !!u.muted && !!t.solo === !!u.solo && t.route === u.route && sameChain(t.effects, u.effects);
   });
 }
 
@@ -253,7 +266,10 @@ export class MixService {
       if (isMidiTrack(track)) {
         const kit = track.instrument && this.instruments.ready(track.instrument);
         // the hits struck a little before `from` still sound
-        if (kit) mix.midi.push({ input, hits: prepareHits(track, kit, from - longestSample(kit), until), next: 0, ringing: [] });
+        if (kit) {
+          const since = from - longestSample(kit);
+          mix.midi.push({ input, track, from: since, until, hits: prepareHits(track, kit, since, until), next: 0, ringing: [] });
+        }
         continue;
       }
       for (const clip of soundingClips(track)) {
@@ -324,7 +340,7 @@ export class MixService {
           track.ringing = track.ringing.filter((v) => v.end > start);
         }
         const node = new AudioBufferSourceNode(ctx, { buffer: hit.buffer, playbackRate: hit.rate });
-        const gain = new GainNode(ctx, { gain: hit.gain });
+        const gain = new GainNode(ctx);
         if (hit.loop) {
           node.loop = true;
           node.loopStart = hit.loop.start;
@@ -334,15 +350,11 @@ export class MixService {
         gain.connect(track.input);
         // the offset is in the time of the buffer, played `rate` times faster
         node.start(start, sampleOffset(skip * hit.rate, hit.loop));
-        let stop = stopAt;
-        if (hit.end !== undefined) {
-          // a held note: released at its end with a short fade
-          const release = hit.release ?? 0;
-          const off = Math.max(start, at + (hit.end - hit.time));
-          gain.gain.setValueAtTime(hit.gain, off);
-          gain.gain.linearRampToValueAtTime(0, off + release);
-          stop = Math.min(stop, off + release);
-        }
+        // a held note is released at its end with a fade
+        const release = hit.release ?? 0;
+        const off = hit.end === undefined ? undefined : Math.max(start, at + (hit.end - hit.time));
+        automateNote(gain.gain, hit.gain, at, start, hit.attack, off, release);
+        const stop = off === undefined ? stopAt : Math.min(stopAt, off + release);
         if (Number.isFinite(stop)) node.stop(stop);
         mix.sources.push(node);
         mix.gains.push(gain);
@@ -404,6 +416,12 @@ export class MixService {
       scheduled.volume.gain.setTargetAtTime(trackVolume(track), scheduled.volume.context.currentTime, 0.015);
       scheduled.pan.set(trackPan(track));
       scheduled.effects.update(track.effects ?? [], scheduled.bpm);
+      // the notes not scheduled yet take the new sound: the same hits in the same order, so `next` stays good
+      const midi = mix.midi.find((m) => m.track.id === track.id);
+      const kit = track.instrument && this.instruments.ready(track.instrument);
+      if (!midi || !kit || midi.track.instrument === track.instrument) continue;
+      midi.track = { ...midi.track, instrument: track.instrument };
+      midi.hits = prepareHits(midi.track, kit, midi.from, midi.until);
     }
   }
 

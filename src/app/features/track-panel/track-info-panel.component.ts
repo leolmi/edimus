@@ -11,9 +11,11 @@ import { TrackInputService, channelChoices, channelsLabel, sameChannels } from '
 import { EditService } from '../../core/edit.service';
 import { formatDuration } from '../../core/format';
 import { KitRegistryService } from '../../core/instruments/kit-registry.service';
+import { DEFAULT_RELEASE, SOUND_LIMITS } from '../../core/instruments/sound';
 import { I18nService } from '../../core/i18n/i18n.service';
+import type { TranslationKey } from '../../core/i18n/it';
 import { TranslatePipe } from '../../core/i18n/translate.pipe';
-import { Instrument, Track, audioClips, isChartTrack, isMidiTrack, isRouteTrack } from '../../core/montage/montage.model';
+import { Instrument, InstrumentSound, Track, audioClips, isChartTrack, isMidiTrack, isRouteTrack } from '../../core/montage/montage.model';
 import { MontageService } from '../../core/montage/montage.service';
 import { RouteService } from '../../core/route.service';
 import { SettingsService } from '../../core/settings.service';
@@ -21,6 +23,7 @@ import { TimelineService } from '../../core/timeline/timeline.service';
 import { openKitsDialog } from '../kits/kits-dialog.component';
 import { RouteDialogService } from '../route/route-dialog.service';
 import { FieldComponent } from '../../shared/controls/field.component';
+import { KnobComponent } from '../../shared/controls/knob.component';
 
 /** Lowest level shown by the input meter (dB). */
 const FLOOR_DB = -60;
@@ -31,13 +34,34 @@ const DEFAULT_CHANNELS = '';
 /** Value of the entry of the Instrument menu that opens the Instruments window (not a kit id: those are [a-z0-9-]). */
 const MORE_KITS = ':more';
 
+/** A knob of the sound of an instrument, in the units shown (percent, seconds). */
+interface SoundControl {
+  id: keyof InstrumentSound;
+  label: TranslationKey;
+  hint: TranslationKey;
+  min: number;
+  max: number;
+  log: boolean;
+  default: number;
+  value: number;
+  format: (value: number) => string;
+  round: (value: number) => number;
+  change: (value: number) => InstrumentSound;
+}
+
+const percent = (value: number) => `${Math.round(value)}%`;
+const signedPercent = (value: number) => `${value > 0 ? '+' : ''}${Math.round(value)}%`;
+const seconds = (value: number) => (value < 0.9995 ? `${Math.round(value * 1000)} ms` : `${value.toFixed(2)} s`);
+/** Two significant digits: finer steps are not heard. */
+const roundSeconds = (value: number) => Number(value.toPrecision(2));
+
 /**
  * Settings of the track shown in the side panel: name, audio input (device, channels, live level, latency) and a
  * summary of its contents, with the way to its files.
  */
 @Component({
   selector: 'app-track-info-panel',
-  imports: [FieldComponent, MatButtonModule, MatIconModule, MatSelectModule, MatTooltipModule, TranslatePipe],
+  imports: [FieldComponent, KnobComponent, MatButtonModule, MatIconModule, MatSelectModule, MatTooltipModule, TranslatePipe],
   template: `
     @if (track(); as track) {
       @let locked = edits.locked();
@@ -74,6 +98,27 @@ const MORE_KITS = ':more';
             {{ 'kit.download' | t }}
           </button>
         }
+      }
+      @if (sound(); as sound) {
+        <h3>{{ 'sound.title' | t }}</h3>
+        <div class="knobs" [inert]="locked">
+          @for (control of sound; track control.id) {
+            <app-knob
+              [label]="control.label | t"
+              [matTooltip]="control.hint | t"
+              [min]="control.min"
+              [max]="control.max"
+              [log]="control.log"
+              [default]="control.default"
+              [origin]="control.log ? undefined : control.default"
+              [format]="control.format"
+              [round]="control.round"
+              [value]="control.value"
+              (valueChange)="edits.previewSound(track.id, control.change($event))"
+              (committed)="edits.commitSound(track.id, control.change($event))"
+            />
+          }
+        </div>
       }
       <!-- a MIDI track plays an instrument, the structure and the sequences are written: nothing to record -->
       @if (recorder.available && !midi && !chart && !route) {
@@ -205,6 +250,13 @@ const MORE_KITS = ':more';
         color: var(--mat-sys-error);
       }
     }
+    .knobs {
+      display: flex;
+      gap: 12px;
+      &[inert] {
+        opacity: 0.5;
+      }
+    }
     .listen .on {
       --mat-button-outlined-label-text-color: var(--mat-sys-primary);
     }
@@ -297,6 +349,34 @@ export class TrackInfoPanelComponent {
       .map((e) => ({ id: e.id, label: this.kitRegistry.label(e.kit), summary: this.kitRegistry.summary(e.kit), missing: false }));
     if (this.kitRegistry.missing(instrument)) kits.unshift({ id: instrument.kit, label: this.i18n.t('kit.missing', { id: instrument.kit }), summary: '', missing: true });
     return kits;
+  });
+
+  /** Knobs of the sound of a MIDI track (the drums have only the dynamics); null for the other tracks. */
+  protected readonly sound = computed((): SoundControl[] | null => {
+    const instrument = this.track()?.instrument;
+    if (!instrument) return null;
+    const kit = this.kitRegistry.entry(this.kitRegistry.played(instrument))?.kit;
+    const { attack = 0, release, dynamics = 1 } = instrument.sound ?? {};
+    const kitRelease = roundSeconds(kit?.release ?? DEFAULT_RELEASE);
+    const scaled = (id: 'attack' | 'dynamics') => ({ min: SOUND_LIMITS[id].min * 100, max: SOUND_LIMITS[id].max * 100, log: false, round: Math.round });
+    const all: SoundControl[] = [
+      { id: 'attack', label: 'sound.attack', hint: 'sound.attack.hint', ...scaled('attack'), default: 0, value: Math.round(attack * 100), format: signedPercent, change: (v) => ({ attack: v / 100 }) },
+      {
+        id: 'release',
+        label: 'sound.release',
+        hint: 'sound.release.hint',
+        ...SOUND_LIMITS.release,
+        log: true,
+        default: kitRelease,
+        value: release ?? kitRelease,
+        format: seconds,
+        round: roundSeconds,
+        // the one of the kit is not written: it follows the kit when that changes
+        change: (v) => ({ release: v === kitRelease ? undefined : v }),
+      },
+      { id: 'dynamics', label: 'sound.dynamics', hint: 'sound.dynamics.hint', ...scaled('dynamics'), default: 100, value: Math.round(dynamics * 100), format: percent, change: (v) => ({ dynamics: v / 100 }) },
+    ];
+    return kit?.pitched ? all : all.filter((c) => c.id === 'dynamics');
   });
 
   /** Only whether there is a track: the monitor is not reopened by every edit of the track. */

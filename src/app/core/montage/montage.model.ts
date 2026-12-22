@@ -12,9 +12,9 @@ export const BUNDLE_EXTENSION = 'edimuspack';
  * 7: structure track (chart clips); 8: piano, with its pedal; 9: trumpet; 10: sequences (route tracks), tracks in any order;
  * 11: takes (several recordings of a passage on a track, one heard); 12: master channel (volume and effects of the mix);
  * 13: muted clips; 14: trombone and sax; 15: lead sheet and key of the sections, notes tied between clips;
- * 16: groups of clips; 17: parametric equalizer.
+ * 16: groups of clips; 17: parametric equalizer; 18: sound of the instruments (attack, release, dynamics).
  */
-export const MONTAGE_VERSION = 17;
+export const MONTAGE_VERSION = 18;
 
 export const AUDIO_EXTENSIONS = ['wav', 'mp3', 'flac', 'ogg', 'oga', 'opus', 'm4a', 'aac', 'aif', 'aiff', 'wma'];
 
@@ -122,6 +122,18 @@ export interface Instrument {
   type: InstrumentType;
   /** Id of the kit of samples (folder in public/instruments/<type>). */
   kit: string;
+  /** How the track plays the kit; absent: as the kit is. */
+  sound?: InstrumentSound;
+}
+
+/** Changes a track makes to the sound of its kit (see sound.ts); a value absent is the one of the kit. The attack and the release are for the pitched kits. */
+export interface InstrumentSound {
+  /** -1..1: below 0 the notes fade in (softer), above 0 their beginning stands out; 0 as recorded. */
+  attack?: number;
+  /** Fade (s) of a note when it ends. */
+  release?: number;
+  /** 0..2: how much the velocities count: 0 all the same, 1 as written, 2 twice as far from the middle one. */
+  dynamics?: number;
 }
 
 /**

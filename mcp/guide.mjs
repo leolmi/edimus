@@ -77,6 +77,10 @@ stereo mix, which is rendered by \`export\`.
 - **MIDI track** (\`kind: "midi"\`) — holds notes instead of audio, played by a virtual
   \`instrument\` (\`{type: "drums" | "bass" | "piano" | "trumpet" | "trombone" | "sax", kit}\`, kits from \`list_instruments\`;
   \`set_track\` {trackId, kit} changes the kit, the notes stay).
+  The sound of the track, without touching the notes: \`set_track\` {attack, release, dynamics}. \`attack\` -100..100: negative = the notes
+  fade in (a velvet bass around -15..-30, swelling pads or horns -50..-80), positive = the pluck stands out (a more present bass +20..+50);
+  \`release\` seconds of the tail (null = the kit's); \`dynamics\` percent of the velocity differences (100 as written; 60-80 evens a part out,
+  130 makes it more lively). The drums have only \`dynamics\`. \`get_state\` shows what differs from the kit in \`sound\`.
   A kit not installed (a montage from another PC) stays written in the montage: \`get_state\` marks the track
   \`kitMissing\` and it plays \`playedKit\`, the default kit of its instrument.
   Only the default kit of each instrument ships with the app; the others (e.g. \`growly\`, \`sneakybass\`, \`rhodes\`, \`organ\`, \`iowa\`) are

@@ -236,6 +236,20 @@ for (const [type, kit, usual, line] of [
   await callTool('undo');
 }
 
+// sound of a track: only what differs from the kit is kept
+{
+  const added = await callTool('add_midi_track', { instrument: 'bass' });
+  const bassId = added.trackId ?? added.track?.id ?? added.id;
+  const shaped = await callTool('set_track', { trackId: bassId, attack: -30, release: 0.4, dynamics: 70 });
+  check('set_track: sound of the instrument', JSON.stringify(shaped.sound) === '{"attack":-30,"release":0.4,"dynamics":70}');
+  const plain = await callTool('set_track', { trackId: bassId, attack: 0, release: null, dynamics: 100 });
+  check('set_track: back to the sound of the kit', plain.sound === undefined && plain.instrument?.kit === 'meatbass');
+  await callTool('set_track', { trackId, attack: 20 }, true);
+  const drums = await callTool('set_track', { trackId, dynamics: 120 });
+  check('set_track: the drums have the dynamics', drums.sound?.dynamics === 120);
+  await callTool('delete_track', { trackId: bassId });
+}
+
 // the note editor open on the clip, in the snapshot
 await callTool('show_note_editor', { clipId });
 await new Promise((r) => setTimeout(r, 500));

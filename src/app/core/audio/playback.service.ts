@@ -8,6 +8,7 @@ import { AudioDevicesService } from './audio-devices.service';
 import { AudioLibraryService } from './audio-library.service';
 import { InstrumentService, KitRef } from '../instruments/instrument.service';
 import { kitVoice, velocityLayer } from '../instruments/kit';
+import { DEFAULT_RELEASE, attackShape, automateNote, playedVelocity } from '../instruments/sound';
 import type { EffectSpectrum } from '../effects/effect-nodes';
 import { MASTER_ID } from '../montage/montage.model';
 import { MIDI_LOOKAHEAD, MasterStrip, MixService, ScheduledMix, differsOnlyLive, releaseMix } from './mix.service';
@@ -279,30 +280,29 @@ export class PlaybackService {
 
   /**
    * Plays one note of a kit at once (the note editor: a piece clicked or a hit put), dry, at the
-   * listening volume, for `duration` seconds if given (pitched kits); nothing when the kit is not loaded or lacks the note.
+   * listening volume, for `duration` seconds if given (pitched kits), with the sound of the instrument; nothing when the kit is not loaded or lacks the note.
    */
   audition(kitId: KitRef, note: number, vel: number, duration?: number): void {
     const kit = this.instruments.ready(kitId);
     const voice = kit && kitVoice(kit.kit, note);
     if (!voice) return;
-    const { layer, gainDb } = velocityLayer(voice.piece, vel);
+    const sound = typeof kitId === 'string' ? undefined : kitId.sound;
+    const { layer, gainDb } = velocityLayer(voice.piece, playedVelocity(vel, sound));
     const buffer = kit.samples.get(layer.samples[0]);
     if (!buffer) return;
     const ctx = this.audioContext();
     void ctx.resume();
     const node = new AudioBufferSourceNode(ctx, { buffer, playbackRate: voice.rate });
-    const gain = new GainNode(ctx, { gain: 10 ** (gainDb / 20) });
+    const gain = new GainNode(ctx);
     node.connect(gain);
     gain.connect(this.master!);
     node.onended = () => gain.disconnect();
-    node.start();
-    if (duration !== undefined) {
-      const end = ctx.currentTime + duration;
-      const release = kit.kit.release ?? 0.05;
-      gain.gain.setValueAtTime(gain.gain.value, end);
-      gain.gain.linearRampToValueAtTime(0, end + release);
-      node.stop(end + release);
-    }
+    const start = ctx.currentTime;
+    const end = duration === undefined ? undefined : start + duration;
+    const release = sound?.release ?? kit.kit.release ?? DEFAULT_RELEASE;
+    automateNote(gain.gain, 10 ** (gainDb / 20), start, start, kit.kit.pitched ? attackShape(sound) : undefined, end, release);
+    node.start(start);
+    if (end !== undefined) node.stop(end + release);
   }
 
   /** Plays a sound of its own (the preview of a kit), dry, at the listening volume; returns what stops it. `ended`: it finished by itself. */

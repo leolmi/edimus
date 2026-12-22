@@ -482,7 +482,7 @@ appTool(
   { from: z.number().min(0), to: z.number().min(0) },
   { destructiveHint: true },
 );
-appTool('set_track', 'Track properties', 'Renames, mutes or solos a track (mute and solo exclude each other: switching one on switches the other off), sets the volume (dB) and the pan of the whole track, the audio input it records from, or for a MIDI track the kit that plays it (the notes stay). ' +
+appTool('set_track', 'Track properties', 'Renames, mutes or solos a track (mute and solo exclude each other: switching one on switches the other off), sets the volume (dB) and the pan of the whole track, the audio input it records from, or for a MIDI track the kit that plays it (the notes stay) and its sound (attack, release, dynamics). ' +
   'trackId "master": the master channel, the sum of all the tracks (only volumeDb).', {
   trackId: z.string().describe('Track id, or "master" for the master channel'),
   name: z.string().optional(),
@@ -499,6 +499,9 @@ appTool('set_track', 'Track properties', 'Renames, mutes or solos a track (mute 
     .optional()
     .describe('Audio input the track records from; null = the input chosen in the Settings'),
   kit: z.string().optional().describe('MIDI tracks: kit id, of the same kind of instrument (list_instruments), e.g. sneakybass instead of meatbass; installed kits only (install_kit downloads one)'),
+  attack: z.number().min(-100).max(100).optional().describe('Pitched MIDI tracks: below 0 the notes fade in (softer; -25 about 25 ms, -50 100 ms, -100 400 ms), above 0 their beginning stands out (+100 = +9 dB for 80 ms); 0 as in the kit'),
+  release: z.number().min(0.02).max(3).nullable().optional().describe('Pitched MIDI tracks: fade of a note when it ends, in seconds; null = the one of the kit'),
+  dynamics: z.number().min(0).max(200).optional().describe('MIDI tracks: how much the velocities count, in percent: 0 all the same, 100 as written, 200 twice as far from the middle one (80)'),
 });
 appTool('list_inputs', 'List audio inputs', 'Audio input devices of the PC (id and name), for the input of set_track.', {}, { readOnlyHint: true });
 appTool(

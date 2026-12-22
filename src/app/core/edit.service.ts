@@ -27,7 +27,8 @@ import { addMarker, removeMarker, renameMarker, sortedMarkers, withMarkers } fro
 import { formatDuration } from './format';
 import { EffectPreset, EffectType, EffectValue, addEffect, applyPreset, moveEffect, newEffect, removeEffect, setEffectBypass, setEffectParams } from './effects/effects';
 import { KitRegistryService } from './instruments/kit-registry.service';
-import { Clip, MASTER_ID, Marker, Montage, TrackClip, TrackInput, audioClips, baseName, canMute, withMasterVolume, beatUnit, clipRate, fileName, isAudioClip, isChartClip, isMidiClip, toSource, toTimeline } from './montage/montage.model';
+import { withSound } from './instruments/sound';
+import { type InstrumentSound, Clip, MASTER_ID, Marker, Montage, TrackClip, TrackInput, audioClips, baseName, canMute, withMasterVolume, beatUnit, clipRate, fileName, isAudioClip, isChartClip, isMidiClip, toSource, toTimeline } from './montage/montage.model';
 import { nextAnchorShift } from './timeline/edge-snap';
 import { flattenRoute, toMontageTime, toRouteTime } from './montage/route';
 import { RouteService } from './route.service';
@@ -1030,6 +1031,27 @@ export class EditService {
         ? { ...track, instrument: { ...track.instrument, kit } }
         : track,
     );
+  }
+
+  /** Changes the sound of the instrument of a MIDI track while a control moves (undefined: as the kit has it), without an undo step. */
+  previewSound(trackId: string, change: InstrumentSound): void {
+    this.soundFrom ??= this.montages.montage();
+    this.montages.preview(this.withTrackSound(trackId, change));
+  }
+
+  /** Ends the gesture on the control: one undo step from where it started. */
+  commitSound(trackId: string, change: InstrumentSound): void {
+    const from = this.soundFrom ?? this.montages.montage();
+    this.soundFrom = undefined;
+    this.montages.preview(this.withTrackSound(trackId, change));
+    this.montages.commit(from);
+  }
+
+  private soundFrom?: Montage;
+
+  private withTrackSound(trackId: string, change: InstrumentSound): Montage {
+    const montage = this.montages.montage();
+    return { ...montage, tracks: montage.tracks.map((t) => (t.id === trackId && t.instrument ? { ...t, instrument: withSound(t.instrument, change) } : t)) };
   }
 
   addEffect(trackId: string, type: EffectType): void {
