@@ -1,6 +1,6 @@
 {
   "name": "edimus-mcp",
-  "version": "1.22.31",
+  "version": "1.22.32",
   "private": true,
   "type": "module",
   "description": "MCP server that lets an AI drive a running edimus instance",
