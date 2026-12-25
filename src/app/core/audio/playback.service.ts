@@ -32,6 +32,11 @@ const RESUME_TIMEOUT = 1000;
 const REPAIR_COOLDOWN = 10000;
 /** Share of the audio not delivered to the device, between two checks, above which the output counts as lost. */
 const MAX_FALLBACK = 0.5;
+/**
+ * Time (ms) without sound after which the context is closed: a silent stream can be parked by the web view (after about
+ * 30 s) or by the device, and come back mute with the context still running. Kept below that.
+ */
+const IDLE_CLOSE = 15000;
 
 /** Plays the montage, scheduling its mix (see MixService) on a shared AudioContext. */
 @Injectable({ providedIn: 'root' })
@@ -64,6 +69,9 @@ export class PlaybackService {
   });
 
   private context?: AudioContext;
+  /** Time (Date.now) until which the context is kept without playing (see keepAwake). */
+  private awakeUntil = 0;
+  private idleTimer?: ReturnType<typeof setTimeout>;
   /** Listening volume. */
   private master?: GainNode;
   /** Sum of the tracks, into the master channel. */
@@ -297,6 +305,7 @@ export class PlaybackService {
     node.connect(gain);
     gain.connect(this.master!);
     node.onended = () => gain.disconnect();
+    this.keepAwake(duration ?? buffer.duration / voice.rate);
     const start = ctx.currentTime;
     const end = duration === undefined ? undefined : start + duration;
     const release = sound?.release ?? kit.kit.release ?? DEFAULT_RELEASE;
@@ -309,6 +318,7 @@ export class PlaybackService {
   playBuffer(buffer: AudioBuffer, ended: () => void): () => void {
     const ctx = this.audioContext();
     void ctx.resume();
+    this.keepAwake(buffer.duration);
     const node = new AudioBufferSourceNode(ctx, { buffer });
     const gain = new GainNode(ctx);
     node.connect(gain);
@@ -438,6 +448,7 @@ export class PlaybackService {
     clearInterval(this.checkTimer);
     this.stopNodes();
     this.playing.set(false);
+    if (this.context) this.keepAwake();
   }
 
   private stopNodes(): void {
@@ -447,7 +458,11 @@ export class PlaybackService {
     this.following = null;
   }
 
+  /** The context to play on, opened when there is none (or when the one there was left idle: see IDLE_CLOSE). */
   private audioContext(): AudioContext {
+    // the timer may not have run in time (computer asleep)
+    if (this.context && !this.playing() && Date.now() > this.awakeUntil) this.closeContext();
+    this.keepAwake();
     if (!this.context) {
       this.context = openOutputContext(this.targetOutput());
       this.master = this.context.createGain();
@@ -467,17 +482,33 @@ export class PlaybackService {
     return this.context;
   }
 
+  /** Keeps the context open for a sound of `seconds` and a while after it; then, when not playing, it is closed. */
+  private keepAwake(seconds = 0): void {
+    this.awakeUntil = Math.max(this.awakeUntil, Date.now() + seconds * 1000 + IDLE_CLOSE);
+    clearTimeout(this.idleTimer);
+    this.idleTimer = setTimeout(() => {
+      if (!this.playing()) this.closeContext();
+    }, this.awakeUntil - Date.now());
+  }
+
+  /** Closes the audio context (nothing must be playing): the next sound opens a new one. */
+  private closeContext(): void {
+    clearTimeout(this.idleTimer);
+    const old = this.context;
+    this.context = this.master = this.bus = this.strip = this.busMeter = undefined;
+    this.meters.clear();
+    this.awakeUntil = 0;
+    void old?.close().catch(() => undefined);
+  }
+
   /** Drops the audio context for a new one (on the chosen output, if back); the playback goes on from where it is. */
   private renewContext(): void {
-    const old = this.context;
-    if (!old) return;
+    if (!this.context) return;
     const playing = this.playing();
     const now = this.currentTime();
     const plan = this.following;
     this.halt();
-    this.context = this.master = this.bus = this.strip = this.busMeter = undefined;
-    this.meters.clear();
-    void old.close().catch(() => undefined);
+    this.closeContext();
     if (!playing) return;
     if (plan) this.play(toMontageTime(plan, now), now);
     else this.play(now);
