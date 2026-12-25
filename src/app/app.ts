@@ -135,14 +135,20 @@ export class App {
     this.settings.setVolume(10 ** (db / 20), persist);
   }
 
-  /** Playhead position, to the millisecond: the large clock of the status bar. */
-  protected readonly clock = computed(() => formatPrecise(this.playback.position()));
+  /**
+   * The large clock of the status bar, to the millisecond: the playhead or, along a sequence, the time from the
+   * beginning of the route (a dash where the route never goes).
+   */
+  protected readonly clock = computed(() => {
+    const time = this.routes.active() ? this.playback.routeTime() : this.playback.position();
+    return time === null ? '–' : formatPrecise(time);
+  });
   /** Length of the montage: up to the end of its last clip. */
   protected readonly length = computed(() => formatDuration(this.timeline.duration()));
 
   /** Icon of the play mode in use. */
   protected readonly modeIcon = computed(() => (this.routes.active() ? 'route' : this.routes.mode() === 'loop' ? 'repeat' : 'arrow_right_alt'));
-  /** Along a sequence: pass, time from the beginning of the route and its length. */
+  /** Along a sequence: pass, time from the beginning of the route (as the clock) and its length. */
   protected readonly routeStatus = computed(() => {
     const plan = this.routes.active();
     if (!plan) return null;

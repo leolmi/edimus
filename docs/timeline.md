@@ -283,8 +283,9 @@ che vicino agli estremi si ferma all'inizio o alla fine), modo di ascolto, stop,
 corrente/durata.
 
 **Modo di ascolto** (`RouteService.mode`, menu): normale, loop o una delle sequenze
-([structure.md](structure.md)); con una sequenza al posto delle durate si leggono il giro e il tempo del
-percorso, e *marker precedente* / *successivo* vanno alla fermata precedente / successiva.
+([structure.md](structure.md)); con una sequenza l'orologio grande segna il tempo del
+percorso (un trattino dove non passa mai), al posto delle durate si leggono il giro, il tempo
+e la durata della sequenza, e *marker precedente* / *successivo* vanno alla fermata precedente / successiva.
 
 **Loop** (ha effetto solo con un intervallo, con l'editor delle note aperto o con clip selezionati): la riproduzione
 ripete l'intervallo; senza intervallo, la clip aperta nell'editor delle note; altrimenti il tratto delle clip selezionate,
