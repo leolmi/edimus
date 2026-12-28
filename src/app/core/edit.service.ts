@@ -9,6 +9,7 @@ import { editChart, retimeChart } from './montage/chart';
 import { retimeMidiClip, withMidiClip } from './montage/midi';
 import { TempoDialogComponent, TempoDialogData, TempoDialogResult } from '../features/timeline/tempo-dialog.component';
 import { TrackFile, TrackFilesData, TrackFilesDialogComponent } from '../features/timeline/track-files-dialog.component';
+import { TransformTrackChoice, TransformTrackData, TransformTrackDialogComponent } from '../features/track-panel/transform-track-dialog.component';
 import { DeleteClipsChoice, DeleteClipsDialogComponent, DeleteClipsDialogData } from '../features/timeline/delete-clips-dialog.component';
 import { AudioLibraryService } from './audio/audio-library.service';
 import { BarFileService } from './audio/bar-file.service';
@@ -26,9 +27,10 @@ import type { CopiedNotes } from './montage/midi';
 import { addMarker, removeMarker, renameMarker, sortedMarkers, withMarkers } from './montage/markers';
 import { formatDuration } from './format';
 import { EffectPreset, EffectType, EffectValue, addEffect, applyPreset, moveEffect, newEffect, removeEffect, setEffectBypass, setEffectParams } from './effects/effects';
+import { AdaptReport, adaptClips } from './instruments/adapt';
 import { KitRegistryService } from './instruments/kit-registry.service';
 import { withSound } from './instruments/sound';
-import { type InstrumentSound, Clip, MASTER_ID, Marker, Montage, TrackClip, TrackInput, audioClips, baseName, canMute, withMasterVolume, beatUnit, clipRate, fileName, isAudioClip, isChartClip, isMidiClip, toSource, toTimeline } from './montage/montage.model';
+import { type InstrumentSound, type InstrumentType, Clip, MASTER_ID, Marker, Montage, Track, TrackClip, TrackInput, audioClips, baseName, canMute, withMasterVolume, beatUnit, clipRate, copyName, fileName, isAudioClip, isChartClip, isMidiClip, toSource, toTimeline } from './montage/montage.model';
 import { nextAnchorShift } from './timeline/edge-snap';
 import { flattenRoute, toMontageTime, toRouteTime } from './montage/route';
 import { RouteService } from './route.service';
@@ -39,6 +41,7 @@ import { TimelineService, TrackPanelTab } from './timeline/timeline.service';
 import { I18nService } from './i18n/i18n.service';
 import { FileSystemPort } from './platform/file-system.port';
 import { DocumentService } from './document.service';
+import { LeadSheetService } from './leadsheet.service';
 import { GestureService } from './gesture.service';
 
 /** Seconds within which a 1 put by hand lands on an attack (the tracking looks further anyway). */
@@ -69,6 +72,7 @@ export class EditService {
   private readonly barFiles = inject(BarFileService);
   private readonly files = inject(FileSystemPort);
   private readonly documents = inject(DocumentService);
+  private readonly leadSheets = inject(LeadSheetService);
 
   private readonly length = (clip: TrackClip) => this.timeline.clipLength(clip);
 
@@ -1031,6 +1035,69 @@ export class EditService {
         ? { ...track, instrument: { ...track.instrument, kit } }
         : track,
     );
+  }
+
+  /** Asks which other instrument a MIDI track becomes, and transforms it. */
+  async askTransform(trackId: string): Promise<void> {
+    const track = this.montages.montage().tracks.find((t) => t.id === trackId);
+    const from = track?.instrument && this.kits.entry(this.kits.played(track.instrument))?.kit;
+    if (!track || !from?.pitched || this.locked()) return;
+    const ref = this.dialogs.open<TransformTrackDialogComponent, TransformTrackData, TransformTrackChoice>(TransformTrackDialogComponent, {
+      data: { track, from },
+      autoFocus: 'dialog',
+    });
+    const choice = await firstValueFrom(ref.afterClosed());
+    const done = choice && this.transformTrack(trackId, choice.kit, choice);
+    if (done) this.showPanel(done.trackId, 'info');
+  }
+
+  /**
+   * Makes a MIDI track play a kit of another kind of instrument, its notes adapted to it (see `adaptClips`), in one undo
+   * step. `copy`: on a new track under it, the original stays; by default only when some notes would get lost. Null
+   * when the track or the kit cannot (the drums have no pitches, a kit not installed).
+   */
+  transformTrack(trackId: string, kitId: string, options: { octaves?: number; copy?: boolean } = {}): { trackId: string; copy: boolean; report: AdaptReport } | null {
+    const track = this.montages.montage().tracks.find((t) => t.id === trackId);
+    const from = track?.instrument && this.kits.entry(this.kits.played(track.instrument))?.kit;
+    const entry = this.kits.entry(kitId);
+    if (!track?.instrument || !from?.pitched || !entry?.kit.pitched || entry.instrument === track.instrument.type) return null;
+    const { clips, report } = adaptClips(track.clips.filter(isMidiClip), from, entry.kit, options.octaves);
+    const copy = options.copy ?? report.dropped > 0;
+    const type = entry.instrument as InstrumentType;
+    const instrument = { ...track.instrument, type, kit: kitId };
+    const name = this.i18n.t(`midi.${type}`);
+    // a name given by the user stays
+    const generic = track.name.trim() === this.i18n.t(`midi.${track.instrument.type}`);
+    if (!copy) {
+      const next: Track = { ...track, name: generic ? name : track.name, instrument, clips };
+      this.montages.update((m) => this.withSheetPart({ ...m, tracks: m.tracks.map((t) => (t.id === trackId ? next : t)) }, track, next));
+      return { trackId, copy, report };
+    }
+    const id = crypto.randomUUID();
+    this.montages.update((m) => {
+      const names = m.tracks.map((t) => t.name);
+      const wanted = generic ? name : `${track.name} (${name})`;
+      // to be heard, and free: not in the groups of the original, not locked
+      const { muted: _, solo: __, ...rest } = track;
+      const added: Track = {
+        ...rest,
+        id,
+        name: names.includes(wanted) ? copyName(wanted, names) : wanted,
+        instrument,
+        clips: clips.map(({ group: _, locked: __, ...clip }) => ({ ...clip, id: crypto.randomUUID() })),
+      };
+      return { ...m, tracks: m.tracks.flatMap((t) => (t.id === trackId ? [t, added] : [t])) };
+    });
+    return { trackId: id, copy, report };
+  }
+
+  /** The lead sheet of a track that changed instrument: in the part of the new one, unless another part had been chosen. */
+  private withSheetPart(montage: Montage, before: Track, after: Track): Montage {
+    const saved = montage.leadSheet;
+    const [old, part] = [this.leadSheets.partFor(before), this.leadSheets.partFor(after)];
+    if (!saved || old === part || !saved.sheets.some((s) => s.trackId === after.id && s.part === old)) return montage;
+    const others = saved.sheets.filter((s) => !(s.trackId === after.id && s.part === part));
+    return { ...montage, leadSheet: { ...saved, sheets: others.map((s) => (s.trackId === after.id && s.part === old ? { ...s, part } : s)) } };
   }
 
   /** Changes the sound of the instrument of a MIDI track while a control moves (undefined: as the kit has it), without an undo step. */

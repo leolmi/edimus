@@ -236,6 +236,31 @@ for (const [type, kit, usual, line] of [
   await callTool('undo');
 }
 
+// a track passed to another instrument: octaves, one voice, copy
+{
+  const added = await callTool('add_midi_track', { instrument: 'piano' });
+  const source = added.id;
+  const clip = await callTool('set_midi_clip', { trackId: source, start: 0, bpm: 120, bars: 1 });
+  const id = clip.clipId ?? clip.clip?.id ?? clip.id;
+  const note = (beat, name, len) => ({ bar: 1, beat, note: name, len });
+  // a chord, then a melody note with a low one struck under it, then a legato step down
+  await callTool('set_pattern', { clipId: id, events: [note(1, 'C3', 1), note(1, 'E3', 1), note(1, 'G3', 1), note(2, 'A3', 1.05), note(2.5, 'D3', 0.5), note(3, 'F3', 1)] });
+  const horn = await callTool('transform_track', { trackId: source, kit: 'vsco' });
+  check('transform_track: a copy when notes are left out', horn.transformed?.copy === true && horn.id !== source && horn.instrument?.type === 'trumpet');
+  check('transform_track: the top voice, legato kept', horn.transformed?.dropped === 3 && horn.transformed?.notes === 3);
+  const names = async (clipId) => (await callTool('get_pattern', { clipId, format: 'events' })).events.map((n) => n.name).join(' ');
+  check('transform_track: no needless octave', horn.transformed?.octaves === 0 && (await names(horn.clips[0].id)) === 'G3 A3 F3');
+  const low = await callTool('transform_track', { trackId: horn.id, kit: 'meatbass', octaves: -2 });
+  check('transform_track: in place, by the octaves given', low.id === horn.id && low.transformed?.copy === false && (await names(low.clips[0].id)) === 'G1 A1 F1');
+  const back = await callTool('transform_track', { trackId: low.id, kit: 'vcsl-tenor' });
+  check('transform_track: up into the range', back.transformed?.octaves === 2 && back.transformed?.folded === 0);
+  await callTool('transform_track', { trackId: source, kit: 'virtuosity' }, true);
+  await callTool('transform_track', { trackId, kit: 'vsco' }, true);
+  await callTool('transform_track', { trackId: source, kit: 'steinway' }, true);
+  await callTool('delete_track', { trackId: horn.id });
+  await callTool('delete_track', { trackId: source });
+}
+
 // sound of a track: only what differs from the kit is kept
 {
   const added = await callTool('add_midi_track', { instrument: 'bass' });

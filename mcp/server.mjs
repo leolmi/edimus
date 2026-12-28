@@ -503,6 +503,20 @@ appTool('set_track', 'Track properties', 'Renames, mutes or solos a track (mute 
   release: z.number().min(0.02).max(3).nullable().optional().describe('Pitched MIDI tracks: fade of a note when it ends, in seconds; null = the one of the kit'),
   dynamics: z.number().min(0).max(200).optional().describe('MIDI tracks: how much the velocities count, in percent: 0 all the same, 100 as written, 200 twice as far from the middle one (80)'),
 });
+appTool(
+  'transform_track',
+  'Transform into another instrument',
+  'Makes a MIDI track play another kind of instrument, adapting its notes: the whole part moves by octaves into the range of the kit (the key stays), the notes still outside are moved ' +
+    'by octaves one by one, an instrument playing one note at a time keeps only the highest voice of the chords (the lowest for a bass) and loses the pedal. Effects, volume and pan stay: ' +
+    'check the equalizer. Not from or to the drums; for another kit of the same instrument use set_track. One undo step. Returns the track and in transformed what was done ' +
+    '(copy, octaves, notes, folded: moved one by one, dropped: left out). A mechanical adaptation: rewrite phrasing with set_pattern.',
+  {
+    trackId: z.string(),
+    kit: z.string().describe('Id of an installed kit of another instrument (list_instruments), e.g. vcsl-tenor'),
+    octaves: z.number().int().min(-5).max(5).optional().describe('Octaves the part moves by; default the smallest move that suits the range'),
+    copy: z.boolean().optional().describe('true: on a new track under it, the original stays; false: the track itself. Default: a copy only when notes would be left out'),
+  },
+);
 appTool('list_inputs', 'List audio inputs', 'Audio input devices of the PC (id and name), for the input of set_track.', {}, { readOnlyHint: true });
 appTool(
   'set_effects',

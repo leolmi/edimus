@@ -33,6 +33,8 @@ const DEFAULT_CHANNELS = '';
 
 /** Value of the entry of the Instrument menu that opens the Instruments window (not a kit id: those are [a-z0-9-]). */
 const MORE_KITS = ':more';
+/** Value of the entry that makes the track play another kind of instrument. */
+const TRANSFORM = ':transform';
 
 /** A knob of the sound of an instrument, in the units shown (percent, seconds). */
 interface SoundControl {
@@ -89,6 +91,10 @@ const roundSeconds = (value: number) => Number(value.toPrecision(2));
               <mat-option [value]="kit.id" [disabled]="kit.missing" [matTooltip]="kit.summary" matTooltipPosition="left">{{ kit.label }}</mat-option>
             }
             <mat-option [value]="moreKits">{{ 'kits.more' | t }}</mat-option>
+            <!-- the pieces of the drums are not pitches: nothing to adapt -->
+            @if (track.instrument?.type !== 'drums') {
+              <mat-option [value]="transform" [matTooltip]="'transform.hint' | t" matTooltipPosition="left">{{ 'transform.menu' | t }}</mat-option>
+            }
           </mat-select>
         </app-field>
         @if (track.instrument && kitRegistry.missing(track.instrument)) {
@@ -515,15 +521,20 @@ export class TrackInfoPanelComponent {
 
   /** Value of the menu entry that opens the Instruments window. */
   protected readonly moreKits = MORE_KITS;
+  protected readonly transform = TRANSFORM;
   private readonly dialogs = inject(MatDialog);
 
   protected chooseKit(track: Track, value: string, select: MatSelect): void {
-    if (value !== MORE_KITS) {
+    if (value !== MORE_KITS && value !== TRANSFORM) {
       this.edits.setTrackKit(track.id, value);
       return;
     }
     // the menu shows the kit of the track again: the window is not a choice
     select.writeValue(track.instrument?.kit);
+    if (value === TRANSFORM) {
+      void this.edits.askTransform(track.id);
+      return;
+    }
     openKitsDialog(this.dialogs, { instrument: track.instrument?.type });
   }
 

@@ -76,7 +76,8 @@ stereo mix, which is rendered by \`export\`.
 
 - **MIDI track** (\`kind: "midi"\`) — holds notes instead of audio, played by a virtual
   \`instrument\` (\`{type: "drums" | "bass" | "piano" | "trumpet" | "trombone" | "sax", kit}\`, kits from \`list_instruments\`;
-  \`set_track\` {trackId, kit} changes the kit, the notes stay).
+  \`set_track\` {trackId, kit} changes the kit, the notes stay; \`transform_track\` {trackId, kit} passes the part to another kind of
+  instrument, adapting octaves and voices: then listen, and rewrite what does not suit it).
   The sound of the track, without touching the notes: \`set_track\` {attack, release, dynamics}. \`attack\` -100..100: negative = the notes
   fade in (a velvet bass around -15..-30, swelling pads or horns -50..-80), positive = the pluck stands out (a more present bass +20..+50);
   \`release\` seconds of the tail (null = the kit's); \`dynamics\` percent of the velocity differences (100 as written; 60-80 evens a part out,

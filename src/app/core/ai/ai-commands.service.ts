@@ -125,6 +125,7 @@ const LOCKED_COMMANDS = new Set([
   'delete_range',
   'crop',
   'set_track',
+  'transform_track',
   'set_effects',
   'delete_track',
   'set_envelope',
@@ -471,6 +472,24 @@ export class AiCommandsService {
           t.instrument && (changed || (kit !== undefined && kit !== t.instrument.kit)) ? withSound({ ...t.instrument, kit: kit ?? t.instrument.kit }, sound) : t.instrument,
       }), onlyListening(p));
       return this.trackState(this.track(track.id));
+    },
+    transform_track: async (p) => {
+      const track = this.track(String(p['trackId']));
+      if (!track.instrument) throw new Error('Only MIDI tracks have an instrument to change');
+      if (track.instrument.type === 'drums') throw new Error('The pieces of the drums are not pitches: a drum track cannot become another instrument');
+      await this.kitRegistry.whenLoaded();
+      const kit = String(p['kit']);
+      const type = this.kitRegistry.entry(kit)?.instrument;
+      if (!type) throw new Error(`Kit ${kit} is not installed (see list_instruments)`);
+      if (type === 'drums') throw new Error('A track with pitches cannot become a drum track');
+      if (type === track.instrument.type) throw new Error(`${kit} is a kit of the same instrument: use set_track {trackId, kit}`);
+      const done = this.edits.transformTrack(track.id, kit, {
+        octaves: p['octaves'] !== undefined ? Number(p['octaves']) : undefined,
+        copy: p['copy'] !== undefined ? !!p['copy'] : undefined,
+      });
+      if (!done) throw new Error('The track cannot be transformed');
+      const { pedal, ...report } = done.report;
+      return { ...this.trackState(this.track(done.trackId)), transformed: { copy: done.copy, ...report, ...(pedal ? { pedalRemoved: true } : {}) } };
     },
     set_effects: async (p) => {
       const master = p['trackId'] === MASTER_ID;

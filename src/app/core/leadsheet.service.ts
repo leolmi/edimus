@@ -40,7 +40,11 @@ export class LeadSheetService {
 
   /** Part read by the instrument of a track. */
   partOf(trackId: string | undefined): LeadSheetPart {
-    const track = this.track(trackId);
+    return this.partFor(this.track(trackId));
+  }
+
+  /** Part read by the instrument of a track, also of one not in the montage. */
+  partFor(track: Track | undefined): LeadSheetPart {
     const type = track?.instrument?.type;
     if (type !== 'piano') return (type && PART_OF[type]) ?? 'C';
     // the clips far one from the other: their notes are not together

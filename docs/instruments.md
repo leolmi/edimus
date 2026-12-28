@@ -619,6 +619,21 @@ Un valore assente è quello del kit; cambiando kit i valori restano.
 - Durante la riproduzione una modifica vale dalle note non ancora programmate, senza far ripartire la riproduzione (`MixService.update`).
 - Vale anche per l'ascolto delle note nell'editor. Non entra nei file `.mid` né nello spartito, che hanno le velocity scritte.
 
+### Trasformazione in un altro strumento
+
+`adaptClips` (`core/instruments/adapt.ts`, funzione pura) adatta le clip di una traccia da un kit intonato a uno di un altro strumento;
+`EditService.transformTrack` la applica in un passo di annulla. La batteria è esclusa in entrata e in uscita: i suoi pezzi non sono altezze.
+
+- **Ottave**: le stesse per tutte le clip (la tonalità resta), da −5 a +5. Di default quelle che lasciano meno note fuori da `range`, a parità lo
+  spostamento minore, poi il più vicino al centro. Le note ancora fuori rientrano una per una (`foldIntoRange`).
+- **Una voce** (verso un kit non `polyphonic`): di ogni accordo (note entro 0,08 semiminime, se la parte viene da un polifonico) resta la più acuta, per il basso la più grave;
+  via anche le note colpite sotto una nota della voce ancora tenuta, salvo una sovrapposizione da legato (0,125 semiminime). Il pedale si toglie e
+  le note restano lunghe come scritte.
+- Passando tra uno strumento a una voce e uno polifonico le note sovrapposte finiscono dove comincia la successiva.
+- Inizio, tempo, metro e battute delle clip non cambiano, quindi vale anche per le clip bloccate. Restano effetti, volume, pan e `sound`.
+- Il nome cambia solo se è quello predefinito dello strumento. Lo spartito salvato della traccia passa alla parte del nuovo strumento, se era quella del vecchio.
+- **Copia**: traccia nuova sotto l'originale, senza muto, solo, blocchi e gruppi; proposta quando si perdono note.
+
 ## File MIDI (.mid)
 
 Codice puro in `core/montage/midi-file.ts` (`readMidiFile`, `midiFileClips`, `writeMidiFile`), comandi in
@@ -732,6 +747,7 @@ E1:   x=== ..x= .... .... | x=== ..x= .... ....
 | `install_kit` | `{ kit }`: scarica un kit dal catalogo (`KitCatalogService.installIds`) e lo installa tra i kit utente; solo su richiesta dell'utente, perché scarica dalla rete |
 | `add_midi_track` | nuova traccia MIDI vuota: `instrument` `drums` (default), `bass`, `piano`, `trumpet`, `trombone` o `sax`, `kit` (default il predefinito del tipo, `DEFAULT_KITS`), nome "Batteria"/"Basso"/"Pianoforte"/"Tromba"/"Trombone"/"Sax" nella lingua dell'app |
 | `set_track` | con `kit` cambia il kit di una traccia MIDI, tra quelli installati del suo tipo di strumento (le note restano); `attack` (−100..100), `release` (secondi, `null` = del kit) e `dynamics` (0..200) cambiano il suono (vedi *Suono della traccia*), che `get_state` riporta in `sound` |
+| `transform_track` | passa una traccia MIDI a un altro strumento (`kit` installato), adattando le note (vedi *Trasformazione in un altro strumento*); `octaves` e `copy` facoltativi. Risponde con la traccia e `transformed` (`copy`, `octaves`, `notes`, `folded`, `dropped`, `pedalRemoved`) |
 | `set_midi_clip` | con `trackId` crea una clip vuota (di default dopo l'ultima della traccia, con il suo tempo e metro, altrimenti 120 BPM 4/4; 4 battute); con `clipId` cambia inizio, tempo, metro (`beatsPerBar`, `beatUnit` 4 o 8), battute, swing, humanize (le note restano nei loro battiti) |
 | `get_pattern` | schema di una clip in griglia (tutte le battute o `fromBar`..`toBar`; risoluzione a scelta) o in eventi |
 | `set_pattern` | scrive uno schema in griglia o in eventi (vedi *Scrittura*); `replace`, `overwrite` o `merge`, `repeat` |
@@ -753,6 +769,8 @@ richieste musicali (sincopi, ghost note, fill, swing) in modifiche.
   altrimenti a 120 BPM 4/4 in 0.
 - **Scelta del kit**: menu *Strumento* nella scheda Info del pannello della traccia, con i kit installati del suo tipo, forniti e utente
   (`EditService.setTrackKit`): le note restano, il suono cambia anche durante la riproduzione.
+  In fondo *Trasforma in…* (non per la batteria) apre il dialogo della trasformazione (`TransformTrackDialogComponent`): strumento e kit, ottave,
+  traccia o copia, riepilogo di cosa cambia.
 - **Nuova clip**: doppio clic in un punto vuoto di una traccia MIDI. La clip (4 battute, meno se
   la successiva è più vicina) prende tempo e metro della clip che la precede (o della prima) e
   parte sulla sua griglia delle battute, mai sopra di essa; senza clip, 120 BPM 4/4 dove si è
