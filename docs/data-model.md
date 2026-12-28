@@ -5,7 +5,8 @@ Tipi in `src/app/core/montage/montage.model.ts`, `envelope.ts`, `src/app/core/au
 ## Montage
 
 ```ts
-Montage { version: 18; title?: string; playedRoute?: string; channels: 1 | 2; sources: AudioSource[]; tracks: Track[]; markers?: Marker[]; master?: MasterChannel; leadSheet?: LeadSheet }
+Montage { version: 19; title?: string; playedRoute?: string; closedGroups?: string[]; channels: 1 | 2; sources: AudioSource[]; tracks: Track[]; trackGroups?: TrackGroup[]; markers?: Marker[]; master?: MasterChannel; leadSheet?: LeadSheet }
+TrackGroup { id: string; name: string; muted?: boolean; solo?: boolean; volume?: number }
 Marker { id: string; time: number; name: string }
 MasterChannel { volume?: number; effects?: TrackEffect[] }
 ```
@@ -14,6 +15,8 @@ MasterChannel { volume?: number; effects?: TrackEffect[] }
   modo di ascolto normale. Come il titolo sta solo nel file (durante la modifica in `MontageService.playedRoute`):
   cambiare modo di ascolto non è un passo di annulla né una modifica da salvare. Una sequenza che non c'è si ignora.
   Aggiunto senza cambiare versione: una versione precedente apre il file e riparte da *normale*.
+- `closedGroups`: `id` dei gruppi di tracce mostrati chiusi. Come `playedRoute` sta solo nel file (durante la modifica in
+  `MontageService.closedGroups`): chiudere un gruppo non è un passo di annulla né una modifica da salvare.
 - `title`: titolo scelto dall'utente, presente solo nel file e solo se diverso dal nome del file
   (altrimenti il titolo è il nome del file). Durante la modifica sta in `MontageService.title`, fuori
   dal montaggio, così annulla e ripeti non lo toccano. Il primo salvataggio propone il titolo come
@@ -51,11 +54,27 @@ Formato, durata, canali e tempo rilevato **non** sono nel file: vengono ricavati
 | `route?` | sequenza: `id` delle sezioni nell'ordine in cui si suonano (la traccia non ha clip) |
 | `instrument?` | strumento di una traccia MIDI: `{ type: 'drums' \| 'bass' \| 'piano' \| 'trumpet' \| 'trombone' \| 'sax', kit, sound? }` (`sound`: attacco, rilascio e dinamica della traccia; vedi [instruments.md](instruments.md)) |
 | `clips` | clip della traccia (possono sovrapporsi; la selezionata è disegnata sopra): `Clip` audio, `MidiClip` su una traccia MIDI o `ChartClip` sulla struttura (`TrackClip`, `clipKind`, `isMidiClip`, `isChartClip`, `isAudioClip`, `audioClips`) |
-| `muted?`, `solo?` | udibili = non mute e, se qualche traccia è in solo, in solo; struttura e sequenze mai (`audibleTracks`) |
-| `volume?` | volume di tutta la traccia, gain lineare (0..`MAX_GAIN`); assente = 1 (`trackVolume`) |
+| `group?` | `id` del gruppo di tracce (`TrackGroup`) in cui è; assente = nessuno (vedi *Gruppi di tracce*) |
+| `muted?`, `solo?` | udibili = non mute (né loro né il loro gruppo) e, se qualche traccia o gruppo è in solo, in solo o in un gruppo in solo; struttura e sequenze mai (`audibleTracks`) |
+| `volume?` | volume di tutta la traccia, gain lineare (0..`MAX_GAIN`); assente = 1 (`trackVolume`); nel mix si moltiplica per quello del gruppo (`mixVolume`) |
 | `pan?` | posizione stereo dopo il volume, da -1 (sinistra) a 1 (destra), come bilanciamento: si abbassa il lato opposto; assente = 0, centro (`trackPan`) |
 | `effects?` | catena di effetti applicata in ordine alla somma delle clip, prima del volume; assente = nessun effetto (vedi *Effetti*) |
 | `input?` | ingresso audio da cui la traccia registra: `{ deviceId, label, channels? }`; `label` ritrova il dispositivo se l'id cambia (altro PC, driver); `channels` 0-based, uno (ripresa mono) o due (stereo), assente = i primi due; `input` assente = l'ingresso delle Impostazioni |
+
+## Gruppi di tracce
+
+Tracce mostrate insieme, con muto, solo e volume in comune (`Montage.trackGroups`, `core/montage/track-groups.ts`).
+Da non confondere con i gruppi di clip (`group` sulle clip, vedi *Gruppi*).
+
+- Solo tracce con un suono (audio e MIDI): struttura e sequenze no; niente gruppi dentro gruppi.
+- `normalizeTrackGroups`, applicata dal service a ogni modifica e all'apertura, tiene **contigue** le tracce di un gruppo
+  (dove sta la prima) e toglie i gruppi senza tracce e i riferimenti a gruppi che non ci sono.
+- `volume` del gruppo è un gain lineare (0..`MAX_GAIN`) moltiplicato per quello di ogni traccia (`mixVolume`): il volume è
+  l'ultimo passaggio lineare della traccia, quindi equivale a un bus senza cambiare il grafo audio.
+- `setTrackGroup` crea o cambia un gruppo (nome ed elenco completo delle tracce); `ungroupTracks` lo scioglie passando muto,
+  solo e volume alle tracce (con il limite di `MAX_GAIN`), così il mix non cambia; `moveTrack` e `moveTrackGroup` spostano una traccia o tutto
+  il gruppo: una traccia che finisce in mezzo a un gruppo ci entra, lontana dal suo ne esce.
+- Muto e solo di tracce e gruppi: `toggleMute`, `toggleSolo` (il solo di una traccia toglie anche il muto del suo gruppo).
 
 ## Effetti
 
@@ -305,3 +324,5 @@ Migrazioni:
   scarterebbero.
 - **17 → 18**: aggiunge solo il suono degli strumenti (`Instrument.sound`: attacco, rilascio, dinamica), nulla da convertire:
   le versioni precedenti lo perderebbero al salvataggio. La lettura scarta i valori non validi e quelli che lasciano il kit com'è.
+- **18 → 19**: aggiunge solo i gruppi di tracce (`Montage.trackGroups`, `Track.group`), nulla da convertire: le versioni
+  precedenti ne ignorerebbero muto, solo e volume.

@@ -15,7 +15,7 @@ import { DEFAULT_RELEASE, SOUND_LIMITS } from '../../core/instruments/sound';
 import { I18nService } from '../../core/i18n/i18n.service';
 import type { TranslationKey } from '../../core/i18n/it';
 import { TranslatePipe } from '../../core/i18n/translate.pipe';
-import { Instrument, InstrumentSound, Track, audioClips, isChartTrack, isMidiTrack, isRouteTrack } from '../../core/montage/montage.model';
+import { Instrument, InstrumentSound, Track, audioClips, isChartTrack, isMidiTrack, isRouteTrack, trackGroupOf } from '../../core/montage/montage.model';
 import { MontageService } from '../../core/montage/montage.service';
 import { RouteService } from '../../core/route.service';
 import { SettingsService } from '../../core/settings.service';
@@ -579,6 +579,7 @@ export class TrackInfoPanelComponent {
 
   protected stateLabel(track: Track) {
     if (track.muted) return 'trackInfo.muted' as const;
+    if (trackGroupOf(this.montages.montage(), track)?.muted) return 'trackInfo.groupMuted' as const;
     if (track.solo) return 'trackInfo.solo' as const;
     return 'trackInfo.active' as const;
   }

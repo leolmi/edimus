@@ -74,6 +74,12 @@ stereo mix, which is rendered by \`export\`.
   and after the last one the level stays constant. A segment can be bent (\`curve\`: 0 straight,
   >0 slow start, <0 fast start).
 
+- **track group** (\`trackGroups\` in \`get_state\`, \`group\` on its tracks) — tracks shown together (e.g. a horn
+  section), closed into one row or open, with \`muted\`, \`solo\` and \`volumeDb\` in common on top of the ones of
+  each track (\`audible\` of a track already counts them). \`set_track_group\` makes one {name, trackIds} or changes it
+  {groupId, ...}; \`ungroup_tracks\` {groupId} undoes it, the mix sounds the same. To balance a section as a whole use
+  the volume of its group, not the ones of its tracks. Not to be confused with the \`group\` of a clip.
+
 - **MIDI track** (\`kind: "midi"\`) — holds notes instead of audio, played by a virtual
   \`instrument\` (\`{type: "drums" | "bass" | "piano" | "trumpet" | "trombone" | "sax", kit}\`, kits from \`list_instruments\`;
   \`set_track\` {trackId, kit} changes the kit, the notes stay; \`transform_track\` {trackId, kit} passes the part to another kind of

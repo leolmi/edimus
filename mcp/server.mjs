@@ -538,7 +538,31 @@ appTool(
   },
 );
 appTool('list_effects', 'List effects', 'Effect types with their parameters (id, unit, range, default) and presets, for set_effects.', {}, { readOnlyHint: true });
-appTool('move_track', 'Reorder the tracks', 'Moves a track to another place of the list (only how they are shown: the sound does not change).', {
+appTool(
+  'set_track_group',
+  'Set track group',
+  'Makes a group of tracks (e.g. a horn section), or changes one with groupId: its tracks are shown together, can be closed into one row, and have a mute, a solo ' +
+    'and a volume in common, on top of the ones of each track (a track is heard when neither it nor its group is muted; volumes add up in dB). trackIds is the whole list ' +
+    'of its tracks: a track in another group leaves it, one left out goes right under the group. Not the structure nor the sequences; no groups in groups. ' +
+    'Not to be confused with group_clips (clips moved as one). One undo step (closed is not an edit). Returns the group.',
+  {
+    groupId: z.string().optional().describe('Group to change (trackGroups in get_state); none = a new one'),
+    name: z.string().optional().describe('Needed for a new group'),
+    trackIds: z.array(z.string()).min(1).optional().describe('All the tracks of the group; needed for a new one'),
+    muted: z.boolean().optional(),
+    solo: z.boolean().optional(),
+    volumeDb: z.number().max(6).optional().describe('Volume of the group in dB, added to the one of each track (0 = unchanged, max +6)'),
+    closed: z.boolean().optional().describe('Shown as one row with the clips of its tracks over one another'),
+  },
+);
+appTool(
+  'ungroup_tracks',
+  'Ungroup tracks',
+  'Undoes a group of tracks: the tracks stay where they are and take its mute, solo and volume, so the mix sounds the same. Returns them.',
+  { groupId: z.string() },
+);
+appTool('move_track', 'Reorder the tracks', 'Moves a track to another place of the list (only how they are shown: the sound does not change, unless it enters or leaves a group). ' +
+  'In the middle of a group of tracks it enters it; away from its own group it leaves it.', {
   trackId: z.string(),
   index: z.number().int().min(0).describe('New place, 0 = the first track'),
 });

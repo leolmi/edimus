@@ -1,3 +1,5 @@
+import { Montage, Track, isMidiTrack } from './montage/montage.model';
+
 /** Colors of the clips of one source. */
 export interface SourceColors {
   waveform: string;
@@ -32,3 +34,11 @@ export function sourceColors(index: number, dark: boolean): SourceColors {
         clipBorder: `hsl(${hue.toFixed(1)} 60% ${bright ? 34 : 44}%)`,
       };
 }
+
+/** Colors of the clips of a MIDI track: after the ones of the sources, so it never looks like one of them. */
+export const midiColors = (montage: Montage, track: Track, dark: boolean): SourceColors =>
+  sourceColors(montage.sources.length + montage.tracks.filter(isMidiTrack).findIndex((t) => t.id === track.id), dark);
+
+/** Color of a group of tracks (its position among them): from the end of the palette, away from the first sources and tracks. */
+export const groupColor = (montage: Montage, groupId: string, dark: boolean): string =>
+  sourceColors(-1 - (montage.trackGroups ?? []).findIndex((g) => g.id === groupId), dark).clipBorder;

@@ -235,6 +235,15 @@ const IT: HelpContent = {
           ],
         },
         {
+          title: 'Gruppi di tracce',
+          text: [
+            'Più tracce, per esempio una sezione fiati, possono stare in un gruppo: Raggruppa tracce… (clic destro nell’area delle tracce, o il + sotto le tracce) chiede il nome e quali tracce. Le tracce del gruppo stanno una sotto l’altra, con una riga di intestazione e una striscia dello stesso colore a sinistra.',
+            'La freccia dell’intestazione chiude il gruppo in una riga sola, con le clip di tutte le sue tracce sovrapposte, ognuna nel suo colore. È una vista d’insieme: per modificare clip e note si riapre il gruppo (freccia, o doppio clic sulla riga). Quali gruppi sono chiusi si salva con il montaggio, ma non è una modifica da annullare.',
+            'Muto, Solo e volume dell’intestazione valgono per tutto il gruppo: il volume si aggiunge a quello delle singole tracce, che mantengono il loro equilibrio. Una traccia si sente se non è muta né lei né il suo gruppo.',
+            'Trascinando una traccia per il nome in mezzo a quelle di un gruppo aperto (o subito sotto la sua intestazione) ci entra; trascinandola altrove, o sotto l’ultima traccia, ne esce. Trascinando l’intestazione si sposta tutto il gruppo. Un clic sul nome del gruppo permette di cambiare nome e tracce, o di scioglierlo: le tracce restano e prendono muto, solo e volume del gruppo, così il suono non cambia. Struttura e sequenze non entrano nei gruppi. Anche l’assistente AI può creare e cambiare i gruppi.',
+          ],
+        },
+        {
           title: 'Tracce MIDI (batteria, basso, pianoforte e fiati)',
           text: [
             'Una traccia MIDI non contiene audio ma le note suonate da uno strumento virtuale: la batteria (kit Virtuosity Drums), il basso (contrabbasso, Meatbass, il predefinito, e Sneakybass, o elettrico: Growlybass, Swagbass, Pastabass e due fretless), il pianoforte (a coda, Steinway B) e le tastiere (piani elettrici, organi e synth, da scaricare), la tromba (aperta senza vibrato, VSCO, o calda con vibrato, Bach Stradivarius), il trombone (tenore, Olds Super) o il sax tenore (senza vibrato, VCSL). Le note si salvano nel montaggio e l’app le suona: nessun file audio, tutto resta modificabile. Si compongono a parole con l’assistente AI o a mano nell’editor delle note.',
@@ -550,6 +559,16 @@ const IT: HelpContent = {
         'Per tornare a lavorarle una per una, selezionale e premi Ctrl+Maiusc+G (Separa).',
       ],
       note: 'Copiando o duplicando un gruppo la copia è un gruppo nuovo. Bordi, inviluppo, velocità e note restano di ogni clip.',
+    },
+    {
+      title: 'Riunire più tracce in una riga (es. sezione fiati)',
+      steps: [
+        'Clic destro nell’area delle tracce e scegli Raggruppa tracce…',
+        'Scrivi il nome, spunta le tracce e premi Raggruppa.',
+        'Premi la freccia accanto al nome del gruppo per chiuderlo in una riga; ancora la freccia (o doppio clic sulla riga) per riaprirlo.',
+        'Con la manopola, M e S dell’intestazione regoli il volume di tutto il gruppo, lo silenzi o lo ascolti da solo.',
+      ],
+      note: 'Per tornare alle tracce separate: clic sul nome del gruppo e Sciogli il gruppo.',
     },
     {
       title: 'Tenere solo una parte del brano',
@@ -1046,6 +1065,15 @@ const EN: HelpContent = {
           ],
         },
         {
+          title: 'Track groups',
+          text: [
+            'Several tracks, for example a horn section, can be in a group: Group tracks… (right click in the tracks area, or the + under the tracks) asks for the name and the tracks. The tracks of the group stay one under the other, with a header row and a stripe of the same colour on the left.',
+            'The arrow of the header closes the group into a single row, with the clips of all its tracks over one another, each in its own colour. It is an overview: to edit clips and notes open the group again (arrow, or double click on the row). Which groups are closed is saved with the montage, but it is not a change to undo.',
+            'Mute, Solo and volume of the header apply to the whole group: the volume is added to the one of each track, so their balance stays. A track is heard when neither it nor its group is muted.',
+            'Dragging a track by its name among the ones of an open group (or right under its header) puts it in; dragging it elsewhere, or below the last track, takes it out. Dragging the header moves the whole group. A click on the name of the group lets you change its name and tracks, or ungroup it: the tracks stay and take the mute, solo and volume of the group, so the sound does not change. The structure and the sequences cannot be in a group. The AI assistant can make and change groups too.',
+          ],
+        },
+        {
           title: 'MIDI tracks (drums, bass, piano and horns)',
           text: [
             'A MIDI track holds no audio but the notes played by a virtual instrument: the drums (Virtuosity Drums kit), the bass (double bass, Meatbass, the default, and Sneakybass, or electric: Growlybass, Swagbass, Pastabass and two fretless ones), the piano (grand, Steinway B) and the keyboards (electric pianos, organs and synths, to download), the trumpet (open without vibrato, VSCO, or warm with vibrato, Bach Stradivarius), the trombone (tenor, Olds Super) or the tenor sax (without vibrato, VCSL). The notes are saved in the montage and the app plays them: no audio file, everything stays editable. They are composed in words with the AI assistant or by hand in the note editor.',
@@ -1356,6 +1384,16 @@ const EN: HelpContent = {
         'To work on them one by one again, select them and press Ctrl+Shift+G (Ungroup).',
       ],
       note: 'Copying or duplicating a group makes the copy a new group. Edges, envelope, speed and notes stay of each clip.',
+    },
+    {
+      title: 'Gather several tracks into one row (e.g. a horn section)',
+      steps: [
+        'Right-click in the tracks area and choose Group tracks…',
+        'Type the name, tick the tracks and press Group.',
+        'Press the arrow next to the name of the group to close it into one row; the arrow again (or a double click on the row) opens it.',
+        'With the knob, M and S of the header you set the volume of the whole group, mute it or listen to it alone.',
+      ],
+      note: 'To go back to separate tracks: click the name of the group and choose Ungroup.',
     },
     {
       title: 'Keep only part of the song',

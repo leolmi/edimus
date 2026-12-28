@@ -23,7 +23,7 @@ import {
   midiClipLength,
   toSource,
   toTimeline,
-  trackVolume,
+  mixVolume,
   meterLabel,
 } from '../../core/montage/montage.model';
 import { asGridClip, chartBarTime, chartBeatTime, ownTempo } from '../../core/montage/chart';
@@ -34,7 +34,7 @@ import { anchorOf, barAt, barMeter, barTime } from '../../core/audio/tempo-map';
 import { UNCERTAIN_BAR } from '../../core/audio/rhythm';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { TempoService } from '../../core/audio/tempo.service';
-import { sourceColors } from '../../core/source-colors';
+import { midiColors, sourceColors } from '../../core/source-colors';
 import { CanvasColors, ThemeColorsService } from '../../core/theme-colors.service';
 import { MontageService } from '../../core/montage/montage.service';
 import { SourceSummaryService } from '../../core/source-summary.service';
@@ -677,7 +677,7 @@ export class TrackLaneComponent {
       const bufferOffset = processed ? clip.offset / clipRate(clip) : clip.offset;
       const channels = buffer.numberOfChannels;
       // the waveform shows the audio as heard: scaled by the clip envelope and the track volume
-      const volume = trackVolume(this.track());
+      const volume = mixVolume(this.montages.montage(), this.track());
       const gains = new Float32Array(right - left + 1);
       for (let x = left; x <= right; x++) gains[x - left] = volume * clipGainAt(clip, this.timeline.xToTime(x));
       const rowHeight = (size.height - 4 - CHANNEL_GAP * (channels - 1)) / channels;
@@ -797,10 +797,7 @@ export class TrackLaneComponent {
     const x0 = this.timeline.timeToX(clip.start);
     const x1 = this.timeline.timeToX(clip.start + midiClipLength(clip));
     if (x1 < 0 || x0 > size.width) return;
-    // after the colors of the sources: a MIDI track never looks like one of them
-    const montage = this.montages.montage();
-    const index = montage.sources.length + montage.tracks.filter(isMidiTrack).indexOf(this.track());
-    const palette = sourceColors(index, colors.dark);
+    const palette = midiColors(this.montages.montage(), this.track(), colors.dark);
     const left = Math.max(0, Math.floor(x0));
     const right = Math.min(size.width, Math.ceil(x1));
     const alpha = ctx.globalAlpha;

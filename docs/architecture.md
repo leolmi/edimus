@@ -114,7 +114,7 @@ ExportService: render offline ─▶ f32le ─▶ ffmpeg encoder (wav/mp3/flac/o
   aggiuntivo). Il render è riusato da trim, split, undo/redo e clip con le stesse impostazioni.
   Il buffer renderizzato è in tempo *timeline*: offset nel buffer = `clip.offset / rate`.
 - **Mix** (`MixService`): per traccia udibile un `AudioBufferSourceNode` per clip, la catena degli
-  effetti (`EffectChain`), un `GainNode` con il volume della traccia e il pan come bilanciamento
+  effetti (`EffectChain`), un `GainNode` con il volume della traccia (per quello del suo gruppo, `mixVolume`) e il pan come bilanciamento
   (`Balance`: ingresso forzato a due canali, una traccia mono viene prima aperta sui due lati; al
   centro il suono non cambia, spostandosi si abbassa solo il lato opposto, −3 dB a metà corsa, e
   nessun lato viene mai alzato: uno `StereoPannerNode` sposterebbe un lato nell'altro, fino a +6 dB). In ascolto l'uscita di ogni traccia va anche al suo misuratore

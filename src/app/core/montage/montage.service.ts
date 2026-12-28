@@ -5,6 +5,7 @@ import { FileSystemPort } from '../platform/file-system.port';
 import { keepsLockedClips, withSourceTempo } from './edits';
 import { readMontage, writeMontage } from './montage-file';
 import { normalizeGroups } from './groups';
+import { normalizeTrackGroups } from './track-groups';
 import { addTake, normalizeTakes } from './takes';
 import {
   AudioSource,
@@ -68,6 +69,11 @@ export class MontageService {
    * with the play mode by `RouteService`; outside the montage, so that changing it is neither an undo step nor a change to save.
    */
   readonly playedRoute = signal<string | null>(null);
+  /**
+   * Groups of tracks shown closed, written by the next save: only a way of looking at the montage, so outside of it like
+   * `playedRoute`. It may name groups no longer there (an undo brings them back as they were).
+   */
+  readonly closedGroups = signal<ReadonlySet<string>>(new Set());
   /** Name chosen by the user and not yet saved (applied by the next save). */
   readonly pendingName = signal<string | null>(null);
   /** Name shown: the chosen one, the title, or the file name; null for a new montage never named. */
@@ -105,10 +111,11 @@ export class MontageService {
 
   /** Starts over with a new, empty montage. */
   reset(opened: Montage = emptyMontage(), path: string | null = null): void {
-    const { title, playedRoute, ...read } = opened;
-    const montage = normalizeGroups(normalizeTakes(read, this.knownLength));
+    const { title, playedRoute, closedGroups, ...read } = opened;
+    const montage = this.normalized(read);
     this.title.set(title ?? null);
     this.playedRoute.set(read.tracks.some((t) => isRouteTrack(t) && t.id === playedRoute) ? playedRoute! : null);
+    this.closedGroups.set(new Set(closedGroups));
     this.montage.set(montage);
     this.path.set(path);
     this.saved.set(path ? montage : null);
@@ -151,6 +158,16 @@ export class MontageService {
     if (this.locked() || this.montage() === from) return;
     this.undoStack.update((stack) => [...stack.slice(-HISTORY_LIMIT + 1), from]);
     this.redoStack.set([]);
+  }
+
+  /** Shows a group of tracks closed (one row) or open. */
+  closeTrackGroup(groupId: string, closed: boolean): void {
+    this.closedGroups.update((ids) => {
+      const next = new Set(ids);
+      if (closed) next.add(groupId);
+      else next.delete(groupId);
+      return next;
+    });
   }
 
   /** Applies a structural edit (clips may disappear), dropping the sources left unused. */
@@ -331,7 +348,8 @@ export class MontageService {
     const followed = this.playedRoute();
     // a sequence deleted while it was followed is not worth remembering
     const playedRoute = montage.tracks.some((t) => isRouteTrack(t) && t.id === followed) ? followed : null;
-    return { version, ...(title ? { title } : {}), ...(playedRoute ? { playedRoute } : {}), ...content };
+    const closedGroups = (montage.trackGroups ?? []).map((g) => g.id).filter((id) => this.closedGroups().has(id));
+    return { version, ...(title ? { title } : {}), ...(playedRoute ? { playedRoute } : {}), ...(closedGroups.length ? { closedGroups } : {}), ...content };
   }
 
   /**
@@ -361,10 +379,15 @@ export class MontageService {
     return source ? Math.max(0, source.buffer.duration - clip.offset) / clipRate(clip) : 0;
   };
 
-  /** Replaces the montage (its takes and groups kept consistent, see `normalizeTakes`, `normalizeGroups`), decoding the sources it adds. */
+  /** The montage with its takes, groups of clips and groups of tracks kept consistent. */
+  private normalized(montage: Montage): Montage {
+    return normalizeTrackGroups(normalizeGroups(normalizeTakes(montage, this.knownLength)));
+  }
+
+  /** Replaces the montage (kept consistent, see `normalized`), decoding the sources it adds. */
   private apply(edited: Montage): void {
     const before = this.montage().sources;
-    const montage = normalizeGroups(normalizeTakes(edited, this.knownLength));
+    const montage = this.normalized(edited);
     this.montage.set(montage);
     if (montage.sources !== before) void this.library.sync(montage.sources);
   }

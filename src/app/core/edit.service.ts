@@ -10,6 +10,7 @@ import { retimeMidiClip, withMidiClip } from './montage/midi';
 import { TempoDialogComponent, TempoDialogData, TempoDialogResult } from '../features/timeline/tempo-dialog.component';
 import { TrackFile, TrackFilesData, TrackFilesDialogComponent } from '../features/timeline/track-files-dialog.component';
 import { TransformTrackChoice, TransformTrackData, TransformTrackDialogComponent } from '../features/track-panel/transform-track-dialog.component';
+import { TrackGroupChoice, TrackGroupDialogComponent, TrackGroupDialogData } from '../features/timeline/track-group-dialog.component';
 import { DeleteClipsChoice, DeleteClipsDialogComponent, DeleteClipsDialogData } from '../features/timeline/delete-clips-dialog.component';
 import { AudioLibraryService } from './audio/audio-library.service';
 import { BarFileService } from './audio/bar-file.service';
@@ -30,12 +31,13 @@ import { EffectPreset, EffectType, EffectValue, addEffect, applyPreset, moveEffe
 import { AdaptReport, adaptClips } from './instruments/adapt';
 import { KitRegistryService } from './instruments/kit-registry.service';
 import { withSound } from './instruments/sound';
-import { type InstrumentSound, type InstrumentType, Clip, MASTER_ID, Marker, Montage, Track, TrackClip, TrackInput, audioClips, baseName, canMute, withMasterVolume, beatUnit, clipRate, copyName, fileName, isAudioClip, isChartClip, isMidiClip, toSource, toTimeline } from './montage/montage.model';
+import { type InstrumentSound, type InstrumentType, Clip, MASTER_ID, Marker, Montage, Track, TrackClip, TrackInput, audioClips, baseName, canMute, withMasterVolume, beatUnit, clipRate, copyName, fileName, isAudioClip, isChartClip, isMidiClip, isSoundTrack, toSource, toTimeline } from './montage/montage.model';
 import { nextAnchorShift } from './timeline/edge-snap';
 import { flattenRoute, toMontageTime, toRouteTime } from './montage/route';
 import { RouteService } from './route.service';
 import { chooseTake, takesOf } from './montage/takes';
 import { groupClips, groupOf, groupable, ungroupClips } from './montage/groups';
+import { groupTracks, setTrackGroup, ungroupTracks } from './montage/track-groups';
 import { MontageService } from './montage/montage.service';
 import { TimelineService, TrackPanelTab } from './timeline/timeline.service';
 import { I18nService } from './i18n/i18n.service';
@@ -361,9 +363,52 @@ export class EditService {
     const result = pasteClips(montage, copied, at, row);
     this.montages.update(() => result.montage);
     if (this.montages.montage() !== result.montage) return;
+    // pasted on a track of a closed group: the group opens, to show them
+    const pasted = new Set(result.ids);
+    for (const track of result.montage.tracks) if (track.group && track.clips.some((c) => pasted.has(c.id))) this.montages.closeTrackGroup(track.group, false);
     this.timeline.range.set(null);
     this.timeline.selectedClipIds.set(result.ids);
     this.playback.seek(Math.max(0, at) + copied.length);
+  }
+
+  /**
+   * Asks the name and the tracks of a group of tracks: `groupId` to change it (or undo it), otherwise a new one with the
+   * tracks of the selected clips and `trackId` already ticked.
+   */
+  async askTrackGroup(groupId?: string, trackId?: string): Promise<void> {
+    if (this.locked()) return;
+    const montage = this.montages.montage();
+    const groups = montage.trackGroups ?? [];
+    const group = groups.find((g) => g.id === groupId);
+    const selected = this.timeline.selectedClips();
+    const names = new Set(groups.map((g) => g.name));
+    let n = 1;
+    while (names.has(this.i18n.t('trackGroup.newName', { n }))) n++;
+    const ref = this.dialogs.open<TrackGroupDialogComponent, TrackGroupDialogData, TrackGroupChoice>(TrackGroupDialogComponent, {
+      data: {
+        create: !group,
+        name: group?.name ?? this.i18n.t('trackGroup.newName', { n }),
+        tracks: montage.tracks.filter(isSoundTrack).map((t) => ({
+          id: t.id,
+          name: t.name,
+          checked: group ? t.group === group.id : t.id === trackId || t.clips.some((c) => selected.has(c.id)),
+          other: t.group && t.group !== group?.id ? groups.find((g) => g.id === t.group)?.name : undefined,
+        })),
+      },
+    });
+    const choice = await firstValueFrom(ref.afterClosed());
+    if (!choice) return;
+    if (choice === 'ungroup') return void (group && this.montages.update((m) => ungroupTracks(m, group.id)));
+    this.montages.update((m) => setTrackGroup(m, choice.name, new Set(choice.trackIds), group?.id)?.montage ?? m);
+  }
+
+  /** Shows a group of tracks closed or open; closed, its clips are no longer selected (they could be moved unseen). */
+  closeTrackGroup(groupId: string, closed: boolean): void {
+    this.montages.closeTrackGroup(groupId, closed);
+    if (!closed) return;
+    const hidden = new Set(groupTracks(this.montages.montage(), groupId).flatMap((t) => t.clips.map((c) => c.id)));
+    const left = this.timeline.selectedClipIds().filter((id) => !hidden.has(id));
+    if (left.length < this.timeline.selectedClipIds().length) this.timeline.selectedClipIds.set(left);
   }
 
   /** The selected clips can make a group: two or more that are not sections, not already all of one group. */

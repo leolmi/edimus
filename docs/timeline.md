@@ -197,6 +197,26 @@ sezioni e non già tutte di un gruppo) e *Separa* (Ctrl+Shift+G o menu, `EditSer
 - MCP: `group_clips`, `ungroup_clips`; `move_clip` su una clip di un gruppo sposta tutto il gruppo, `get_state`
   riporta `group`.
 
+## Gruppi di tracce
+
+Tracce tenute insieme e chiudibili in una riga (modello in [data-model.md](data-model.md#gruppi-di-tracce)).
+*Raggruppa tracce…* (menu delle tracce e + sotto le tracce; `EditService.askTrackGroup`, `TrackGroupDialogComponent`) chiede
+nome e tracce, con già spuntate quelle delle clip selezionate e quella sotto il puntatore.
+
+- **Righe** (`TimelineComponent.rows`): le tracce, più un'intestazione prima di quelle di un gruppo; le tracce di un gruppo
+  chiuso non hanno riga (tranne se una è pronta a registrare: il gruppo si mostra aperto). Una riga quindi **non** è l'indice
+  di una traccia: i gesti lo ricavano con `trackIndexAt`, nullo su un'intestazione (resta valida l'ultima traccia).
+- **Intestazione**: freccia (apre e chiude), nome (clic: dialogo, anche per sciogliere; trascinamento: sposta tutto il
+  gruppo), muto, solo, volume. Una striscia del colore del gruppo (`groupColor`) unisce le sue tracce.
+- **Chiuso** (`TrackGroupLaneComponent`): le clip di tutte le tracce sovrapposte, ognuna nel suo colore; gli strumenti intonati
+  condividono la scala delle altezze, la batteria ha la sua. Solo da guardare: clic e trascinamento muovono la testina e
+  l'intervallo, il doppio clic riapre. Chiudendo, le clip del gruppo non sono più selezionate; *Seleziona tutto* e gli
+  intervalli valgono anche per loro, ma con una selezione che ne comprende il trascinamento non cambia traccia. Incollare su
+  una sua traccia lo riapre.
+- **Trascinare una traccia** (`onRowDropped`): tra le tracce di un gruppo aperto, o subito sotto l'intestazione, ci entra; in
+  fondo al gruppo restano solo le sue; altrove, o sotto l'ultima riga, ne esce.
+- MCP: `set_track_group`, `ungroup_tracks`; `get_state` riporta `trackGroups` e `group` sulle tracce.
+
 ## Menu contestuali
 
 Un solo `mat-menu` aperto nel punto del puntatore (ancora `.menu-anchor` a posizione fissa), con
@@ -207,7 +227,7 @@ il contenuto scelto da `TimelineComponent.menu`:
 - **tracce** (`onLaneContextMenu`, `onSlotsContextMenu`: ovunque nell'area delle tracce, anche
   sulle clip e sulle strisce vuote): con clip copiate *Incolla qui* (solo su una traccia) e
   *Incolla alla testina*; vai al marker (sottomenu con i marker in ordine di tempo:
-  playhead sul marker e vista centrata), elimina tutti i marker (con conferma); spenti senza marker;
+  playhead sul marker e vista centrata), raggruppa tracce, elimina tutti i marker (con conferma); spenti senza marker;
 - **clip** (sulle clip, prima del menu delle tracce): tempo e battute, velocità e intonazione,
   allinea il tempo, modalità inviluppo, dividi al cursore (attivo solo se il playhead è dentro la
   clip), effetti della traccia, dettagli della traccia, file della clip (il popup dei file con

@@ -13,7 +13,7 @@ Punti di ancoraggio audio → timeline su una clip; tra due marker consecutivi l
 
 ## Bus di effetti (mandate)
 
-Seconda fase degli effetti per traccia: uno o più bus comuni (es. un riverbero e un'eco) a cui ogni traccia manda una quantità regolabile, così le tracce suonano nello stesso ambiente con un solo effetto. Stessa scheda descrittiva degli effetti di traccia; nel montaggio i bus e, per traccia, le mandate (pre o post volume).
+Seconda fase degli effetti per traccia: uno o più bus comuni (es. un riverbero e un'eco) a cui ogni traccia manda una quantità regolabile, così le tracce suonano nello stesso ambiente con un solo effetto. Stessa scheda descrittiva degli effetti di traccia; nel montaggio i bus e, per traccia, le mandate (pre o post volume). Un caso particolare: effetti di un gruppo di tracce (oggi il gruppo ha solo muto, solo e volume).
 
 ## Registrazione da un ingresso audio
 

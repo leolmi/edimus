@@ -123,6 +123,45 @@
   height: 72px;
 }
 
+/* tracks of a group: a stripe of its colour along the left edge, from the header to the last one */
+.track.grouped > .header,
+.group-row > .header {
+  box-shadow: inset 4px 0 var(--group-color);
+}
+
+/* header of a group: as low as its controls allow; closed, with room for the clips of its tracks */
+.track.group-row {
+  height: 54px;
+  background: var(--mat-sys-surface-container-low);
+
+  &.closed {
+    height: 76px;
+    background: none;
+  }
+
+  > .header {
+    align-items: center;
+    padding-left: 8px;
+    background: var(--mat-sys-surface-container-high);
+  }
+}
+
+.group-main {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-width: 0;
+
+  .name {
+    margin: 0;
+    padding: 2px 4px;
+  }
+
+  .info {
+    padding: 0 4px;
+  }
+}
+
 /* a track dragged to another place: the copy under the pointer, and the room it leaves */
 .track.cdk-drag-preview {
   box-sizing: border-box;

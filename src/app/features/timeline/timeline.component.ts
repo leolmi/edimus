@@ -12,7 +12,7 @@ import {
   untracked,
   viewChild,
 } from '@angular/core';
-import { CdkDrag, CdkDragDrop, CdkDragHandle, CdkDropList } from '@angular/cdk/drag-drop';
+import { CdkDrag, CdkDragDrop, CdkDragHandle, CdkDropList, moveItemInArray } from '@angular/cdk/drag-drop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
 import { MatDividerModule } from '@angular/material/divider';
@@ -36,7 +36,8 @@ import { I18nService } from '../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../core/i18n/translate.pipe';
 import { chartClips } from '../../core/montage/chart';
 import { routeText } from '../../core/montage/route';
-import { moveClips, moveTrack, trimClip, withSourceTempo } from '../../core/montage/edits';
+import { moveClips, trimClip, withSourceTempo } from '../../core/montage/edits';
+import { groupTracks, moveTrack, moveTrackGroup, toggleMute, toggleSolo, withMix } from '../../core/montage/track-groups';
 import { EnvelopePoint, MAX_GAIN, curveThroughMidpoint, insertPoint, movePoint, setCurve } from '../../core/montage/envelope';
 import { KnobComponent } from '../../shared/controls/knob.component';
 import { TrackMeterComponent } from './track-meter.component';
@@ -48,6 +49,7 @@ import {
   Montage,
   Track,
   TrackClip,
+  TrackGroup,
   audibleTracks,
   audioClips,
   beatUnit,
@@ -76,15 +78,21 @@ import { MIN_TRACK_HEIGHT, SettingsService } from '../../core/settings.service';
 import { snapToBeats } from '../../core/timeline/beat-snap';
 import { snapAnchors, snapTime, snapToEdges } from '../../core/timeline/edge-snap';
 import { TimelineService } from '../../core/timeline/timeline.service';
-import { sourceColors } from '../../core/source-colors';
+import { groupColor, midiColors, sourceColors } from '../../core/source-colors';
 import { ThemeColorsService } from '../../core/theme-colors.service';
 import { EffectChainComponent } from '../effects/effect-chain.component';
 import { RouteDialogService } from '../route/route-dialog.service';
 import { RouteLaneComponent, routeLaneHeight } from '../route/route-lane.component';
 import { RulerComponent } from './ruler.component';
+import { TrackGroupLaneComponent } from './track-group-lane.component';
 import { ClipHit, TAKE_ROW, TrackLaneComponent } from './track-lane.component';
 import { withGroups } from '../../core/montage/groups';
 import { takeRows } from '../../core/montage/takes';
+
+/** A row of the timeline: a track (with its place among the tracks), or the header of a group with its tracks. */
+type Row =
+  | { id: string; track: Track; index: number; group?: undefined }
+  | { id: string; track?: undefined; group: TrackGroup; tracks: Track[]; closed: boolean };
 
 /** Replaces the envelope of a clip (none when empty). */
 function withClipEnvelope(montage: Montage, clipId: string, points: EnvelopePoint[]): Montage {
@@ -150,6 +158,7 @@ const MIN_BEAT = 60 / 400;
     KnobComponent,
     TrackMeterComponent,
     TrackLaneComponent,
+    TrackGroupLaneComponent,
     RouteLaneComponent,
     EffectChainComponent,
   ],
@@ -276,6 +285,8 @@ export class TimelineComponent {
         /** Clips moving together: the selection when the grabbed clip is in it. */
         group: ReadonlySet<string>;
         trackIndex: number;
+        /** Track the pointer was last on (index): it stays that one over the header of a group. */
+        overIndex: number;
         clipStart: number;
         pointerTime: number;
         pointerX: number;
@@ -329,6 +340,33 @@ export class TimelineComponent {
 
   /** Ids of the tracks heard in the mix. */
   protected readonly audible = computed(() => new Set(audibleTracks(this.montages.montage()).map((t) => t.id)));
+
+  /**
+   * Rows shown: the tracks, with a header before the ones of a group; the tracks of a closed group are left out, unless
+   * one is ready to record (its controls are needed).
+   */
+  protected readonly rows = computed<Row[]>(() => {
+    const montage = this.montages.montage();
+    const closedGroups = this.montages.closedGroups();
+    const armed = this.recorder.armedTrackId();
+    let previous: string | undefined;
+    let hidden = false;
+    return montage.tracks.flatMap((track, index): Row[] => {
+      const row: Row = { id: track.id, track, index };
+      const group = track.group === previous ? undefined : montage.trackGroups?.find((g) => g.id === track.group);
+      if (track.group !== previous) hidden = false;
+      previous = track.group;
+      if (!group) return hidden ? [] : [row];
+      const tracks = groupTracks(montage, group.id);
+      hidden = closedGroups.has(group.id) && !tracks.some((t) => t.id === armed);
+      const header: Row = { id: group.id, group, tracks, closed: hidden };
+      return hidden ? [header] : [header, row];
+    });
+  });
+
+  protected colorOfGroup(groupId: string): string {
+    return groupColor(this.montages.montage(), groupId, this.theme.colors().dark);
+  }
 
   /** Width of the scrollbar content (px). */
   protected readonly scrollWidth = signal(0);
@@ -472,6 +510,7 @@ export class TimelineComponent {
       clipId: hit.clip.id,
       group: withGroups(from, selected),
       trackIndex,
+      overIndex: trackIndex,
       clipStart: hit.clip.start,
       pointerTime: this.timeAt(event),
       pointerX: event.clientX,
@@ -518,13 +557,17 @@ export class TimelineComponent {
         }
         // the sections have one track only
         const still = isChartTrack(from.tracks[gesture.trackIndex]);
-        const rows = still ? 0 : this.trackIndexAt(event.clientY) - gesture.trackIndex;
+        gesture.overIndex = this.trackIndexAt(event.clientY) ?? gesture.overIndex;
+        const rows = still ? 0 : gesture.overIndex - gesture.trackIndex;
         if (group.size > 1) {
           // the group changes track only while all its clips stay on existing tracks
           const rowsOf = from.tracks.flatMap((t, i) => (t.clips.some((c) => group.has(c.id)) ? [i] : []));
           let shift = Math.min(from.tracks.length - 1 - Math.max(...rowsOf), Math.max(-Math.min(...rowsOf), rows));
           // and each clip lands on a track of its kind
           if (rowsOf.some((i) => trackKind(from.tracks[i]) !== trackKind(from.tracks[i + shift]))) shift = 0;
+          // never from or to the tracks of a closed group, where it could not be seen
+          const shown = new Set(this.rows().map((r) => r.id));
+          if (rowsOf.some((i) => !shown.has(from.tracks[i].id) || !shown.has(from.tracks[i + shift].id))) shift = 0;
           return this.montages.preview(moveClips(from, group, delta, shift));
         }
         const start = gesture.clipStart + delta;
@@ -735,17 +778,67 @@ export class TimelineComponent {
 
   protected readonly formatTime = formatDuration;
 
-  /** Track at a height of the window (the tracks may have different heights); the number of tracks below the last one. */
-  private trackIndexAt(y: number): number {
-    const rows = [...this.lanes().nativeElement.closest('.tracks')!.querySelectorAll(':scope > .track')];
-    const index = rows.findIndex((row) => y < row.getBoundingClientRect().bottom);
-    return index < 0 ? rows.length : index;
+  /**
+   * Track (index) at a height of the window (the rows may have different heights): null on the header of a group, the
+   * number of tracks below the last one.
+   */
+  private trackIndexAt(y: number): number | null {
+    const elements = [...this.lanes().nativeElement.closest('.tracks')!.querySelectorAll(':scope > .track')];
+    const at = elements.findIndex((row) => y < row.getBoundingClientRect().bottom);
+    if (at < 0) return this.montages.montage().tracks.length;
+    const row = this.rows()[at];
+    return row?.track ? row.index : null;
   }
 
-  /** A track dragged to another place. */
-  protected onTrackDropped(event: CdkDragDrop<unknown>): void {
-    const track = this.montages.montage().tracks[event.previousIndex];
-    if (track) this.montages.update((m) => moveTrack(m, track.id, event.currentIndex));
+  /**
+   * A track, or a group by its header, dragged to another place. A track dropped among the ones of an open group (or
+   * right under its header) enters it; it leaves its own when dropped elsewhere, or below the last row.
+   */
+  protected onRowDropped(event: CdkDragDrop<unknown>): void {
+    const rows = [...this.rows()];
+    const row = rows[event.previousIndex];
+    if (!row) return;
+    moveItemInArray(rows, event.previousIndex, event.currentIndex);
+    const following = rows.slice(event.currentIndex + 1);
+    if (row.group) {
+      const next = following.find((r) => r.track?.group !== row.id);
+      return this.montages.update((m) => moveTrackGroup(m, row.id, (next?.track ?? next?.tracks?.[0])?.id ?? null));
+    }
+    const { track } = row;
+    const rest = this.montages.montage().tracks.filter((t) => t.id !== track.id);
+    const next = following.map((r) => r.track ?? r.tracks.find((t) => t.id !== track.id)).find((t) => !!t);
+    const before = rows[event.currentIndex - 1];
+    let group: string | null = null;
+    if (before?.group) {
+      if (!before.closed) group = before.id;
+    } else if (before?.track.group) {
+      const last = following[0]?.track?.group !== before.track.group;
+      // at the end of a group only its own tracks stay in; dropped below everything they go out
+      const slots = this.lanes().nativeElement.closest('.tracks')!.querySelector(':scope > .slots');
+      const below = !!slots && event.dropPoint.y >= slots.getBoundingClientRect().top;
+      if (!last || (track.group === before.track.group && !below)) group = before.track.group;
+    }
+    this.montages.update((m) => moveTrack(m, track.id, next ? rest.findIndex((t) => t.id === next.id) : rest.length, group));
+  }
+
+  /** The lane of a group: a click moves the playhead, a drag selects a time range or, inside the selected one, moves it. */
+  protected onGroupLaneDown(event: PointerEvent): void {
+    if (event.button !== 0 || this.timeline.beatMarking()) return;
+    const target = event.currentTarget as HTMLElement;
+    this.edits.endNudge();
+    target.setPointerCapture(event.pointerId);
+    this.timeline.holdExtent();
+    const time = this.timeAt(event);
+    const range = this.timeline.range();
+    if (range && time >= range.start && time <= range.end) {
+      target.style.cursor = 'grabbing';
+      this.gesture = { kind: 'shift', from: range, pointerTime: time, pointerX: event.clientX, moved: false, clipId: null };
+      return;
+    }
+    this.timeline.selectClip(null);
+    this.timeline.range.set(null);
+    this.playback.seek(time);
+    this.gesture = { kind: 'range', anchor: time, anchorX: event.clientX };
   }
 
   /** Height of a track with silent takes: its rows under the clips (null: the height of all the tracks). */
@@ -776,7 +869,7 @@ export class TimelineComponent {
     event.preventDefault();
     (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
     // the structure and the sequences keep their height
-    const rows = this.montages.montage().tracks.slice(0, index + 1).filter(isSoundTrack).length;
+    const rows = this.rows().filter((r) => r.track && r.index <= index && isSoundTrack(r.track)).length;
     this.resizing = { pointerY: event.clientY, height: this.settings.trackHeight(), rows };
   }
 
@@ -928,21 +1021,22 @@ export class TimelineComponent {
   /** Steps of the track volume (0.5 dB). */
   protected readonly halfDb = (db: number) => Math.round(db * 2) / 2;
 
-  protected volumeDb(track: Track): number {
+  /** Volume of a track or of a group, in dB. */
+  protected volumeDb(track: Pick<Track, 'volume'>): number {
     return Math.round(20 * Math.log10(trackVolume(track)) * 2) / 2;
   }
 
-  private withVolume(montage: Montage, trackId: string, db: number): Montage {
+  private withVolume(montage: Montage, id: string, db: number): Montage {
     const volume = db === 0 ? undefined : Math.min(MAX_GAIN, Math.pow(10, db / 20));
-    return { ...montage, tracks: montage.tracks.map((t) => (t.id === trackId ? { ...t, volume } : t)) };
+    return withMix(montage, (t) => (t.id === id ? { ...t, volume } : t));
   }
 
-  protected previewVolume(track: Track, db: number): void {
+  protected previewVolume(track: Track | TrackGroup, db: number): void {
     this.volumeFrom ??= this.montages.montage();
     this.montages.preview(this.withVolume(this.volumeFrom, track.id, db));
   }
 
-  protected commitVolume(track: Track, db: number): void {
+  protected commitVolume(track: Track | TrackGroup, db: number): void {
     const from = this.volumeFrom ?? this.montages.montage();
     this.volumeFrom = undefined;
     this.montages.preview(this.withVolume(from, track.id, db));
@@ -956,6 +1050,9 @@ export class TimelineComponent {
 
   /** Some MIDI track has clips (to export as a MIDI file). */
   protected readonly hasMidiClips = computed(() => this.montages.montage().tracks.some((t) => t.kind === 'midi' && t.clips.length > 0));
+
+  /** A group takes two tracks with a sound at least. */
+  protected readonly canGroupTracks = computed(() => this.montages.montage().tracks.filter(isSoundTrack).length > 1);
 
   /** Adds an empty track ("Track n" with the lowest n not used). */
   protected addTrack(): void {
@@ -1036,21 +1133,13 @@ export class TimelineComponent {
   }
 
   /** Mute and solo exclude each other: switching one on switches the other off (a muted soloed track would stay silent). */
-  protected toggleMute(track: Track): void {
-    this.montages.updateTrack(track.id, (t) => ({ ...t, muted: !t.muted, solo: t.muted ? t.solo : false }), true);
+  protected toggleMute(track: Track | TrackGroup): void {
+    this.montages.update((m) => toggleMute(m, track.id), true);
   }
 
-  /** Exclusive solo (setting): switching it on switches off the solo of the other tracks; switching it off touches only this one. */
-  protected toggleSolo(track: Track): void {
-    const on = !track.solo;
-    const exclusive = on && this.settings.soloMode() === 'exclusive';
-    this.montages.update(
-      (m) => ({
-        ...m,
-        tracks: m.tracks.map((t) => (t.id === track.id ? { ...t, solo: on, muted: on ? false : t.muted } : exclusive && t.solo ? { ...t, solo: false } : t)),
-      }),
-      true,
-    );
+  /** Exclusive solo (setting): switching it on switches off the solo of the other tracks and groups; switching it off touches only this one. */
+  protected toggleSolo(track: Track | TrackGroup): void {
+    this.montages.update((m) => toggleSolo(m, track.id, this.settings.soloMode() === 'exclusive'), true);
   }
 
   /**
@@ -1170,7 +1259,7 @@ export class TimelineComponent {
     const montage = this.montages.montage();
     if (isChartTrack(track) || isRouteTrack(track)) return this.theme.colors().envelope;
     // as its clips (see TrackLaneComponent.drawMidiClip)
-    if (isMidiTrack(track)) return sourceColors(montage.sources.length + montage.tracks.filter(isMidiTrack).indexOf(track), this.theme.colors().dark).clipBorder;
+    if (isMidiTrack(track)) return midiColors(montage, track, this.theme.colors().dark).clipBorder;
     const sourceId = audioClips(track)[0]?.sourceId;
     const index = this.montages.montage().sources.findIndex((s) => s.id === sourceId);
     return index < 0 ? null : sourceColors(index, this.theme.colors().dark).clipBorder;

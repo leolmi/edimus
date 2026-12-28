@@ -32,6 +32,8 @@ import {
   toTimeline,
   trackPan,
   trackVolume,
+  mixVolume,
+  TrackGroup,
   type Clip,
   type InstrumentSound,
   type InstrumentType,
@@ -95,7 +97,7 @@ import { PlatformInfo } from '../platform/platform-info';
 import { linkStem } from '../link-import.service';
 import { AlignOptions, alignTempo } from '../montage/tempo-align';
 import { sortedMarkers, withMarkers } from '../montage/markers';
-import { moveTrack } from '../montage/edits';
+import { groupTracks, moveTrack, setTrackGroup, toggleMute, toggleSolo, ungroupTracks, updateTrackGroup } from '../montage/track-groups';
 import { parseRoute, rowAt, routeText, toMontageTime } from '../montage/route';
 import { RouteService } from '../route.service';
 import { TimelineService } from '../timeline/timeline.service';
@@ -146,14 +148,16 @@ const LOCKED_COMMANDS = new Set([
   'choose_take',
   'group_clips',
   'ungroup_clips',
+  'set_track_group',
+  'ungroup_tracks',
 ]);
 
 /** Other commands that change the montage or write it: with the ones above, they wait for the end of a gesture of the user. */
 const WRITING_COMMANDS = new Set(['new_montage', 'open', 'save', 'lock_clip', 'mute_clip', 'set_markers', 'export_leadsheet']);
 
-/** set_track changing only mute and solo: how the montage is heard, allowed while locked. */
+/** set_track (or set_track_group) changing only mute and solo: how the montage is heard, allowed while locked. */
 const onlyListening = (p: Params) =>
-  p['name'] === undefined && p['volumeDb'] === undefined && p['pan'] === undefined && p['input'] === undefined && p['kit'] === undefined && !SOUND_PARAMS.some((k) => p[k] !== undefined);
+  p['name'] === undefined && p['trackIds'] === undefined && p['volumeDb'] === undefined && p['pan'] === undefined && p['input'] === undefined && p['kit'] === undefined && !SOUND_PARAMS.some((k) => p[k] !== undefined);
 
 /** Parameters of set_track for the sound of an instrument. */
 const SOUND_PARAMS = ['attack', 'release', 'dynamics'] as const;
@@ -521,7 +525,7 @@ export class AiCommandsService {
     move_track: async (p) => {
       const track = this.track(String(p['trackId']));
       this.montages.update((m) => moveTrack(m, track.id, Math.round(Number(p['index']))));
-      return { tracks: this.montages.montage().tracks.map((t) => ({ id: t.id, name: t.name })) };
+      return { tracks: this.montages.montage().tracks.map((t) => ({ id: t.id, name: t.name, ...(t.group ? { group: t.group } : {}) })) };
     },
     delete_track: async (p) => {
       const track = this.track(String(p['trackId']));
@@ -1029,6 +1033,38 @@ export class AiCommandsService {
       return this.clipState(clip.id);
     },
 
+    // --- groups of tracks
+    set_track_group: async (p) => {
+      if (p['muted'] && p['solo']) throw new Error('A group cannot be muted and soloed together');
+      const before = this.montages.montage();
+      const existing = p['groupId'] !== undefined ? this.trackGroup(String(p['groupId'])) : undefined;
+      const name = p['name'] !== undefined ? String(p['name']).trim() : existing?.name;
+      if (!name) throw new Error('Give the group a name');
+      let next = before;
+      let id = existing?.id ?? '';
+      if (p['trackIds'] !== undefined || !existing) {
+        const ids = p['trackIds'] !== undefined ? this.strings(p, 'trackIds') : [];
+        for (const trackId of ids) if (!isSoundTrack(this.track(trackId))) throw new Error('The structure and the sequences cannot be in a group');
+        const done = setTrackGroup(before, name, new Set(ids), existing?.id);
+        if (!done) throw new Error('A group needs at least one track (trackIds)');
+        ({ montage: next, id } = done);
+      } else if (name !== existing.name) next = updateTrackGroup(next, id, { name });
+      const group = next.trackGroups!.find((g) => g.id === id)!;
+      if (p['muted'] !== undefined && !!p['muted'] !== !!group.muted) next = toggleMute(next, id);
+      if (p['solo'] !== undefined && !!p['solo'] !== !!group.solo) next = toggleSolo(next, id, false);
+      if (p['volumeDb'] !== undefined) next = updateTrackGroup(next, id, { volume: Number(p['volumeDb']) === 0 ? undefined : fromDb(Number(p['volumeDb'])) });
+      this.montages.update(() => next, onlyListening(p));
+      // how it is shown, not an edit
+      if (p['closed'] !== undefined) this.edits.closeTrackGroup(id, !!p['closed']);
+      return this.trackGroupState(this.trackGroup(id));
+    },
+    ungroup_tracks: async (p) => {
+      const group = this.trackGroup(String(p['groupId']));
+      const ids = groupTracks(this.montages.montage(), group.id).map((t) => t.id);
+      this.montages.update((m) => ungroupTracks(m, group.id));
+      return { tracks: ids.map((id) => this.trackState(this.track(id))) };
+    },
+
     // --- groups of clips
     group_clips: async (p) => {
       const ids = this.strings(p, 'clipIds');
@@ -1078,7 +1114,7 @@ export class AiCommandsService {
     // a drag in progress would overwrite the edit at its next step
     if (LOCKED_COMMANDS.has(method) || WRITING_COMMANDS.has(method)) await this.gestures.ended();
     // locked by the user: only reading, listening and mute / solo
-    if (this.montages.locked() && LOCKED_COMMANDS.has(method) && !(method === 'set_track' && onlyListening(params ?? {}))) {
+    if (this.montages.locked() && LOCKED_COMMANDS.has(method) && !((method === 'set_track' || method === 'set_track_group') && onlyListening(params ?? {}))) {
       throw new Error('The montage is locked against edits by the user (lock button in the toolbar): ask the user to unlock it');
     }
     // a run of arrow moves in progress becomes its own undo step first
@@ -1119,6 +1155,7 @@ export class AiCommandsService {
       canRedo: this.montages.canRedo(),
       sources: montage.sources.map((s) => this.sourceState(s.id)),
       tracks: montage.tracks.map((t) => ({ ...this.trackState(t), audible: audible.has(t.id) })),
+      ...(montage.trackGroups ? { trackGroups: montage.trackGroups.map((g) => this.trackGroupState(g)) } : {}),
       master: this.masterState(),
       markers: this.markersState(),
     };
@@ -1211,6 +1248,25 @@ export class AiCommandsService {
     return { playhead: round(toMontageTime(plan, now)), pass: rowAt(plan, now) + 1, routeTime: round(now) };
   }
 
+  private trackGroup(id: string): TrackGroup {
+    const group = this.montages.montage().trackGroups?.find((g) => g.id === id);
+    if (!group) throw new Error(`Track group ${id} not found (see trackGroups in get_state)`);
+    return group;
+  }
+
+  private trackGroupState(group: TrackGroup) {
+    return {
+      id: group.id,
+      name: group.name,
+      trackIds: groupTracks(this.montages.montage(), group.id).map((t) => t.id),
+      muted: !!group.muted,
+      solo: !!group.solo,
+      volumeDb: toDb(trackVolume(group)),
+      // shown as one row
+      closed: this.montages.closedGroups().has(group.id),
+    };
+  }
+
   private trackState(track: Track) {
     if (isRouteTrack(track)) {
       const plan = this.routes.plan(track.id);
@@ -1229,6 +1285,7 @@ export class AiCommandsService {
     return {
       id: track.id,
       name: track.name,
+      ...(track.group ? { group: track.group } : {}),
       muted: !!track.muted,
       solo: !!track.solo,
       volumeDb: toDb(trackVolume(track)),
@@ -1750,10 +1807,11 @@ export class AiCommandsService {
       const count = Math.floor((to - from) * buffer.sampleRate);
       const samples = Array.from({ length: buffer.numberOfChannels }, (_, c) => {
         const data = buffer.getChannelData(c).slice(first, first + count);
-        // the clip envelope and the track volume, sampled every 10 ms
+        // the clip envelope and the volume of the track (with its group), sampled every 10 ms
         const step = Math.round(buffer.sampleRate / 100);
+        const volume = mixVolume(this.montages.montage(), track);
         for (let i = 0; i < data.length; i += step) {
-          const gain = trackVolume(track) * clipGainAt(clip, from + i / buffer.sampleRate);
+          const gain = volume * clipGainAt(clip, from + i / buffer.sampleRate);
           for (let j = i; j < Math.min(data.length, i + step); j++) data[j] *= gain;
         }
         return data;

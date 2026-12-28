@@ -93,6 +93,8 @@ comandi della sezione [Sviluppo](#sviluppo) e ottenere lo stesso programma.
   intervallo su tutte le tracce, mute e solo per traccia; menu contestuale della clip (clic destro).
 - **Gruppi di clip** (Ctrl+G / Ctrl+Maiusc+G): clip audio e MIDI, anche su tracce diverse, selezionate,
   spostate, copiate e duplicate come una sola.
+- **Gruppi di tracce** (es. una sezione fiati): muto, solo e volume in comune, chiudibili in una riga sola con
+  le clip sovrapposte.
 - Lucchetto contro le modifiche accidentali: il montaggio si ascolta ma non si modifica.
 - Marker con nome sul righello (clic destro), per ritrovare e riascoltare i passaggi.
 - Altezza delle tracce regolabile trascinando il bordo inferiore dell'intestazione; ordine delle tracce

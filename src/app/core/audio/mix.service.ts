@@ -20,7 +20,7 @@ import {
   isMidiTrack,
   isProcessed,
   trackPan,
-  trackVolume,
+  mixVolume,
   beatUnit,
   masterVolume,
 } from '../montage/montage.model';
@@ -206,15 +206,19 @@ const sameChain = (a: readonly TrackEffect[] = [], b: readonly TrackEffect[] = [
   a.length === b.length && a.every((e, i) => e.id === b[i].id && e.type === b[i].type);
 
 /**
- * True when `b` differs from `a` only in what a scheduled mix changes live (track and master volumes,
+ * True when `b` differs from `a` only in what a scheduled mix changes live (volumes of tracks, groups and master,
  * values and bypass of the effects, sound of the instruments): no need to schedule it again.
  */
 export function differsOnlyLive(a: Montage, b: Montage): boolean {
   if (a.sources !== b.sources || a.channels !== b.channels || a.tracks.length !== b.tracks.length) return false;
   if (!sameChain(a.master?.effects, b.master?.effects)) return false;
+  // mute and solo, of the tracks and of their groups
+  const heard = audibleTracks(a);
+  const after = audibleTracks(b);
+  if (heard.length !== after.length || heard.some((t, i) => t.id !== after[i].id)) return false;
   return a.tracks.every((t, i) => {
     const u = b.tracks[i];
-    return t.id === u.id && t.clips === u.clips && t.instrument?.type === u.instrument?.type && t.instrument?.kit === u.instrument?.kit && !!t.muted === !!u.muted && !!t.solo === !!u.solo && t.route === u.route && sameChain(t.effects, u.effects);
+    return t.id === u.id && t.clips === u.clips && t.instrument?.type === u.instrument?.type && t.instrument?.kit === u.instrument?.kit && t.route === u.route && sameChain(t.effects, u.effects);
   });
 }
 
@@ -256,7 +260,7 @@ export class MixService {
       if (meter) pan.output.connect(meter);
       const volume = ctx.createGain();
       volume.connect(pan.input);
-      volume.gain.value = trackVolume(track);
+      volume.gain.value = mixVolume(montage, track);
       mix.gains.push(volume);
       const bpm = this.trackBpm(track);
       const effects = new EffectChain(ctx, track.effects ?? [], bpm);
@@ -307,7 +311,7 @@ export class MixService {
    */
   monitor(ctx: BaseAudioContext, input: AudioNode, track: Track, level: number): void {
     const effects = new EffectChain(ctx, track.effects ?? [], this.trackBpm(track));
-    const volume = new GainNode(ctx, { gain: trackVolume(track) });
+    const volume = new GainNode(ctx, { gain: mixVolume(this.montages.montage(), track) });
     const pan = new Balance(ctx, trackPan(track));
     const listening = new GainNode(ctx, { gain: level });
     input.connect(effects.input);
@@ -413,7 +417,7 @@ export class MixService {
     for (const track of audibleTracks(montage)) {
       const scheduled = mix.tracks.get(track.id);
       if (!scheduled) continue;
-      scheduled.volume.gain.setTargetAtTime(trackVolume(track), scheduled.volume.context.currentTime, 0.015);
+      scheduled.volume.gain.setTargetAtTime(mixVolume(montage, track), scheduled.volume.context.currentTime, 0.015);
       scheduled.pan.set(trackPan(track));
       scheduled.effects.update(track.effects ?? [], scheduled.bpm);
       // the notes not scheduled yet take the new sound: the same hits in the same order, so `next` stays good
@@ -458,7 +462,8 @@ export class MixService {
    * left out, as a trim would). Null when nothing is heard or some audio is not ready yet.
    */
   readonly audibleRange = computed<AudibleRange | null>(() => {
-    const tracks = audibleTracks(this.montages.montage());
+    const montage = this.montages.montage();
+    const tracks = audibleTracks(montage);
     let start = Infinity;
     let end = -Infinity;
     for (const track of tracks) {
@@ -470,7 +475,7 @@ export class MixService {
           continue;
         }
         const hits = prepareHits(track, kit, -Infinity, Infinity);
-        if (!hits.length || trackVolume(track) <= 0) continue;
+        if (!hits.length || mixVolume(montage, track) <= 0) continue;
         start = Math.min(start, hits[0].time);
         end = Math.max(end, lastSound(hits));
         continue;
@@ -479,7 +484,7 @@ export class MixService {
         const buffer = this.bufferOf(clip);
         if (!buffer) return null;
         const length = this.timeline.clipLength(clip);
-        const level = (t: number) => this.blockPeak(buffer, clip, t) * trackVolume(track) * clipGainAt(clip, t + BLOCK / 2);
+        const level = (t: number) => this.blockPeak(buffer, clip, t) * mixVolume(montage, track) * clipGainAt(clip, t + BLOCK / 2);
         // from each end towards the middle, stopping where another clip already did better
         for (let t = clip.start; t < Math.min(clip.start + length, start); t += BLOCK) {
           if (level(t) >= SILENCE) {

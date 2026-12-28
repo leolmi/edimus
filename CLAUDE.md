@@ -68,6 +68,7 @@ src/app/
       edits.ts            operazioni pure: move/trim/split/crop/deleteRange/setClipTiming
       envelope.ts         inviluppo di volume delle clip (punti in tempo sorgente, curve, fade)
       groups.ts           gruppi di clip gestite come una sola: raggruppa, separa, divisione al taglio
+      track-groups.ts     gruppi di tracce: contigue, muto/solo/volume in comune, spostamento di tracce e gruppi
       takes.ts            take: registrazioni ripetute dello stesso passaggio, scelta di quella che suona
       crossfade.ts        dissolvenza incrociata tra due clip
       tempo-align.ts      allineamento del tempo tra clip

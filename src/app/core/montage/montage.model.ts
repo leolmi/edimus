@@ -14,7 +14,7 @@ export const BUNDLE_EXTENSION = 'edimuspack';
  * 13: muted clips; 14: trombone and sax; 15: lead sheet and key of the sections, notes tied between clips;
  * 16: groups of clips; 17: parametric equalizer; 18: sound of the instruments (attack, release, dynamics).
  */
-export const MONTAGE_VERSION = 18;
+export const MONTAGE_VERSION = 19;
 
 export const AUDIO_EXTENSIONS = ['wav', 'mp3', 'flac', 'ogg', 'oga', 'opus', 'm4a', 'aac', 'aif', 'aiff', 'wma'];
 
@@ -290,6 +290,8 @@ export interface Track {
   clips: TrackClip[];
   /** Sequence: the sections of the structure (ids) in the order they are played (see route.ts). */
   route?: string[];
+  /** Group of tracks it is in (id, see `TrackGroup`); none = on its own. */
+  group?: string;
   muted?: boolean;
   solo?: boolean;
   /** Volume of the whole track (linear gain, up to MAX_GAIN); default 1. */
@@ -313,6 +315,16 @@ export interface TrackInput {
   channels?: number[];
 }
 
+/** Tracks shown together (their `group`), with a mute, a solo and a volume in common (see track-groups.ts). */
+export interface TrackGroup {
+  id: string;
+  name: string;
+  muted?: boolean;
+  solo?: boolean;
+  /** Linear gain on top of the volume of each track, up to MAX_GAIN; default 1. */
+  volume?: number;
+}
+
 export const trackKind = (track: Pick<Track, 'kind'>): TrackKind => track.kind ?? 'audio';
 export const isMidiTrack = (track: Track) => track.kind === 'midi';
 /** The structure track: sections, chords and remarks. One per montage, never in the mix. */
@@ -322,17 +334,26 @@ export const isRouteTrack = (track: Track) => track.kind === 'route';
 /** Tracks with a sound: the structure and the sequences are only written. */
 export const isSoundTrack = (track: Track) => !isChartTrack(track) && !isRouteTrack(track);
 
-/** Volume of a track (linear gain). */
-export const trackVolume = (track: Track) => track.volume ?? 1;
+/** Volume of a track, or of a group, of its own (linear gain). */
+export const trackVolume = (track: Pick<Track, 'volume'>) => track.volume ?? 1;
+
+/** The group a track is in, if any. */
+export const trackGroupOf = (montage: Montage, track: Track): TrackGroup | undefined => (track.group ? montage.trackGroups?.find((g) => g.id === track.group) : undefined);
+
+/** Volume a track has in the mix (linear gain): its own times the one of its group. */
+export const mixVolume = (montage: Montage, track: Track) => trackVolume(track) * (trackGroupOf(montage, track)?.volume ?? 1);
 
 /** Stereo position of a track (-1 left, 0 centre, 1 right). */
 export const trackPan = (track: Track) => Math.max(-1, Math.min(1, track.pan ?? 0));
 
-/** Tracks heard in the mix: not muted and, when some track is soloed, soloed (never the structure nor the sequences). */
+/**
+ * Tracks heard in the mix: not muted, on their own or with their group, and, when some track or group is soloed, soloed
+ * in either way (never the structure nor the sequences).
+ */
 export function audibleTracks(montage: Montage): Track[] {
-  const tracks = montage.tracks.filter(isSoundTrack);
-  const soloing = tracks.some((t) => t.solo);
-  return tracks.filter((t) => !t.muted && (!soloing || t.solo));
+  const tracks = montage.tracks.filter(isSoundTrack).map((track) => ({ track, group: trackGroupOf(montage, track) }));
+  const soloing = tracks.some(({ track, group }) => track.solo || group?.solo);
+  return tracks.filter(({ track, group }) => !track.muted && !group?.muted && (!soloing || track.solo || group?.solo)).map(({ track }) => track);
 }
 
 /** Non-destructive montage: tracks composed from references to the original files. */
@@ -348,10 +369,14 @@ export interface Montage {
    * the title (see `MontageService.playedRoute`): choosing how to listen is not an edit.
    */
   playedRoute?: string;
+  /** Groups of tracks shown closed (ids), absent when none. Only in the file, like `playedRoute` (see `MontageService.closedGroups`). */
+  closedGroups?: string[];
   /** Output channels of the mixdown. */
   channels: 1 | 2;
   sources: AudioSource[];
   tracks: Track[];
+  /** Groups of tracks (none when absent). */
+  trackGroups?: TrackGroup[];
   /** Named points of the timeline set by the user, to find passages again (none when absent). */
   markers?: Marker[];
   /** Master channel: the sum of the tracks goes through it (none = unity gain, no effects). */

@@ -6,7 +6,7 @@ import { fileFingerprint } from './fingerprint';
 import { sanitizeChartClip } from './chart';
 import { sanitizeMidiClip } from './midi';
 import { normalizeKey } from './keys';
-import { INSTRUMENT_TYPES, ChartClip, InstrumentType, LEAD_SHEET_PARTS, LeadSheet, MONTAGE_VERSION, MidiClip, Montage, Track, audioClips, withMaster, dirName, fileName, isBundleFile, isChartTrack, isRouteTrack, toSource } from './montage.model';
+import { INSTRUMENT_TYPES, ChartClip, InstrumentType, LEAD_SHEET_PARTS, LeadSheet, MONTAGE_VERSION, MidiClip, Montage, Track, TrackGroup, audioClips, withMaster, dirName, fileName, isBundleFile, isChartTrack, isRouteTrack, toSource } from './montage.model';
 import { defaultInstrument } from '../instruments/kit';
 import { sanitizeSound } from '../instruments/sound';
 
@@ -63,10 +63,11 @@ function parseMontage(text: string, path: string): ReadMontage {
   // 12 → 13 the muted clips (the versions before would play them), 13 → 14 the trombone and the sax (the versions before
   // would play them with the drums), 14 → 15 the lead sheet and the key of the sections (the versions before would lose
   // them), 15 → 16 the groups of clips (the versions before would lose them),
-  // 16 → 17 the parametric equalizer, 17 → 18 the sound of the instruments (the versions before would drop them): nothing to convert
+  // 16 → 17 the parametric equalizer, 17 → 18 the sound of the instruments (the versions before would drop them),
+  // 18 → 19 the groups of tracks (the versions before would not hear their mute, solo and volume): nothing to convert
   if (montage.version >= 2 && montage.version < MONTAGE_VERSION) montage = { ...montage, version: MONTAGE_VERSION };
   if (montage.version !== MONTAGE_VERSION) throw new Error(`Unsupported montage format: ${path}`);
-  return { montage: withValidLeadSheet(withValidTitle(withValidMarkers(withValidChart(withValidEffects(withValidMidi(montage)))))), fileVersion };
+  return { montage: withValidTrackGroups(withValidLeadSheet(withValidTitle(withValidMarkers(withValidChart(withValidEffects(withValidMidi(montage))))))), fileVersion };
 }
 
 /** The title as a text with something in it, or none. */
@@ -93,6 +94,18 @@ function withValidLeadSheet(montage: Montage): Montage {
   const key = normalizeKey(text(leadSheet.key) ?? '');
   if (key) valid.key = key;
   return { ...rest, leadSheet: valid };
+}
+
+/** Groups of tracks with an id and a name, and values in range (who is in them is checked by `normalizeTrackGroups`). */
+function withValidTrackGroups(montage: Montage): Montage {
+  const { trackGroups, closedGroups, ...rest } = montage;
+  const groups = (Array.isArray(trackGroups) ? trackGroups : []).flatMap((g): TrackGroup[] => {
+    if (typeof g?.id !== 'string' || !g.id) return [];
+    const volume = typeof g.volume === 'number' && Number.isFinite(g.volume) ? Math.max(0, Math.min(MAX_GAIN, g.volume)) : undefined;
+    return [{ id: g.id, name: typeof g.name === 'string' ? g.name : '', ...(g.muted ? { muted: true } : {}), ...(g.solo ? { solo: true } : {}), ...(volume !== undefined ? { volume } : {}) }];
+  });
+  const closed = (Array.isArray(closedGroups) ? closedGroups : []).filter((id) => groups.some((g) => g.id === id));
+  return { ...rest, ...(groups.length ? { trackGroups: groups } : {}), ...(closed.length ? { closedGroups: closed } : {}) };
 }
 
 /** Markers with a time and a name only (a hand-edited file may hold anything). */

@@ -16,329 +16,415 @@
   cdkDropList
   cdkDropListLockAxis="y"
   [cdkDropListDisabled]="edits.locked() || recorder.state() !== 'idle'"
-  (cdkDropListDropped)="onTrackDropped($event)"
+  (cdkDropListDropped)="onRowDropped($event)"
 >
-  @for (track of montages.montage().tracks; track track.id; let index = $index) {
-    @let source = sourceOf(track);
-    @let chart = isChartTrack(track);
-    @let route = isRouteTrack(track);
-    <!-- tracks with a sound: the structure and the sequences are only written -->
-    @let sound = !chart && !route;
-    <!-- dragged by its name to another place (the copy under the pointer stays here, where its styles are);
-         files dropped on a track without sound make new tracks -->
-    <div
-      class="track"
-      [class.chart]="chart"
-      [style.height.px]="route ? routeHeight(track) : takesHeight(track)"
-      [attr.data-drop-track]="sound ? track.id : 'new'"
-      cdkDrag
-      cdkDragPreviewContainer="parent"
-    >
+  @for (row of rows(); track row.id) {
+    @if (row.track; as track) {
+      @let index = row.index;
+      @let source = sourceOf(track);
+      @let chart = isChartTrack(track);
+      @let route = isRouteTrack(track);
+      <!-- tracks with a sound: the structure and the sequences are only written -->
+      @let sound = !chart && !route;
+      <!-- dragged by its name to another place (the copy under the pointer stays here, where its styles are);
+           files dropped on a track without sound make new tracks -->
       <div
-        class="header"
-        [class.selected]="timeline.selectedTrackId() === track.id"
-        [class.armed]="recorder.armedTrackId() === track.id"
-        [class.route-on]="route && routes.mode() === track.id"
+        class="track"
+        [class.chart]="chart"
+        [class.grouped]="!!track.group"
+        [style.--group-color]="track.group ? colorOfGroup(track.group) : null"
+        [style.height.px]="route ? routeHeight(track) : takesHeight(track)"
+        [attr.data-drop-track]="sound ? track.id : 'new'"
+        cdkDrag
+        cdkDragPreviewContainer="parent"
       >
-        @if (recorder.armedTrackId() === track.id) {
-          <!-- recording mode: only what the recording needs -->
-          <div class="header-main">
-            <div class="name armed-name">
-              <mat-icon class="rec-icon">fiber_manual_record</mat-icon>
-              <span>{{ track.name }}</span>
-            </div>
-            <div class="rec-controls">
-              @let state = recorder.state();
-              <button
-                mat-flat-button
-                class="rec-button"
-                [class.recording]="state === 'recording'"
-                [disabled]="state !== 'idle' && state !== 'recording'"
-                (click)="recorder.toggle()"
-              >
-                <mat-icon>{{ state === 'recording' ? 'stop' : 'fiber_manual_record' }}</mat-icon>
-                {{ (state === 'recording' ? 'record.stopShort' : 'record.startShort') | t }}
-              </button>
-              <!-- hear what is played, and a bar of metronome before the take: on by default, saved in the settings -->
-              <button
-                mat-icon-button
-                class="small"
-                [class.active]="settings.monitorInput()"
-                [disabled]="state !== 'idle'"
-                (click)="settings.toggleMonitorInput()"
-                [matTooltip]="(settings.monitorInput() ? 'record.monitorOn' : 'record.monitorOff') | t"
-              >
-                <mat-icon>{{ settings.monitorInput() ? 'headphones' : 'headset_off' }}</mat-icon>
-              </button>
-              <button
-                mat-icon-button
-                class="small"
-                [class.active]="settings.countIn()"
-                [disabled]="state !== 'idle'"
-                (click)="settings.toggleCountIn()"
-                [matTooltip]="(settings.countIn() ? 'record.countInOn' : 'record.countInOff') | t"
-              >
-                <mat-icon>{{ settings.countIn() ? 'timer' : 'timer_off' }}</mat-icon>
-              </button>
-              <button
-                mat-icon-button
-                class="small"
-                [disabled]="state !== 'idle'"
-                (click)="recorder.disarm()"
-                [matTooltip]="'record.disarm' | t"
-              >
-                <mat-icon>close</mat-icon>
-              </button>
-            </div>
-            <span class="info">{{ recordingStatus() }}</span>
-            @let input = inputs.label(track);
-            <span class="info" [title]="input">{{ 'record.input' | t: { name: input } }}</span>
-          </div>
-        } @else {
-          <div class="header-main">
-            <div class="name-row">
-              <div
-                cdkDragHandle
-                class="name"
-                role="button"
-                tabindex="0"
-                (click)="edits.showPanel(track.id, 'info')"
-                (keydown.enter)="edits.showPanel(track.id, 'info')"
-              >
-                <!-- a kit not installed: the track plays the default one -->
-                @let kitMissing = !!track.instrument && kitRegistry.missing(track.instrument);
-                <mat-icon
-                  [class.error]="kitMissing"
-                  [style.color]="source?.status === 'error' || kitMissing || (route && routes.mode() === track.id) ? null : colorOf(track)"
-                  [matTooltip]="kitMissing ? ('kit.missing' | t: { id: track.instrument!.kit }) : ''"
-                  >{{
-                    source?.status === 'error' ? 'error' : kitMissing ? 'warning' : chart ? 'queue_music' : route ? 'route' : track.kind === 'midi' ? 'music_note' : 'audio_file'
-                  }}</mat-icon
-                >
-                <!-- the whole name in a tooltip, only when it is cut (checked as the pointer enters, before the tooltip opens) -->
-                <span
-                  #nameText
-                  #nameTip="matTooltip"
-                  [matTooltip]="track.name"
-                  [matTooltipDisabled]="true"
-                  (pointerenter)="nameTip.disabled = nameText.scrollWidth <= nameText.clientWidth"
-                  >{{ track.name }}</span
-                >
+        <div
+          class="header"
+          [class.selected]="timeline.selectedTrackId() === track.id"
+          [class.armed]="recorder.armedTrackId() === track.id"
+          [class.route-on]="route && routes.mode() === track.id"
+        >
+          @if (recorder.armedTrackId() === track.id) {
+            <!-- recording mode: only what the recording needs -->
+            <div class="header-main">
+              <div class="name armed-name">
+                <mat-icon class="rec-icon">fiber_manual_record</mat-icon>
+                <span>{{ track.name }}</span>
               </div>
-              <button
-                mat-icon-button
-                class="small"
-                [class.active]="timeline.selectedTrackId() === track.id && timeline.panelTab() === 'info'"
-                (click)="edits.togglePanel(track.id, 'info')"
-                [matTooltip]="'trackInfo.title' | t"
-              >
-                <mat-icon>info</mat-icon>
-              </button>
-              <button
-                mat-icon-button
-                class="small remove"
-                [disabled]="edits.locked()"
-                (click)="removeTrack(track)"
-                [matTooltip]="'track.remove' | t"
-              >
-                <mat-icon>close</mat-icon>
-              </button>
-            </div>
-            <!-- the details of the files are on the clips (tooltip of their name) and in the track details -->
-            @if (route) {
-              <div class="route-row">
+              <div class="rec-controls">
+                @let state = recorder.state();
+                <button
+                  mat-flat-button
+                  class="rec-button"
+                  [class.recording]="state === 'recording'"
+                  [disabled]="state !== 'idle' && state !== 'recording'"
+                  (click)="recorder.toggle()"
+                >
+                  <mat-icon>{{ state === 'recording' ? 'stop' : 'fiber_manual_record' }}</mat-icon>
+                  {{ (state === 'recording' ? 'record.stopShort' : 'record.startShort') | t }}
+                </button>
+                <!-- hear what is played, and a bar of metronome before the take: on by default, saved in the settings -->
                 <button
                   mat-icon-button
                   class="small"
-                  [class.active]="routes.mode() === track.id"
-                  [disabled]="!routes.plan(track.id) || recorder.busy()"
-                  (click)="routes.mode.set(routes.mode() === track.id ? 'normal' : track.id)"
-                  [matTooltip]="'route.follow' | t"
+                  [class.active]="settings.monitorInput()"
+                  [disabled]="state !== 'idle'"
+                  (click)="settings.toggleMonitorInput()"
+                  [matTooltip]="(settings.monitorInput() ? 'record.monitorOn' : 'record.monitorOff') | t"
                 >
-                  <mat-icon>conversion_path</mat-icon>
+                  <mat-icon>{{ settings.monitorInput() ? 'headphones' : 'headset_off' }}</mat-icon>
                 </button>
-                <button mat-icon-button class="small" [disabled]="edits.locked()" (click)="routeDialogs.edit(track.id)" [matTooltip]="'route.edit' | t">
-                  <mat-icon>edit</mat-icon>
+                <button
+                  mat-icon-button
+                  class="small"
+                  [class.active]="settings.countIn()"
+                  [disabled]="state !== 'idle'"
+                  (click)="settings.toggleCountIn()"
+                  [matTooltip]="(settings.countIn() ? 'record.countInOn' : 'record.countInOff') | t"
+                >
+                  <mat-icon>{{ settings.countIn() ? 'timer' : 'timer_off' }}</mat-icon>
                 </button>
-                @let text = routeLabel(track);
-                <span class="info" [title]="text">{{ text || ('route.empty' | t) }}</span>
+                <button
+                  mat-icon-button
+                  class="small"
+                  [disabled]="state !== 'idle'"
+                  (click)="recorder.disarm()"
+                  [matTooltip]="'record.disarm' | t"
+                >
+                  <mat-icon>close</mat-icon>
+                </button>
               </div>
-              <!-- a big change to the montage (one undo step): in sight, with a confirmation telling what it does -->
-              <button
-                mat-stroked-button
-                class="unroll-button"
-                [disabled]="!routes.plan(track.id) || edits.locked() || recorder.busy()"
-                (click)="edits.confirmUnrollRoute(track.id)"
-                [matTooltip]="'route.unroll' | t"
-              >
-                <mat-icon>linear_scale</mat-icon>
-                {{ 'route.unrollShort' | t }}
-              </button>
-            } @else if (!track.clips.length) {
-              <span class="info">{{
-                (chart ? 'chart.empty' : track.kind === 'midi' ? 'track.emptyMidi' : recorder.available ? 'track.empty' : 'track.emptyNoRecord') | t
-              }}</span>
-            } @else if (source?.status === 'probing') {
-              <span class="info">{{ 'source.probing' | t }}</span>
-            } @else if (source?.status === 'decoding') {
-              <!-- along the top edge of the header: it takes no room from the controls -->
-              <mat-progress-bar class="header-progress" mode="determinate" [value]="source.progress * 100" />
-            } @else if (source?.status === 'error') {
-              <span class="info error" [title]="source.error">{{
-                'source.error' | t: { message: source.error }
-              }}</span>
-              <a
-                href="#"
-                class="info find"
-                (click)="$event.preventDefault(); documents.showSourceFiles()"
-                >{{ 'sourceFiles.open' | t }}</a
-              >
-            } @else if (chart) {
-              <span class="info">{{ (track.clips.length === 1 ? 'chart.sectionsOne' : 'chart.sections') | t: { n: track.clips.length } }}</span>
-            }
-            <!-- written, not played: nothing to mix -->
-            @if (sound) {
-                <div class="mix-row">
-                  <!-- square toggles: mute, solo, effects panel, recording -->
-                  <div class="toggles">
-                    <button
-                      mat-icon-button
-                      class="toggle mute"
-                      [class.on]="track.muted"
-                      (click)="toggleMute(track)"
-                      [matTooltip]="'track.mute' | t"
-                    >
-                      M
-                    </button>
-                    <button
-                      mat-icon-button
-                      class="toggle solo"
-                      [class.on]="track.solo"
-                      (click)="toggleSolo(track)"
-                      [matTooltip]="'track.solo' | t"
-                    >
-                      S
-                    </button>
-                    <button
-                      mat-icon-button
-                      class="toggle fx"
-                      [class.on]="timeline.selectedTrackId() === track.id && timeline.panelTab() === 'fx'"
-                      [class.has-effects]="hasEffects(track)"
-                      [disabled]="edits.locked()"
-                      (click)="edits.toggleEffectsPanel(track.id)"
-                      [matTooltip]="'fx.open' | t"
-                    >
-                      FX
-                    </button>
-                    @if (recorder.available && track.kind !== 'midi') {
+              <span class="info">{{ recordingStatus() }}</span>
+              @let input = inputs.label(track);
+              <span class="info" [title]="input">{{ 'record.input' | t: { name: input } }}</span>
+            </div>
+          } @else {
+            <div class="header-main">
+              <div class="name-row">
+                <div
+                  cdkDragHandle
+                  class="name"
+                  role="button"
+                  tabindex="0"
+                  (click)="edits.showPanel(track.id, 'info')"
+                  (keydown.enter)="edits.showPanel(track.id, 'info')"
+                >
+                  <!-- a kit not installed: the track plays the default one -->
+                  @let kitMissing = !!track.instrument && kitRegistry.missing(track.instrument);
+                  <mat-icon
+                    [class.error]="kitMissing"
+                    [style.color]="source?.status === 'error' || kitMissing || (route && routes.mode() === track.id) ? null : colorOf(track)"
+                    [matTooltip]="kitMissing ? ('kit.missing' | t: { id: track.instrument!.kit }) : ''"
+                    >{{
+                      source?.status === 'error' ? 'error' : kitMissing ? 'warning' : chart ? 'queue_music' : route ? 'route' : track.kind === 'midi' ? 'music_note' : 'audio_file'
+                    }}</mat-icon
+                  >
+                  <!-- the whole name in a tooltip, only when it is cut (checked as the pointer enters, before the tooltip opens) -->
+                  <span
+                    #nameText
+                    #nameTip="matTooltip"
+                    [matTooltip]="track.name"
+                    [matTooltipDisabled]="true"
+                    (pointerenter)="nameTip.disabled = nameText.scrollWidth <= nameText.clientWidth"
+                    >{{ track.name }}</span
+                  >
+                </div>
+                <button
+                  mat-icon-button
+                  class="small"
+                  [class.active]="timeline.selectedTrackId() === track.id && timeline.panelTab() === 'info'"
+                  (click)="edits.togglePanel(track.id, 'info')"
+                  [matTooltip]="'trackInfo.title' | t"
+                >
+                  <mat-icon>info</mat-icon>
+                </button>
+                <button
+                  mat-icon-button
+                  class="small remove"
+                  [disabled]="edits.locked()"
+                  (click)="removeTrack(track)"
+                  [matTooltip]="'track.remove' | t"
+                >
+                  <mat-icon>close</mat-icon>
+                </button>
+              </div>
+              <!-- the details of the files are on the clips (tooltip of their name) and in the track details -->
+              @if (route) {
+                <div class="route-row">
+                  <button
+                    mat-icon-button
+                    class="small"
+                    [class.active]="routes.mode() === track.id"
+                    [disabled]="!routes.plan(track.id) || recorder.busy()"
+                    (click)="routes.mode.set(routes.mode() === track.id ? 'normal' : track.id)"
+                    [matTooltip]="'route.follow' | t"
+                  >
+                    <mat-icon>conversion_path</mat-icon>
+                  </button>
+                  <button mat-icon-button class="small" [disabled]="edits.locked()" (click)="routeDialogs.edit(track.id)" [matTooltip]="'route.edit' | t">
+                    <mat-icon>edit</mat-icon>
+                  </button>
+                  @let text = routeLabel(track);
+                  <span class="info" [title]="text">{{ text || ('route.empty' | t) }}</span>
+                </div>
+                <!-- a big change to the montage (one undo step): in sight, with a confirmation telling what it does -->
+                <button
+                  mat-stroked-button
+                  class="unroll-button"
+                  [disabled]="!routes.plan(track.id) || edits.locked() || recorder.busy()"
+                  (click)="edits.confirmUnrollRoute(track.id)"
+                  [matTooltip]="'route.unroll' | t"
+                >
+                  <mat-icon>linear_scale</mat-icon>
+                  {{ 'route.unrollShort' | t }}
+                </button>
+              } @else if (!track.clips.length) {
+                <span class="info">{{
+                  (chart ? 'chart.empty' : track.kind === 'midi' ? 'track.emptyMidi' : recorder.available ? 'track.empty' : 'track.emptyNoRecord') | t
+                }}</span>
+              } @else if (source?.status === 'probing') {
+                <span class="info">{{ 'source.probing' | t }}</span>
+              } @else if (source?.status === 'decoding') {
+                <!-- along the top edge of the header: it takes no room from the controls -->
+                <mat-progress-bar class="header-progress" mode="determinate" [value]="source.progress * 100" />
+              } @else if (source?.status === 'error') {
+                <span class="info error" [title]="source.error">{{
+                  'source.error' | t: { message: source.error }
+                }}</span>
+                <a
+                  href="#"
+                  class="info find"
+                  (click)="$event.preventDefault(); documents.showSourceFiles()"
+                  >{{ 'sourceFiles.open' | t }}</a
+                >
+              } @else if (chart) {
+                <span class="info">{{ (track.clips.length === 1 ? 'chart.sectionsOne' : 'chart.sections') | t: { n: track.clips.length } }}</span>
+              }
+              <!-- written, not played: nothing to mix -->
+              @if (sound) {
+                  <div class="mix-row">
+                    <!-- square toggles: mute, solo, effects panel, recording -->
+                    <div class="toggles">
                       <button
                         mat-icon-button
-                        class="toggle rec"
-                        [disabled]="recorder.state() !== 'idle' || edits.locked()"
-                        (click)="recorder.arm(track.id)"
-                        [matTooltip]="'record.arm' | t"
+                        class="toggle mute"
+                        [class.on]="track.muted"
+                        (click)="toggleMute(track)"
+                        [matTooltip]="'track.mute' | t"
                       >
-                        <mat-icon>fiber_manual_record</mat-icon>
+                        M
                       </button>
-                    }
+                      <button
+                        mat-icon-button
+                        class="toggle solo"
+                        [class.on]="track.solo"
+                        (click)="toggleSolo(track)"
+                        [matTooltip]="'track.solo' | t"
+                      >
+                        S
+                      </button>
+                      <button
+                        mat-icon-button
+                        class="toggle fx"
+                        [class.on]="timeline.selectedTrackId() === track.id && timeline.panelTab() === 'fx'"
+                        [class.has-effects]="hasEffects(track)"
+                        [disabled]="edits.locked()"
+                        (click)="edits.toggleEffectsPanel(track.id)"
+                        [matTooltip]="'fx.open' | t"
+                      >
+                        FX
+                      </button>
+                      @if (recorder.available && track.kind !== 'midi') {
+                        <button
+                          mat-icon-button
+                          class="toggle rec"
+                          [disabled]="recorder.state() !== 'idle' || edits.locked()"
+                          (click)="recorder.arm(track.id)"
+                          [matTooltip]="'record.arm' | t"
+                        >
+                          <mat-icon>fiber_manual_record</mat-icon>
+                        </button>
+                      }
+                    </div>
+                    <app-knob
+                      compact
+                      class="track-knob"
+                      [class.locked]="edits.locked()"
+                      [label]="'track.volume' | t"
+                      [min]="-30"
+                      [max]="6"
+                      [default]="0"
+                      [origin]="0"
+                      [format]="dbLabel"
+                      [round]="halfDb"
+                      [value]="volumeDb(track)"
+                      (valueChange)="previewVolume(track, $event)"
+                      (committed)="commitVolume(track, $event)"
+                      [matTooltip]="'track.volume' | t"
+                      matTooltipShowDelay="600"
+                    />
+                    <app-knob
+                      compact
+                      class="track-knob"
+                      [class.locked]="edits.locked()"
+                      [label]="'track.pan' | t"
+                      [min]="-100"
+                      [max]="100"
+                      [default]="0"
+                      [origin]="0"
+                      [format]="panLabel"
+                      [round]="wholePan"
+                      [value]="panValue(track)"
+                      (valueChange)="previewPan(track, $event)"
+                      (committed)="commitPan(track, $event)"
+                      [matTooltip]="'track.pan' | t"
+                      matTooltipShowDelay="600"
+                    />
                   </div>
-                  <app-knob
-                    compact
-                    class="track-knob"
-                    [class.locked]="edits.locked()"
-                    [label]="'track.volume' | t"
-                    [min]="-30"
-                    [max]="6"
-                    [default]="0"
-                    [origin]="0"
-                    [format]="dbLabel"
-                    [round]="halfDb"
-                    [value]="volumeDb(track)"
-                    (valueChange)="previewVolume(track, $event)"
-                    (committed)="commitVolume(track, $event)"
-                    [matTooltip]="'track.volume' | t"
-                    matTooltipShowDelay="600"
+                }
+                @if (track.effects?.length) {
+                  <app-effect-chain
+                    class="effect-chain"
+                    [effects]="track.effects ?? []"
+                    (click)="edits.toggleEffectsPanel(track.id)"
                   />
-                  <app-knob
-                    compact
-                    class="track-knob"
-                    [class.locked]="edits.locked()"
-                    [label]="'track.pan' | t"
-                    [min]="-100"
-                    [max]="100"
-                    [default]="0"
-                    [origin]="0"
-                    [format]="panLabel"
-                    [round]="wholePan"
-                    [value]="panValue(track)"
-                    (valueChange)="previewPan(track, $event)"
-                    (committed)="commitPan(track, $event)"
-                    [matTooltip]="'track.pan' | t"
-                    matTooltipShowDelay="600"
-                  />
-                </div>
+                }
+              </div>
+              @if (sound) {
+                <app-track-meter class="track-meter" [trackId]="track.id" [stereo]="isStereo(track)" />
               }
-              @if (track.effects?.length) {
-                <app-effect-chain
-                  class="effect-chain"
-                  [effects]="track.effects ?? []"
-                  (click)="edits.toggleEffectsPanel(track.id)"
-                />
-              }
-            </div>
-            @if (sound) {
-              <app-track-meter class="track-meter" [trackId]="track.id" [stereo]="isStereo(track)" />
             }
+            <!-- bottom edge of the header: changes the height of all the tracks (the structure and the sequences keep their own) -->
+            @if (sound) {
+            <div
+              class="height-handle"
+              [matTooltip]="'track.resize' | t"
+              matTooltipShowDelay="600"
+              (pointerdown)="onResizeDown($event, index)"
+              (pointermove)="onResizeMove($event)"
+              (pointerup)="onResizeUp($event)"
+              (pointercancel)="onResizeUp($event)"
+              (dblclick)="resetTrackHeight()"
+            ></div>
           }
-          <!-- bottom edge of the header: changes the height of all the tracks (the structure and the sequences keep their own) -->
-          @if (sound) {
-          <div
-            class="height-handle"
-            [matTooltip]="'track.resize' | t"
+        </div>
+        @if (route) {
+          <app-route-lane class="lane" [track]="track" />
+        } @else {
+        <app-track-lane
+          #lane
+          class="lane"
+          [track]="track"
+          [silent]="!chart && !audible().has(track.id)"
+          [activePoint]="activePoint()"
+          (contextmenu)="onLaneContextMenu($event, lane)"
+          (dblclick)="onLaneDoubleClick($event, lane)"
+          (pointerdown)="onLaneDown($event, lane, index)"
+          (pointermove)="onLaneMove($event)"
+          (pointerup)="onLaneUp($event)"
+          (pointercancel)="onLaneUp($event)"
+        />
+        }
+        @if (loading().has(track.id)) {
+          @let progress = loading().get(track.id) ?? null;
+          <div class="lane-loader">
+            <div class="loader">
+              <mat-progress-spinner
+                [mode]="progress === null ? 'indeterminate' : 'determinate'"
+                [value]="(progress ?? 0) * 100"
+                diameter="24"
+              />
+              <span>{{
+                progress === null
+                  ? ('track.loading' | t)
+                  : ('track.loadingProgress' | t: { p: (progress * 100).toFixed(0) })
+              }}</span>
+            </div>
+          </div>
+        }
+      </div>
+    } @else if (row.group; as group) {
+      <!-- header of a group of tracks: closed, also the clips of its tracks over one another -->
+      <div
+        class="track group-row"
+        [class.closed]="row.closed"
+        [style.--group-color]="colorOfGroup(group.id)"
+        data-drop-track="new"
+        cdkDrag
+        cdkDragPreviewContainer="parent"
+      >
+        <div class="header">
+          <button
+            mat-icon-button
+            class="small"
+            [attr.aria-expanded]="!row.closed"
+            (click)="edits.closeTrackGroup(group.id, !row.closed)"
+            [matTooltip]="(row.closed ? 'trackGroup.open' : 'trackGroup.close') | t"
+          >
+            <mat-icon>{{ row.closed ? 'chevron_right' : 'expand_more' }}</mat-icon>
+          </button>
+          <div class="group-main">
+            <div
+              cdkDragHandle
+              class="name"
+              role="button"
+              tabindex="0"
+              (click)="edits.askTrackGroup(group.id)"
+              (keydown.enter)="edits.askTrackGroup(group.id)"
+              [matTooltip]="'trackGroup.edit' | t: { name: group.name }"
+            >
+              <span>{{ group.name }}</span>
+            </div>
+            @if (row.closed) {
+              <span class="info">{{ (row.tracks.length === 1 ? 'trackGroup.one' : 'trackGroup.count') | t: { n: row.tracks.length } }}</span>
+            }
+          </div>
+          <div class="toggles">
+            <button mat-icon-button class="toggle mute" [class.on]="group.muted" (click)="toggleMute(group)" [matTooltip]="'trackGroup.mute' | t">M</button>
+            <button mat-icon-button class="toggle solo" [class.on]="group.solo" (click)="toggleSolo(group)" [matTooltip]="'trackGroup.solo' | t">S</button>
+          </div>
+          <app-knob
+            compact
+            class="track-knob"
+            [class.locked]="edits.locked()"
+            [label]="'trackGroup.volume' | t"
+            [min]="-30"
+            [max]="6"
+            [default]="0"
+            [origin]="0"
+            [format]="dbLabel"
+            [round]="halfDb"
+            [value]="volumeDb(group)"
+            (valueChange)="previewVolume(group, $event)"
+            (committed)="commitVolume(group, $event)"
+            [matTooltip]="'trackGroup.volume' | t"
             matTooltipShowDelay="600"
-            (pointerdown)="onResizeDown($event, index)"
-            (pointermove)="onResizeMove($event)"
-            (pointerup)="onResizeUp($event)"
-            (pointercancel)="onResizeUp($event)"
-            (dblclick)="resetTrackHeight()"
+          />
+        </div>
+        @if (row.closed) {
+          <app-track-group-lane
+            class="lane"
+            [tracks]="row.tracks"
+            [audible]="audible()"
+            (contextmenu)="onSlotsContextMenu($event)"
+            (dblclick)="edits.closeTrackGroup(group.id, false)"
+            (pointerdown)="onGroupLaneDown($event)"
+            (pointermove)="onLaneMove($event)"
+            (pointerup)="onLaneUp($event)"
+            (pointercancel)="onLaneUp($event)"
+          />
+        } @else {
+          <div
+            class="lane"
+            (contextmenu)="onSlotsContextMenu($event)"
+            (pointerdown)="onGroupLaneDown($event)"
+            (pointermove)="onLaneMove($event)"
+            (pointerup)="onLaneUp($event)"
+            (pointercancel)="onLaneUp($event)"
           ></div>
         }
       </div>
-      @if (route) {
-        <app-route-lane class="lane" [track]="track" />
-      } @else {
-      <app-track-lane
-        #lane
-        class="lane"
-        [track]="track"
-        [silent]="!chart && !audible().has(track.id)"
-        [activePoint]="activePoint()"
-        (contextmenu)="onLaneContextMenu($event, lane)"
-        (dblclick)="onLaneDoubleClick($event, lane)"
-        (pointerdown)="onLaneDown($event, lane, index)"
-        (pointermove)="onLaneMove($event)"
-        (pointerup)="onLaneUp($event)"
-        (pointercancel)="onLaneUp($event)"
-      />
-      }
-      @if (loading().has(track.id)) {
-        @let progress = loading().get(track.id) ?? null;
-        <div class="lane-loader">
-          <div class="loader">
-            <mat-progress-spinner
-              [mode]="progress === null ? 'indeterminate' : 'determinate'"
-              [value]="(progress ?? 0) * 100"
-              diameter="24"
-            />
-            <span>{{
-              progress === null
-                ? ('track.loading' | t)
-                : ('track.loadingProgress' | t: { p: (progress * 100).toFixed(0) })
-            }}</span>
-          </div>
-        </div>
-      }
-    </div>
+    }
   }
   <!-- empty strips: dropping audio files here adds them as new tracks -->
   <div class="slots" data-drop-track="new">
@@ -359,6 +445,9 @@
         </button>
         <button mat-menu-item [disabled]="!routes.sections().length" (click)="routes.add()">
           <mat-icon>route</mat-icon>{{ 'route.add' | t }}
+        </button>
+        <button mat-menu-item [disabled]="!canGroupTracks()" (click)="edits.askTrackGroup()" [matTooltip]="'trackGroup.hint' | t" matTooltipPosition="right">
+          <mat-icon>folder</mat-icon>{{ 'trackGroup.menu' | t }}
         </button>
         <mat-divider />
         <button mat-menu-item (click)="documents.importMidiDialog()" [matTooltip]="'midiFile.importHint' | t" matTooltipPosition="right">
@@ -635,6 +724,9 @@
       </button>
       <mat-divider />
     }
+    <button mat-menu-item [disabled]="edits.locked() || !canGroupTracks()" (click)="edits.askTrackGroup(undefined, area.at?.trackId)">
+      <mat-icon>folder</mat-icon>{{ 'trackGroup.menu' | t }}
+    </button>
     <button mat-menu-item [disabled]="!edits.markers().length && !edits.loopMarkers().length" [matMenuTriggerFor]="markersMenu">
       <mat-icon>location_on</mat-icon>{{ 'marker.goTo' | t }}
     </button>
