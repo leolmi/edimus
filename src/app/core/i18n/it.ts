@@ -700,6 +700,8 @@ export const it = {
   'transport.nextMarker': 'Al marker successivo, alla fine se non ce ne sono',
   'transport.previousMarker': 'Al marker precedente, all’inizio se non ce ne sono (Backspace)',
   'transport.center': 'Centra la vista sul cursore',
+  'transport.countInOn': 'Una battuta di metronomo prima dell’ascolto, nel tempo al cursore',
+  'transport.countInOff': 'Nessun conteggio: l’ascolto parte subito (premi per il metronomo prima)',
   'transport.mode': 'Modo di ascolto',
   'transport.modeNormal': 'Normale',
   'transport.modeLoop': 'Ripeti l’intervallo selezionato',

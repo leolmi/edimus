@@ -9,9 +9,8 @@ import { PlatformInfo } from '../platform/platform-info';
 import { SettingsService } from '../settings.service';
 import { TimelineService } from '../timeline/timeline.service';
 import { CapturedAudio, InputCapture, openInput, streamChannels } from './input-capture';
-import { metronomeClick, plainCountIn } from './metronome';
-import { TempoService } from './tempo.service';
-import { countInBeats } from '../timeline/beat-snap';
+import { CountInService } from './count-in.service';
+import { playTicks } from './metronome';
 import { CLICK_COUNT, CLICK_INTERVAL, clickBuffer, measureLatency } from './latency';
 import { MixService } from './mix.service';
 import { ResolvedInput, TrackInputService } from './track-input';
@@ -66,7 +65,7 @@ export class RecordingService {
   private readonly inputs = inject(TrackInputService);
   private readonly devices = inject(AudioDevicesService);
   private readonly routes = inject(RouteService);
-  private readonly tempos = inject(TempoService);
+  private readonly countIn = inject(CountInService);
   /** Recording is a feature of the desktop app only. */
   readonly available = inject(PlatformInfo).canRecord;
 
@@ -145,7 +144,7 @@ export class RecordingService {
       if (track && this.settings.monitorInput()) this.monitor(ctx, stream, track, input.channels);
       await ctx.resume();
       // a bar of metronome before the backing, in its tempo: the take starts after it
-      const count = this.settings.countIn() ? (this.countIn(from) ?? plainCountIn(from)) : [];
+      const count = this.settings.countIn() ? this.countIn.beats(from) : [];
       const when = ctx.currentTime + LEAD + (count.length ? from - count[0].time : 0);
       backing?.start(when);
       this.metronome(ctx, count.map((beat) => ({ at: when + beat.time - from, downbeat: beat.downbeat })));
@@ -278,14 +277,6 @@ export class RecordingService {
     return openOutputContext(this.devices.usableOutput(this.settings.audioOutput()?.id));
   }
 
-  /** The bar of beats leading into `from`, in the tempo of the montage there (null when it has none). */
-  private countIn(from: number) {
-    return countInBeats(this.montages.montage(), from, {
-      tempoOf: (sourceId) => this.tempos.sourceTempo(sourceId),
-      length: (clip) => this.timeline.clipLength(clip),
-    });
-  }
-
   /** The input of a track (its channels, by default the first two) heard through it, at the listening volume. */
   private monitor(ctx: AudioContext, stream: MediaStream, track: Track, channels?: number[]): void {
     const source = ctx.createMediaStreamSource(stream);
@@ -303,13 +294,7 @@ export class RecordingService {
     if (!ticks.length) return;
     const volume = new GainNode(ctx, { gain: this.settings.muted() ? 0 : this.settings.volume() });
     volume.connect(ctx.destination);
-    const strong = metronomeClick(ctx.sampleRate, true);
-    const weak = metronomeClick(ctx.sampleRate, false);
-    for (const tick of ticks) {
-      const node = new AudioBufferSourceNode(ctx, { buffer: tick.downbeat ? strong : weak });
-      node.connect(volume);
-      node.start(tick.at);
-    }
+    playTicks(ctx, volume, ticks);
   }
 
   /**

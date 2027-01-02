@@ -73,7 +73,7 @@ src/app/
       crossfade.ts        dissolvenza incrociata tra due clip
       tempo-align.ts      allineamento del tempo tra clip
       montage-file.ts     lettura/scrittura .edimus (percorsi relativi)
-    audio/              libreria buffer, picchi, tempo e ritmo (rhythm.ts: tracciamento delle battute; bar-doubts.ts: dubbi da decidere), render processato, mix, playback, export
+    audio/              libreria buffer, picchi, tempo e ritmo (rhythm.ts: tracciamento delle battute; bar-doubts.ts: dubbi da decidere), render processato, mix, playback, conteggio prima di ascolto e registrazione (CountInService), export
     leadsheet.service.ts spartito: impostazioni salvate nel montaggio, uno per traccia, PDF
     leadsheet/          spartito: dal montaggio a battute e note (leadsheet.ts), ritornelli, volte, D.S. e coda dal percorso (roadmap.ts), mani e voci del pianoforte (piano.ts), posti e teste della batteria (drums.ts), trasporto (transpose.ts), grafia delle alterazioni (spelling.ts), testo ABC (abc.ts), disegno con abcjs (engraver.ts), PDF (score-pdf.ts)
     instruments/        strumenti virtuali: kit di campioni (kit.ts: tipi, strati di velocity, validateKit, DEFAULT_KITS), kit disponibili (KitRegistryService, dalla porta KitStore: forniti e utente in kits/), catalogo e download (KitCatalogService), anteprime (kit-preview.ts: frase e sintesi, KitPreviewService), suono della traccia (sound.ts: attacco, rilascio, dinamica), adattamento di una parte a un altro strumento (adapt.ts), caricamento (InstrumentService) e griglia testuale per l'MCP (drum-grid.ts; righe di note con `=` per basso, pianoforte e tromba)

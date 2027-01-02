@@ -280,6 +280,17 @@
           </button>
         }
       </mat-menu>
+      <!-- a bar of metronome before the playback: off by default (the recording has its own switch, on the track) -->
+      <button
+        mat-icon-button
+        [class.toggled]="settings.playCountIn()"
+        [disabled]="recorder.busy()"
+        [attr.aria-pressed]="settings.playCountIn()"
+        (click)="settings.togglePlayCountIn()"
+        [matTooltip]="(settings.playCountIn() ? 'transport.countInOn' : 'transport.countInOff') | t"
+      >
+        <mat-icon>{{ settings.playCountIn() ? 'timer' : 'timer_off' }}</mat-icon>
+      </button>
       <button mat-icon-button [disabled]="recorder.busy()" (click)="edits.previousMarker()" [matTooltip]="'transport.previousMarker' | t">
         <mat-icon>skip_previous</mat-icon>
       </button>

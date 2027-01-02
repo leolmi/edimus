@@ -16,6 +16,24 @@ export function metronomeClick(sampleRate: number, downbeat: boolean): AudioBuff
   return buffer;
 }
 
+/** Plays ticks of the metronome at the context times given into `destination`; returns what silences them. */
+export function playTicks(ctx: AudioContext, destination: AudioNode, ticks: { at: number; downbeat: boolean }[]): () => void {
+  const output = new GainNode(ctx);
+  output.connect(destination);
+  const strong = metronomeClick(ctx.sampleRate, true);
+  const weak = metronomeClick(ctx.sampleRate, false);
+  const nodes = ticks.map((tick) => {
+    const node = new AudioBufferSourceNode(ctx, { buffer: tick.downbeat ? strong : weak });
+    node.connect(output);
+    node.start(tick.at);
+    return node;
+  });
+  return () => {
+    for (const node of nodes) node.stop();
+    output.disconnect();
+  };
+}
+
 /** Count-in of a bar of 4 at 120 BPM ending at `time`, for a montage with no tempo there. */
 export function plainCountIn(time: number): { time: number; downbeat: boolean }[] {
   return Array.from({ length: FALLBACK_COUNT }, (_, i) => ({ time: time - (FALLBACK_COUNT - i) * FALLBACK_BEAT, downbeat: i === 0 }));

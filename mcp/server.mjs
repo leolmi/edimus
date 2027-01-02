@@ -370,6 +370,7 @@ appTool(
     to: z.number().min(0).optional().describe('Not along a sequence'),
     mode: z.string().optional().describe('normal, loop or the trackId of a sequence'),
     pass: z.number().int().min(1).optional().describe('Along a sequence: the pass to start in (default: the one of the playhead)'),
+    countIn: z.boolean().optional().describe('A bar of metronome first, in the tempo there (default: false)'),
   },
 );
 appTool('stop', 'Stop', 'Stops the playback (playhead stays where it is).', {});

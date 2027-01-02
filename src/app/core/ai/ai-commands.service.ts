@@ -298,6 +298,7 @@ export class AiCommandsService {
         }
         this.routes.mode.set(mode === 'normal' || mode === 'loop' ? mode : this.routeTrack(mode).id);
       }
+      const countIn = p['countIn'] === true;
       const plan = this.routes.active();
       if (plan) {
         if (p['to'] !== undefined) throw new Error('to does not apply along a sequence: use stop, or mode "normal"');
@@ -305,16 +306,16 @@ export class AiCommandsService {
         const row = plan.spans.find((s) => s.row + 1 === pass);
         if (pass !== undefined && !row) throw new Error(`The sequence has ${plan.rows} passes`);
         const start = p['from'] !== undefined ? Number(p['from']) : (row?.from ?? this.playback.position());
-        this.playback.play(start, row?.at);
+        this.playback.play(start, row?.at, countIn);
         return { playing: true, mode: plan.trackId, ...this.routePosition() };
       }
       if (p['pass'] !== undefined) throw new Error('pass applies along a sequence only: give its trackId as mode');
       const from = p['from'] !== undefined ? Number(p['from']) : this.playback.position();
-      this.playback.play(from);
+      const wait = this.playback.play(from, undefined, countIn);
       if (p['to'] !== undefined) {
         const to = Number(p['to']);
         if (to <= from) throw new Error('to must be after from');
-        this.stopTimer = setTimeout(() => this.playback.pause(), (to - from) * 1000);
+        this.stopTimer = setTimeout(() => this.playback.pause(), (wait + to - from) * 1000);
       }
       return { playing: true, from: round(from) };
     },

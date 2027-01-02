@@ -299,13 +299,19 @@ L'intervallo di tempo (`range`) è indipendente dalla selezione delle clip; la d
 incrociata usa le clip selezionate se sono almeno due, la fascia altrimenti.
 
 Trasporto (barra di stato, a destra): centra la vista sul playhead (`TimelineService.centerOn`,
-che vicino agli estremi si ferma all'inizio o alla fine), modo di ascolto, stop, play/pausa, tempo
+che vicino agli estremi si ferma all'inizio o alla fine), modo di ascolto, conteggio, stop, play/pausa, tempo
 corrente/durata.
 
 **Modo di ascolto** (`RouteService.mode`, menu): normale, loop o una delle sequenze
 ([structure.md](structure.md)); con una sequenza l'orologio grande segna il tempo del
 percorso (un trattino dove non passa mai), al posto delle durate si leggono il giro, il tempo
 e la durata della sequenza, e *marker precedente* / *successivo* vanno alla fermata precedente / successiva.
+
+**Conteggio** (`Settings.playCountIn`, spento di serie; quello della registrazione è a parte, `countIn`, acceso di
+serie): l'ascolto chiesto dall'utente (`PlaybackService.start`: play, Spazio, loop, *Avvia da qui* di un marker) parte
+dopo una battuta di metronomo nel tempo del punto di partenza (`CountInService`, [architecture.md](architecture.md)),
+con il playhead fermo; pausa e stop lo interrompono. In loop si conta solo prima del primo giro. Una modifica o un
+cambio di modo durante il conteggio non lo interrompono; spostare il playhead durante l'ascolto non lo ripete.
 
 **Loop** (ha effetto solo con un intervallo, con l'editor delle note aperto o con clip selezionati): la riproduzione
 ripete l'intervallo; senza intervallo, la clip aperta nell'editor delle note; altrimenti il tratto delle clip selezionate,

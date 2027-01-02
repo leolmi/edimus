@@ -30,6 +30,8 @@ interface Settings {
   monitorInput: boolean;
   /** A bar of metronome before the recording starts, in the tempo at the playhead. */
   countIn: boolean;
+  /** The same bar of metronome before the playback. */
+  playCountIn: boolean;
   snapStep: SnapStep;
   soloMode: SoloMode;
   /** Height of the tracks of the timeline (px), the same for all. */
@@ -62,6 +64,7 @@ const DEFAULTS: Settings = {
   recordingLatency: {},
   monitorInput: true,
   countIn: true,
+  playCountIn: false,
   snapStep: 'beat',
   soloMode: 'exclusive',
   trackHeight: MIN_TRACK_HEIGHT,
@@ -91,6 +94,7 @@ export class SettingsService {
   readonly recordingLatency = signal<Record<string, number>>(DEFAULTS.recordingLatency);
   readonly monitorInput = signal(DEFAULTS.monitorInput);
   readonly countIn = signal(DEFAULTS.countIn);
+  readonly playCountIn = signal(DEFAULTS.playCountIn);
   readonly snapStep = signal<SnapStep>(DEFAULTS.snapStep);
   readonly soloMode = signal<SoloMode>(DEFAULTS.soloMode);
   readonly trackHeight = signal(DEFAULTS.trackHeight);
@@ -124,6 +128,7 @@ export class SettingsService {
       if (saved.recordingLatency && typeof saved.recordingLatency === 'object') this.recordingLatency.set(saved.recordingLatency);
       if (typeof saved.monitorInput === 'boolean') this.monitorInput.set(saved.monitorInput);
       if (typeof saved.countIn === 'boolean') this.countIn.set(saved.countIn);
+      if (typeof saved.playCountIn === 'boolean') this.playCountIn.set(saved.playCountIn);
       if (saved.snapStep === 'bar' || saved.snapStep === 'beat' || saved.snapStep === 'half') this.snapStep.set(saved.snapStep);
       if (saved.soloMode === 'exclusive' || saved.soloMode === 'additive') this.soloMode.set(saved.soloMode);
       if (typeof saved.trackHeight === 'number') this.setTrackHeight(saved.trackHeight, false);
@@ -162,6 +167,11 @@ export class SettingsService {
 
   toggleCountIn(): void {
     this.countIn.update((on) => !on);
+    void this.save();
+  }
+
+  togglePlayCountIn(): void {
+    this.playCountIn.update((on) => !on);
     void this.save();
   }
 
@@ -264,6 +274,7 @@ export class SettingsService {
       recordingLatency: this.recordingLatency(),
       monitorInput: this.monitorInput(),
       countIn: this.countIn(),
+      playCountIn: this.playCountIn(),
       snapStep: this.snapStep(),
       soloMode: this.soloMode(),
       trackHeight: this.trackHeight(),

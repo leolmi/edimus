@@ -6,6 +6,8 @@ import { SettingsService } from '../settings.service';
 import { TimelineService } from '../timeline/timeline.service';
 import { AudioDevicesService } from './audio-devices.service';
 import { AudioLibraryService } from './audio-library.service';
+import { CountInService } from './count-in.service';
+import { playTicks } from './metronome';
 import { InstrumentService, KitRef } from '../instruments/instrument.service';
 import { kitVoice, velocityLayer } from '../instruments/kit';
 import { DEFAULT_RELEASE, attackShape, automateNote, playedVelocity } from '../instruments/sound';
@@ -50,6 +52,7 @@ export class PlaybackService {
   private readonly instruments = inject(InstrumentService);
   private readonly routes = inject(RouteService);
   private readonly devices = inject(AudioDevicesService);
+  private readonly countIn = inject(CountInService);
 
   readonly playing = signal(false);
   /** Playhead position (seconds of the montage, also while a sequence is followed: see `routeTime`). */
@@ -84,6 +87,8 @@ export class PlaybackService {
   private mixes: ScheduledMix[] = [];
   /** Context time and time played (of the montage, or of the route followed) at the start of the playback. */
   private startedAt = { context: 0, position: 0 };
+  /** Silences the count-in of the running playback (the montage starts after it, at `startedAt`). */
+  private stopCount?: () => void;
   /** Loop of the running playback, with the context time of the last pass scheduled. */
   private looping: { start: number; end: number; lastPassAt: number } | null = null;
   /** Sequence followed by the running playback, as it was scheduled. */
@@ -173,7 +178,12 @@ export class PlaybackService {
 
   toggle(): void {
     if (this.playing()) this.pause();
-    else this.play();
+    else this.start();
+  }
+
+  /** Play asked by the user: after a bar of metronome, when it is on. */
+  start(from?: number): void {
+    this.play(from, undefined, this.settings.playCountIn());
   }
 
   /**
@@ -181,10 +191,12 @@ export class PlaybackService {
    * In loop, a playhead before the range plays up to it and then repeats it; past its end, it starts from the range start.
    * Along a sequence it starts in the pass of `routeAt` (a time of the route, default: the one of the playhead); from the
    * beginning of the route when the route never plays that point.
+   * `count`: a bar of metronome first, with the playhead still; 'keep' goes on with the one being heard, if any.
+   * Returns the time (s) before the montage starts.
    */
-  play(from = this.position(), routeAt = this.routeTime() ?? this.routeAt()): void {
+  play(from = this.position(), routeAt = this.routeTime() ?? this.routeAt(), count: boolean | 'keep' = false): number {
     const duration = this.timeline.duration();
-    if (duration <= 0) return;
+    if (duration <= 0) return 0;
     const plan = this.routes.active();
     if (plan) {
       from = Math.abs(toMontageTime(plan, routeAt) - from) < CUE_TOLERANCE ? routeAt : (toRouteTime(plan, from, routeAt) ?? 0);
@@ -194,11 +206,22 @@ export class PlaybackService {
     const ctx = this.audioContext();
     this.prepareMaster(ctx);
     void ctx.resume();
-    const when = ctx.currentTime + 0.03;
     const range = this.loopRange();
+    // with the note editor open no lead-in: the playhead may be far from the clip being edited
+    if (range && (from >= range.end || (from < range.start && this.timeline.editorSpan()))) from = range.start;
+    let when = ctx.currentTime + 0.03;
+    if (count === 'keep' && this.counting()) {
+      when = Math.max(when, this.startedAt.context);
+    } else {
+      this.endCount();
+      if (count === true) {
+        const at = plan ? toMontageTime(plan, from) : from;
+        const beats = this.countIn.beats(at);
+        when += at - beats[0].time;
+        this.stopCount = playTicks(ctx, this.master!, beats.map((b) => ({ at: when + b.time - at, downbeat: b.downbeat })));
+      }
+    }
     if (range) {
-      // with the note editor open no lead-in: the playhead may be far from the clip being edited
-      if (from >= range.end || (from < range.start && this.timeline.editorSpan())) from = range.start;
       // this pass up to the end of the range (with the lead-in, when starting before it), and the next whole one already queued
       const next = when + (range.end - from);
       this.mixes = [
@@ -225,6 +248,7 @@ export class PlaybackService {
     void this.checkOutput(ctx);
     clearInterval(this.checkTimer);
     this.checkTimer = setInterval(() => void this.checkOutput(ctx), CHECK_INTERVAL);
+    return when - ctx.currentTime;
   }
 
   pause(): void {
@@ -233,12 +257,22 @@ export class PlaybackService {
     this.halt();
   }
 
-  /** Schedules the playback again from where it is (after an edit, or in another mode). */
+  /** The count-in is being heard: the montage has not started yet. */
+  private counting(): boolean {
+    return !!this.stopCount && !!this.context && this.context.currentTime < this.startedAt.context;
+  }
+
+  private endCount(): void {
+    this.stopCount?.();
+    this.stopCount = undefined;
+  }
+
+  /** Schedules the playback again from where it is (after an edit, or in another mode), not cutting the count-in. */
   private resume(): void {
     const now = this.currentTime();
     const plan = this.following;
-    if (plan) this.play(toMontageTime(plan, now), now);
-    else this.play(now);
+    if (plan) this.play(toMontageTime(plan, now), now, 'keep');
+    else this.play(now, undefined, 'keep');
   }
 
   /** Puts the playhead at a time of what is being played: the montage, or the route followed. */
@@ -281,7 +315,7 @@ export class PlaybackService {
    */
   seek(time: number, routeAt = this.routeTime() ?? this.routeAt()): void {
     const position = Math.max(0, time);
-    if (this.playing()) return this.play(position, routeAt);
+    if (this.playing()) return void this.play(position, routeAt);
     this.routeAt.set(routeAt);
     this.position.set(position);
   }
@@ -446,6 +480,7 @@ export class PlaybackService {
     cancelAnimationFrame(this.frame);
     clearInterval(this.pumpTimer);
     clearInterval(this.checkTimer);
+    this.endCount();
     this.stopNodes();
     this.playing.set(false);
     if (this.context) this.keepAwake();
@@ -507,11 +542,13 @@ export class PlaybackService {
     const playing = this.playing();
     const now = this.currentTime();
     const plan = this.following;
+    // the count-in went with the old context: from its first beat again
+    const counting = this.counting();
     this.halt();
     this.closeContext();
     if (!playing) return;
-    if (plan) this.play(toMontageTime(plan, now), now);
-    else this.play(now);
+    if (plan) this.play(toMontageTime(plan, now), now, counting);
+    else this.play(now, undefined, counting);
   }
 
   /**

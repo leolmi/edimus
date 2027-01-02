@@ -701,6 +701,8 @@ export const en: Record<TranslationKey, string> = {
   'transport.nextMarker': 'To the next marker, to the end when there is none',
   'transport.previousMarker': 'To the previous marker, to the start when there is none (Backspace)',
   'transport.center': 'Center the view on the playhead',
+  'transport.countInOn': 'A bar of metronome before the playback, in the tempo at the playhead',
+  'transport.countInOff': 'No count-in: the playback starts at once (press for the metronome first)',
   'transport.mode': 'Play mode',
   'transport.modeNormal': 'Normal',
   'transport.modeLoop': 'Repeat the selected range',

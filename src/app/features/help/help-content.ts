@@ -127,6 +127,7 @@ const IT: HelpContent = {
           keys: ['Spazio', 'Home', 'End'],
           text: [
             'I comandi di ascolto sono in basso a destra, con il tempo corrente e la durata. Spazio avvia e mette in pausa; Home e End portano il cursore all’inizio e alla fine. Durante l’ascolto il cursore si ferma a metà della vista e le tracce scorrono sotto.',
+            'Il timer accanto al modo di ascolto, spento di serie, fa precedere l’ascolto da una battuta di metronomo nel tempo del pezzo al cursore: quattro battiti in 4/4, tre in 3/4 (primo battito più acuto; senza tempo noto quattro battiti a 120). In loop si conta solo prima del primo giro. La registrazione ha il suo timer, acceso di serie, nell’intestazione della traccia.',
           ],
         },
         {
@@ -959,6 +960,7 @@ const EN: HelpContent = {
           keys: ['Space', 'Home', 'End'],
           text: [
             'The transport is at the bottom right, with the current time and the length. Space plays and pauses; Home and End move the playhead to the start and the end. While playing, the playhead stops in the middle of the view and the tracks scroll under it.',
+            'The timer next to the play mode, off by default, puts a bar of metronome before the playback, in the tempo of the piece at the playhead: four beats in 4/4, three in 3/4 (first beat higher; with no known tempo four beats at 120). In a loop it counts only before the first pass. Recording has its own timer, on by default, in the header of the track.',
           ],
         },
         {

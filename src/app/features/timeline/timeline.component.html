@@ -557,7 +557,7 @@
     @if (at.marker; as marker) {
       <mat-divider />
       <div class="menu-title">{{ marker.name }} · {{ formatTime(marker.time) }}</div>
-      <button mat-menu-item (click)="playback.play(marker.time)">
+      <button mat-menu-item (click)="playback.start(marker.time)">
         <mat-icon>play_arrow</mat-icon>{{ 'marker.playFrom' | t }}
       </button>
       <button mat-menu-item (click)="edits.renameMarker(marker.id)">

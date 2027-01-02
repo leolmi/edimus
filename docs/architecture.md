@@ -177,10 +177,10 @@ ExportService: render offline ─▶ f32le ─▶ ffmpeg encoder (wav/mp3/flac/o
   l'ingresso si ascolta durante la ripresa attraverso la traccia: i suoi canali, i suoi effetti, volume e pan
   (`MixService.monitor`), al volume d'ascolto. Con il *conteggio* acceso (`Settings.countIn`, di serie) la base parte
   dopo una battuta di metronomo (`metronome.ts`, il primo battito più acuto): i battiti della griglia che precedono
-  il primo battito dal cursore in poi (`countInBeats`: la griglia della sezione della struttura, altrimenti della clip
+  il primo battito dal cursore in poi (`CountInService`, `countInBeats`: la griglia della sezione della struttura, altrimenti della clip
   MIDI, altrimenti della clip audio con tempo noto, sotto il cursore o la prima dopo; prima dell'inizio della clip la
   pulsazione continua uguale), quanti ne ha quella battuta; senza tempo 4 battiti a 120 BPM. I clic stanno prima
-  della base, quindi fuori dalla ripresa. Durante la ripresa la clip in corso (`TimelineService.recordingClip`, fuori
+  della base, quindi fuori dalla ripresa. Lo stesso conteggio può precedere l'ascolto ([timeline.md](timeline.md)). Durante la ripresa la clip in corso (`TimelineService.recordingClip`, fuori
   dal montaggio) si disegna sulla lane e cresce fino al playhead, che la vista segue come nell'ascolto.
   Allo stop si chiede dove e con che nome salvare (`FileSystemPort.recordingPath`: dialog di
   salvataggio); la ripresa diventa un WAV a

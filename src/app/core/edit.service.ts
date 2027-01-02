@@ -482,7 +482,7 @@ export class EditService {
     if (!span) return;
     this.timeline.range.set(null);
     this.routes.mode.set('loop');
-    this.playback.play(span.start);
+    this.playback.start(span.start);
   }
 
   /** Shift+Space: repeats the selected range or else the selected clips, from the start; pauses when playing, plays as Space with nothing selected. */
@@ -490,7 +490,7 @@ export class EditService {
     const span = this.timeline.loopSpan();
     if (this.playback.playing() || !span) return this.playback.toggle();
     this.routes.mode.set('loop');
-    this.playback.play(span.start);
+    this.playback.start(span.start);
   }
 
   /** Unrolls a sequence after a confirmation telling what it does (from the interface; the AI asks the user itself). */
